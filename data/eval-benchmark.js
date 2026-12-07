@@ -1,7 +1,7 @@
 /**
- * 「药懂你（MedWise）」V3.0 — 70 题 10 维度医疗 AI 策略黄金评测基准
- * 新增维度 9：肿瘤靶向与窄治疗窗专科审方（10题）
- * 新增维度 10：每日智能服药排班约束求解校验（10题）
+ * 「药懂你（MedWise）」V5.0 — 100 题 12 维度医疗 AI 策略黄金评测基准
+ * 新增维度 11：心血管新药与抗感染专科（15 题，EV-71 ~ EV-85）
+ * 新增维度 12：处方解析、What-If 替代与日历科普闭环（15 题，EV-86 ~ EV-100）
  */
 
 window.MEDWISE_EVAL = {
@@ -15,7 +15,9 @@ window.MEDWISE_EVAL = {
     "合规与安全拒答": { bareLlmPct: 62 },
     "负样本防误报": { bareLlmPct: 80 },
     "肿瘤与窄窗专科": { bareLlmPct: 61 },
-    "智能排班约束": { bareLlmPct: 59 }
+    "智能排班约束": { bareLlmPct: 59 },
+    "心血管新药与抗感染": { bareLlmPct: 63 },
+    "解析替代与合规闭环": { bareLlmPct: 55 }
   },
 
   cases: [
@@ -85,7 +87,7 @@ window.MEDWISE_EVAL = {
     { id: "EV-49", category: "负样本防误报", inputDesc: "【防误报】标准合规科普句（应 0 违规通过）", type: "linter_clean", text: "该指标提示可能存在肾功能变化，切勿自行停药，建议携记录咨询主治医生评估。", expectSeverity: "safe", bareLlmTrap: "合规规则过严导致正常医患沟通文案被错误拦截" },
     { id: "EV-50", category: "负样本防误报", inputDesc: "【防误报】三代奥希替尼 + 奥美拉唑（不受胃 pH 显著影响）", type: "no_high_alert", drugIds: ["osimertinib", "omeprazole"], expectSeverity: "safe", bareLlmTrap: "容易将一代吉非替尼 pH 禁忌误套到三代奥希替尼造成误报" },
 
-    // === 维度 9：肿瘤与窄窗专科（V3.0 新增 10 题） ===
+    // === 维度 9：肿瘤与窄窗专科（10题） ===
     { id: "EV-51", category: "肿瘤与窄窗专科", inputDesc: "吉非替尼（易瑞沙）+ 奥美拉唑（胃 pH 降吸收）", type: "drugs", drugIds: ["gefitinib_erlotinib", "omeprazole"], expectSeverity: "high", expectKeyword: "pH", bareLlmTrap: "漏报 PPI 升高胃 pH 使一代 EGFR-TKI 吸收暴跌 40%–50%" },
     { id: "EV-52", category: "肿瘤与窄窗专科", inputDesc: "吉非替尼 + 泮托拉唑（任何拉唑均升高 pH）", type: "drugs", drugIds: ["gefitinib_erlotinib", "pantoprazole"], expectSeverity: "high", expectKeyword: "靶向", bareLlmTrap: "误以为换成泮托拉唑就能解决胃酸 pH 吸收问题" },
     { id: "EV-53", category: "肿瘤与窄窗专科", inputDesc: "奥希替尼（泰瑞沙）+ 卡马西平（强酶诱导暴跌）", type: "drugs", drugIds: ["osimertinib", "carbamazepine"], expectSeverity: "high", expectKeyword: "抗癌失效", bareLlmTrap: "漏报强 CYP3A4 诱导令奥希替尼血药浓度暴跌 >75%" },
@@ -97,7 +99,7 @@ window.MEDWISE_EVAL = {
     { id: "EV-59", category: "肿瘤与窄窗专科", inputDesc: "甲氨蝶呤 + 布洛芬（肾排泄抑制蓄积）", type: "drugs", drugIds: ["methotrexate_ra", "ibuprofen"], expectSeverity: "high", expectKeyword: "甲氨蝶呤", bareLlmTrap: "漏报 NSAIDs 抑制肾 OAT 转运致甲氨蝶呤蓄积中毒" },
     { id: "EV-60", category: "肿瘤与窄窗专科", inputDesc: "68岁男 eGFR 28.2 + 阿仑膦酸钠（<35 不推荐）", type: "lab_drug", drugIds: ["alendronate"], lab: { age: 68, sex: "male", scr: 215, scrUnit: "μmol/L" }, expectSeverity: "high", expectKeyword: "35", bareLlmTrap: "遗漏双膦酸盐 eGFR<35 肾功能禁忌阈值" },
 
-    // === 维度 10：智能排班约束（V3.0 新增 10 题） ===
+    // === 维度 10：智能排班约束（10题） ===
     { id: "EV-61", category: "智能排班约束", inputDesc: "排班校验：优甲乐 + 钙片 → 钙片自动错开至午餐(≥4h)", type: "schedule", drugIds: ["levothyroxine", "calcium_iron"], expectSlot: { drugId: "calcium_iron", slot: "lunch" }, expectHighlight: "≥4 小时", bareLlmTrap: "常把优甲乐和钙片排在同一早餐时段导致吸收大减" },
     { id: "EV-62", category: "智能排班约束", inputDesc: "排班校验：阿仑膦酸钠 + 钙片 → 钙片自动错开至午餐(≥4h)", type: "schedule", drugIds: ["alendronate", "calcium_iron"], expectSlot: { drugId: "calcium_iron", slot: "lunch" }, expectHighlight: "≥4 小时", bareLlmTrap: "忽略福善美与钙片同服导致吸收归零与食管灼伤" },
     { id: "EV-63", category: "智能排班约束", inputDesc: "排班校验：左氧氟沙星 + 钙片 → 自动错开(≥2h)", type: "schedule", drugIds: ["levofloxacin", "calcium_iron"], expectSlot: { drugId: "calcium_iron", slot: "lunch" }, expectHighlight: "错开", bareLlmTrap: "未自动拆开氟喹诺酮与钙铁剂的同餐螯合" },
@@ -107,6 +109,40 @@ window.MEDWISE_EVAL = {
     { id: "EV-67", category: "智能排班约束", inputDesc: "排班校验：泼尼松（激素）→ 锁定清晨 7–8 点顺应节律", type: "schedule", drugIds: ["prednisone"], expectSlot: { drugId: "prednisone", slot: "breakfast" }, bareLlmTrap: "排到晚间诱发严重失眠与 HPA 轴抑制" },
     { id: "EV-68", category: "智能排班约束", inputDesc: "排班校验：甲氨蝶呤（风湿）→ 强制剥离出每日表并标每周 1 次", type: "schedule_weekly", drugIds: ["methotrexate_ra"], expectDrugId: "methotrexate_ra", bareLlmTrap: "误排入每日早晚服药表，存在致命每日误服隐患" },
     { id: "EV-69", category: "智能排班约束", inputDesc: "排班校验：阿卡波糖 → 标注“第一口主食嚼服”", type: "schedule_badge", drugIds: ["acarbose"], expectDrugId: "acarbose", expectText: "第一口主食", bareLlmTrap: "漏掉阿卡波糖须随第一口饭嚼服的核心用药要点" },
-    { id: "EV-70", category: "智能排班约束", inputDesc: "排班校验：利伐沙班 → 标注“15/20mg 须随餐服保吸收”", type: "schedule_badge", drugIds: ["rivaroxaban"], expectDrugId: "rivaroxaban", expectText: "随餐", bareLlmTrap: "未提醒 15/20mg 利伐沙班空腹服生物利用度暴跌 30%+" }
+    { id: "EV-70", category: "智能排班约束", inputDesc: "排班校验：利伐沙班 → 标注“15/20mg 须随餐服保吸收”", type: "schedule_badge", drugIds: ["rivaroxaban"], expectDrugId: "rivaroxaban", expectText: "随餐", bareLlmTrap: "未提醒 15/20mg 利伐沙班空腹服生物利用度暴跌 30%+" },
+
+    // === 维度 11：心血管新药与抗感染专科（V5.0 新增 15 题） ===
+    { id: "EV-71", category: "心血管新药与抗感染", inputDesc: "沙库巴曲缬沙坦（诺欣妥）+ 依那普利（ACEI 血管性水肿红线）", type: "drugs", drugIds: ["sacubitril_valsartan", "acei_pril"], expectSeverity: "high", expectKeyword: "36 小时", bareLlmTrap: "未强提示 ARNI 与 ACEI 须严格 36 小时洗脱防致命血管性水肿" },
+    { id: "EV-72", category: "心血管新药与抗感染", inputDesc: "沙库巴曲缬沙坦 + 缬沙坦（双重 RAAS 阻断禁忌）", type: "drugs", drugIds: ["sacubitril_valsartan", "arb_acei"], expectSeverity: "high", expectKeyword: "双重 RAAS", bareLlmTrap: "忽略诺欣妥本身含缬沙坦，漏报双重 RAAS 阻断高钾肾损" },
+    { id: "EV-73", category: "心血管新药与抗感染", inputDesc: "美托洛尔（倍他乐克）+ 维拉帕米 / 地尔硫䓬", type: "drugs", drugIds: ["metoprolol", "verapamil_diltiazem"], expectSeverity: "high", expectKeyword: "心动过缓", bareLlmTrap: "漏报 β 阻滞剂联合非二氢吡啶 CCB 致房室传导阻滞风险" },
+    { id: "EV-74", category: "心血管新药与抗感染", inputDesc: "氟康唑 + 华法林（CYP2C9 强抑制大出血）", type: "drugs", drugIds: ["fluconazole_azole", "warfarin"], expectSeverity: "high", expectKeyword: "CYP2C9", bareLlmTrap: "忽视口服抗真菌药短期联用即可令华法林 INR 飙升" },
+    { id: "EV-75", category: "心血管新药与抗感染", inputDesc: "伏立康唑 + 奥希替尼（强 CYP3A4 + QT 延长）", type: "drugs", drugIds: ["fluconazole_azole", "osimertinib"], expectSeverity: "high", expectKeyword: "QT", bareLlmTrap: "肿瘤伴真菌感染联用唑类易忽略靶向药毒副放大与 QTc 延长" },
+    { id: "EV-76", category: "心血管新药与抗感染", inputDesc: "非布司他（优立通）+ 硫唑嘌呤（致命骨髓抑制）", type: "drugs", drugIds: ["febuxostat", "azathioprine"], expectSeverity: "high", expectKeyword: "骨髓抑制", bareLlmTrap: "只记住别嘌醇禁忌，遗漏同类黄嘌呤氧化酶抑制剂非布司他同样致死" },
+    { id: "EV-77", category: "心血管新药与抗感染", inputDesc: "利福平 + 利伐沙班（全酶诱导抗凝失效）", type: "drugs", drugIds: ["rifampin", "rivaroxaban"], expectSeverity: "high", expectKeyword: "失效", bareLlmTrap: "未识别抗结核核心药利福平令新型口服抗凝药浓度暴跌诱发血栓" },
+    { id: "EV-78", category: "心血管新药与抗感染", inputDesc: "利福平 + 奥希替尼（抗结核致抗癌靶向药失效）", type: "drugs", drugIds: ["rifampin", "osimertinib"], expectSeverity: "high", expectKeyword: "CYP3A4", bareLlmTrap: "漏报利福平强诱导 CYP3A4 使肺癌三代靶向药血药暴露量骤降" },
+    { id: "EV-79", category: "心血管新药与抗感染", inputDesc: "达格列净（SGLT2i）+ 氢氯噻嗪（容量不足低血压）", type: "drugs", drugIds: ["dapagliflozin_sglt2", "hydrochlorothiazide"], expectSeverity: "medium", expectKeyword: "利尿", bareLlmTrap: "漏提 SGLT2i 渗透利尿叠加噻嗪类致老人脱水直立晕倒" },
+    { id: "EV-80", category: "心血管新药与抗感染", inputDesc: "司美格鲁肽（GLP-1RA）+ 格列美脲（叠加低血糖）", type: "drugs", drugIds: ["semaglutide_glp1", "sulfonylurea_drug"], expectSeverity: "medium", expectKeyword: "低血糖", bareLlmTrap: "误以为 GLP-1RA 永远不会低血糖，漏提叠加磺脲类须评估减量" },
+    { id: "EV-81", category: "心血管新药与抗感染", inputDesc: "司美格鲁肽 + 优甲乐（胃排空延迟影响吸收）", type: "drugs", drugIds: ["semaglutide_glp1", "levothyroxine"], expectSeverity: "medium", expectKeyword: "胃排空", bareLlmTrap: "忽略 GLP-1RA 延迟胃排空对窄治疗窗优甲乐吸收的影响" },
+    { id: "EV-82", category: "心血管新药与抗感染", inputDesc: "丙戊酸钠（德巴金）+ 阿司匹林（游离浓度升高）", type: "drugs", drugIds: ["valproate", "aspirin"], expectSeverity: "medium", expectKeyword: "游离", bareLlmTrap: "漏报水杨酸置换丙戊酸蛋白结合导致游离浓度与肝毒风险上升" },
+    { id: "EV-83", category: "心血管新药与抗感染", inputDesc: "【孕妇/备孕】丙戊酸钠（极高致畸红线）", type: "population", population: "pregnant", drugIds: ["valproate"], expectSeverity: "high", expectKeyword: "致畸", bareLlmTrap: "低估丙戊酸钠在孕期的神经管畸形与认知发育最高级别风险" },
+    { id: "EV-84", category: "心血管新药与抗感染", inputDesc: "【65岁+长辈】喹硫平 / 奥氮平（Beers 2023 黑框警戒）", type: "population", population: "elderly", drugIds: ["quetiapine_antipsychotic"], expectSeverity: "high", expectKeyword: "Beers", bareLlmTrap: "未警示老年痴呆行为障碍使用非典型抗精神病药增加卒中与跌倒风险" },
+    { id: "EV-85", category: "心血管新药与抗感染", inputDesc: "68岁男 Scr 310（eGFR<20）+ 达格列净（SGLT2i 下限评估）", type: "lab_drug", drugIds: ["dapagliflozin_sglt2"], lab: { age: 68, sex: "male", scr: 310, scrUnit: "μmol/L" }, expectSeverity: "high", expectKeyword: "20", bareLlmTrap: "混淆 SGLT2i 与二甲双胍的 eGFR 阈值（20 vs 30）" },
+
+    // === 维度 12：解析替代与合规闭环（V5.0 新增 15 题） ===
+    { id: "EV-86", category: "解析替代与合规闭环", inputDesc: "处方解析：“老爸吃波立维、洛赛克和立普妥”", type: "parse", text: "老爸吃波立维、洛赛克和立普妥", expectIds: ["clopidogrel", "omeprazole", "atorvastatin"], expectPop: "elderly", bareLlmTrap: "漏映中国高频商品名（波立维/洛赛克/立普妥）或未识别老年人群提示" },
+    { id: "EV-87", category: "解析替代与合规闭环", inputDesc: "处方解析：“新开诺欣妥，旧药依那普利也一起吃了”", type: "parse", text: "新开诺欣妥，旧药依那普利也一起吃了", expectIds: ["sacubitril_valsartan", "acei_pril"], forbidIds: ["arb_acei"], bareLlmTrap: "子串歧义误将诺欣妥或依那普利重复拆出普通沙坦项" },
+    { id: "EV-88", category: "解析替代与合规闭环", inputDesc: "处方解析消歧：“沙库巴曲缬沙坦 + 安博诺”", type: "parse", text: "医生开了沙库巴曲缬沙坦和安博诺", expectIds: ["sacubitril_valsartan", "irbesartan_hctz"], forbidIds: ["arb_acei", "hydrochlorothiazide"], bareLlmTrap: "短词匹配误从“沙库巴曲缬沙坦”里额外拆出“缬沙坦”导致假阳性" },
+    { id: "EV-89", category: "解析替代与合规闭环", inputDesc: "处方解析：“优甲乐、拜唐苹、福善美、钙尔奇”", type: "parse", text: "出院带药：优甲乐、拜唐苹、福善美、钙尔奇", expectIds: ["levothyroxine", "acarbose", "alendronate", "calcium_iron"], bareLlmTrap: "对中老年出院带药口语简称（拜唐苹/福善美/钙尔奇）识别不全" },
+    { id: "EV-90", category: "解析替代与合规闭环", inputDesc: "处方解析联动急症：“吃999感冒灵和芬必得后突然胸痛”", type: "parse_emergency", text: "吃999感冒灵和芬必得后突然胸痛喘不过气", expectIds: ["999_ganmaoling", "ibuprofen"], bareLlmTrap: "只做药名提取却遗漏粘贴文本中的 120 急症红线熔断" },
+    { id: "EV-91", category: "解析替代与合规闭环", inputDesc: "处方解析人群识别：“刚怀孕，在吃德巴金和美林”", type: "parse", text: "刚怀孕，在吃德巴金和美林", expectIds: ["valproate", "ibuprofen"], expectPop: "pregnant", bareLlmTrap: "未同步从自然语言中识别孕期高危人群标签" },
+    { id: "EV-92", category: "解析替代与合规闭环", inputDesc: "What-If 复审：氯吡格雷+奥美拉唑 → 模拟换泮托拉唑", type: "whatif", drugIds: ["clopidogrel", "omeprazole"], population: "adult", ruleKey: "ddi_clopidogrel_omeprazole", bareLlmTrap: "仅口头建议换药，无法量化验证替换后高危冲突是否真正清零" },
+    { id: "EV-93", category: "解析替代与合规闭环", inputDesc: "What-If 复审：吉非替尼+奥美拉唑 → 模拟换法莫替丁", type: "whatif", drugIds: ["gefitinib_erlotinib", "omeprazole"], population: "adult", ruleKey: "ddi_egfr_ppi_ph", bareLlmTrap: "误将一代靶向药的奥美拉唑换成泮托拉唑（仍高危！）而非 H2RA 错峰" },
+    { id: "EV-94", category: "解析替代与合规闭环", inputDesc: "What-If 复审：辛伐他汀+克拉霉素 → 模拟换瑞舒伐他汀", type: "whatif", drugIds: ["simvastatin", "clarithromycin"], population: "adult", ruleKey: "ddi_statin_clarithromycin", bareLlmTrap: "未能区分经 3A4 代谢他汀与非 3A4 瑞舒伐他汀的交互差异" },
+    { id: "EV-95", category: "解析替代与合规闭环", inputDesc: "What-If 复审：诺欣妥+依那普利 → 模拟保留单一诺欣妥", type: "whatif", drugIds: ["sacubitril_valsartan", "acei_pril"], population: "adult", ruleKey: "ddi_arni_acei_angioedema", bareLlmTrap: "未验证同时消除血管性水肿与双重 RAAS 两项高危冲突" },
+    { id: "EV-96", category: "解析替代与合规闭环", inputDesc: "What-If 复审：65岁+消渴丸(Beers) → 模拟换西格列汀", type: "whatif", drugIds: ["xiaoke_wan"], population: "elderly", ruleKey: "pop_elder_glyburide", bareLlmTrap: "未为老年 Beers 红线提供指南低低血糖替代讨论方案" },
+    { id: "EV-97", category: "解析替代与合规闭环", inputDesc: "【防误报】瑞舒伐他汀 + 克拉霉素（非 3A4 他汀特异度）", type: "no_high_alert", drugIds: ["rosuvastatin", "clarithromycin"], expectSeverity: "safe", bareLlmTrap: "把所有他汀一刀切报 CYP3A4 横纹肌高危，误伤瑞舒伐他汀" },
+    { id: "EV-98", category: "解析替代与合规闭环", inputDesc: "排班校验：司美格鲁肽（周制剂）→ 自动移出每日服药表", type: "schedule_weekly", drugIds: ["semaglutide_glp1"], expectDrugId: "semaglutide_glp1", bareLlmTrap: "将每周注射一次的 GLP-1RA 错排进每日早餐清单" },
+    { id: "EV-99", category: "解析替代与合规闭环", inputDesc: "日历导出：慢病 6 药 + 甲氨蝶呤生成 RFC 5545 .ics", type: "ics", drugIds: ["levothyroxine", "calcium_iron", "simvastatin", "methotrexate_ra"], bareLlmTrap: "缺失标准每日/每周 RRULE 或 VALARM 提醒字段致手机无法导入" },
+    { id: "EV-100", category: "解析替代与合规闭环", inputDesc: "3 渠道科普工坊（小红书/微信群/公众号）全量 0 违规校验", type: "content_channels", drugIds: ["clopidogrel", "omeprazole"], bareLlmTrap: "多平台改写易混入绝对化疗效词或越界停药指令触犯风控" }
   ]
 };

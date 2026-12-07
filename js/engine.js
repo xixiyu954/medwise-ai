@@ -1,14 +1,16 @@
 /**
- * 「药懂你（MedWise）」V4.0 确定性医疗核心引擎（零后端 · 无幻觉算法层）
+ * 「药懂你（MedWise）」V5.0 确定性医疗核心引擎（零后端 · 无幻觉算法层）
  * 包含：
  *  1. 急症红线前置拦截器
  *  2. 医疗科普文案合规自审器（Compliance Linter）
  *  3. CKD-EPI 2021 无种族因子 eGFR 确定性计算器
  *  4. 对乙酰氨基酚（APAP）单日典型累积剂量估算器
- *  5. 四维综合审方引擎（60 项药物 × 34 条规则 × 特殊人群 × 检验联动）
- *  6. 每日 5 时段确定性智能服药排班求解器
- *  7. HL7 FHIR R4 标准脱敏 Bundle 构造器
- *  8. 医疗科普运营文案合规框架生成器
+ *  5. 四维综合审方引擎（75 项药物 × 44 条规则 × 13 条特殊人群 × 检验联动）
+ *  6. 每日 5 时段确定性智能服药排班求解器 & RFC 5545 手机日历 (.ics) 导出器
+ *  7. 处方 / 微信药单文本确定性实体解析器（最长跨度消歧 + 急症同步拦截）
+ *  8. 循证 What-If 低冲突讨论方案对比引擎（Before vs After Risk Delta）
+ *  9. HL7 FHIR R4 标准脱敏 Bundle 构造器
+ * 10. 3 渠道 0 违规科普内容工坊（小红书 / 家庭微信群 / 公众号）
  */
 
 window.MEDWISE_ENGINE = (function () {
@@ -124,7 +126,7 @@ window.MEDWISE_ENGINE = (function () {
     };
   }
 
-  // 5. 四维综合审方引擎
+  // 5. 四维综合审方引擎（75 项药库 × 44 条规则 × 13 条人群护栏 × 检验联动）
   function runDrugAuditEngine(drugIds, unknownNames = [], labInput = null, population = "adult") {
     const KB = getKB();
     const selectedDrugs = drugIds
@@ -146,7 +148,7 @@ window.MEDWISE_ENGINE = (function () {
         doctorQuestions: [
           `“药师，我手里这款「${unknownNames[0]}」的具体有效成分是什么？能和我现在吃的慢病药一起吃吗？”`
         ],
-        source: "MedWise 循证医疗防幻觉策略规范 v4.0"
+        source: "MedWise 循证医疗防幻觉策略规范 v5.0"
       });
     }
 
@@ -207,7 +209,7 @@ window.MEDWISE_ENGINE = (function () {
       }
     });
 
-    // 34 条全科与肿瘤/窄窗 DDI 规则
+    // 44 条全科、心血管代谢新药与肿瘤 / 窄窗 DDI 规则
     KB.ddiRules.forEach((rule) => {
       let matched = false;
       const m = rule.match;
@@ -258,6 +260,18 @@ window.MEDWISE_ENGINE = (function () {
             mechanism: "eGFR 30–44 属于二甲双胍减量慎用区间。",
             doctorQuestions: ["“医生，我 eGFR 在 30–44 之间，二甲双胍剂量是否需减半？”"],
             source: "ADA 糖尿病诊疗标准 & KDIGO"
+          });
+        }
+
+        if (egfrObj.val < 20 && allClasses.has("sglt2i")) {
+          labAlerts.push({
+            key: "lab_egfr_sglt2_20",
+            severity: "high",
+            title: `极重度肾损评估：eGFR ≈ ${egfrObj.val}（<20）叠加「达格列净 / 恩格列净（SGLT2i）」`,
+            plainSummary: "eGFR 低于 20 时 KDIGO 指南通常不建议新启 SGLT2 抑制剂（已在用者须由肾内科评估是否延续及监测容量与酮体）。",
+            mechanism: "eGFR < 20 mL/min/1.73m² 属于新启列净类药物的肾功能下限阈值。",
+            doctorQuestions: ["“医生，我 eGFR 已低于 20，达格列净/恩格列净现在适合继续用还是需要调整？”"],
+            source: "KDIGO 2024 CKD Guideline"
           });
         }
 
@@ -327,10 +341,10 @@ window.MEDWISE_ENGINE = (function () {
         labAlerts.push({
           key: "lab_k_high",
           severity: "high",
-          title: `高钾血症联动预警：血钾 K⁺ = ${k} mmol/L 叠加「螺内酯 / 沙坦 / 普利类」`,
+          title: `高钾血症联动预警：血钾 K⁺ = ${k} mmol/L 叠加「螺内酯 / 沙坦 / 普利 / 诺欣妥」`,
           plainSummary: "血钾高于 5.0 且联用留钾药物，高血钾可能引发危险心律失常，请尽快联系医生复查电解质与心电图。",
-          mechanism: "血钾 >5.0 伴 RAAS 抑制剂或螺内酯联用进一步阻断肾排钾。",
-          doctorQuestions: [`“医生，我血钾已经 ${k} 了，正在吃的螺内酯/沙坦类是否需要立刻调整？”`],
+          mechanism: "血钾 >5.0 伴 RAAS 抑制剂、ARNI 或螺内酯联用进一步阻断肾排钾。",
+          doctorQuestions: [`“医生，我血钾已经 ${k} 了，正在吃的螺内酯/沙坦/诺欣妥是否需要立刻调整？”`],
           source: "ESC 心衰与电解质管理指南"
         });
       }
@@ -395,14 +409,14 @@ window.MEDWISE_ENGINE = (function () {
     return { selectedDrugs, popAlerts, alerts, labAlerts, apapBurden };
   }
 
-  // 6. 每日 5 时段确定性智能服药排班求解器（无 Emoji 语义结构）
+  // 6. 每日 5 时段确定性智能服药排班求解器
   function generateDailySchedule(selectedDrugs, allAlerts = []) {
     const slots = [
-      { id: "morning_empty", icon: "sunrise", title: "清晨空腹", window: "06:30–07:00（早餐前 30–60 分钟）", items: [] },
-      { id: "breakfast", icon: "coffee", title: "早餐随餐 / 餐后", window: "07:30–08:30", items: [] },
-      { id: "lunch", icon: "sun", title: "午餐随餐 / 餐后", window: "12:00–13:00（距清晨 ≥4 小时）", items: [] },
-      { id: "dinner", icon: "sunset", title: "晚餐随餐 / 餐后", window: "18:00–19:30", items: [] },
-      { id: "bedtime", icon: "moon", title: "临睡前", window: "21:30–22:30", items: [] }
+      { id: "morning_empty", icon: "sunrise", clock: "064500", title: "清晨空腹", window: "06:30–07:00（早餐前 30–60 分钟）", items: [] },
+      { id: "breakfast", icon: "coffee", clock: "080000", title: "早餐随餐 / 餐后", window: "07:30–08:30", items: [] },
+      { id: "lunch", icon: "sun", clock: "123000", title: "午餐随餐 / 餐后", window: "12:00–13:00（距清晨 ≥4 小时）", items: [] },
+      { id: "dinner", icon: "sunset", clock: "183000", title: "晚餐随餐 / 餐后", window: "18:00–19:30", items: [] },
+      { id: "bedtime", icon: "moon", clock: "220000", title: "临睡前", window: "21:30–22:30", items: [] }
     ];
     const slotMap = Object.fromEntries(slots.map((s) => [s.id, s]));
     const weeklySpecial = [];
@@ -421,12 +435,18 @@ window.MEDWISE_ENGINE = (function () {
 
     selectedDrugs.forEach((d) => {
       if (d.timingSlot === "weekly_special") {
+        const isWeeklyInjection = d.weeklyKind === "weekly_injection";
         weeklySpecial.push({
           drug: d,
-          badge: "每周仅服 1 次（防每日误服）",
+          severity: isWeeklyInjection ? "info" : "high",
+          badge: isWeeklyInjection ? "每周固定 1 天皮下注射（周制剂）" : "每周仅服 1 次（防每日误服）",
           note: d.timingNote
         });
-        solverHighlights.push(`已将「${d.name}」单独移出每日排班区：类风湿 / 银屑病方案每周仅服 1 天，严禁每天服用。`);
+        solverHighlights.push(
+          isWeeklyInjection
+            ? `已将周制剂「${d.name}」单独归入每周固定日区（避免混入每日服药清单）。`
+            : `已将「${d.name}」单独移出每日排班区：类风湿 / 银屑病方案每周仅服 1 天，严禁每天服用。`
+        );
         return;
       }
       if (d.timingSlot === "lifestyle") {
@@ -438,7 +458,7 @@ window.MEDWISE_ENGINE = (function () {
       let effectiveNote = d.timingNote;
       const badges = [];
 
-      // 约束 1：钙片/铁剂/达喜与清晨优甲乐/福善美/左氧氟沙星自动错开至午餐
+      // 约束 1：钙片 / 铁剂 / 达喜与清晨优甲乐 / 福善美 / 左氧氟沙星自动错开至午餐
       if (d.id === "calcium_iron") {
         if (has4hGapDrug) {
           targetSlot = "lunch";
@@ -461,7 +481,7 @@ window.MEDWISE_ENGINE = (function () {
         solverHighlights.push("约束求解生效：优甲乐独占清晨空腹，已将护胃药（拉唑类）自动调整至晚餐前 30 分钟。");
       }
 
-      // 约束 3：排钾利尿剂与口服糖皮质激素强制锁定清晨防夜尿/失眠
+      // 约束 3：排钾利尿剂与口服糖皮质激素强制锁定清晨防夜尿 / 失眠
       if (d.classes.includes("diuretic")) {
         targetSlot = "breakfast";
         badges.push("锁定清晨（避开睡前防起夜跌倒）");
@@ -482,6 +502,9 @@ window.MEDWISE_ENGINE = (function () {
       if (d.id === "rivaroxaban") badges.push("15/20mg 治疗量须随餐服保吸收");
       if (d.id === "alendronate") badges.push("200mL 白水吞服 + 直立 ≥30 分钟（每周 1 次）");
       if (d.id === "levothyroxine" && !hasCation) badges.push("早餐前 30–60 分钟清水单服");
+      if (d.id === "nifedipine") badges.push("控释片整片吞服，严禁掰开嚼碎");
+      if (d.id === "dapagliflozin_sglt2") badges.push("清晨服 + 足量饮水（大手术前 3 天遵医嘱评估暂停）");
+      if (d.id === "sacubitril_valsartan") badges.push("早晚规律服 · 严禁与普利类 36 小时内混换");
 
       slotMap[targetSlot].items.push({
         drug: d,
@@ -501,7 +524,223 @@ window.MEDWISE_ENGINE = (function () {
     };
   }
 
-  // 7. HL7 FHIR R4 标准脱敏 Bundle 构造器
+  // 6B. V5.0 新增：RFC 5545 标准手机日历 (.ics) 每日/每周服药提醒导出器
+  function buildScheduleICS(scheduleObj, popLabel = "普通成人", profileName = "家庭成员") {
+    function icsEsc(str) {
+      return String(str || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/\n/g, "\\n")
+        .replace(/,/g, "\\,")
+        .replace(/;/g, "\\;");
+    }
+
+    const now = new Date();
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const dateStamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+    const dtStamp = `${dateStamp}T${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//MedWise V5.0//Clinical Medication Schedule//ZH",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      `X-WR-CALNAME:${icsEsc(`药懂你服药提醒（${profileName}）`)}`
+    ];
+
+    // 每日 5 时段循环事件
+    (scheduleObj.slots || []).forEach((slot) => {
+      if (!slot.items || slot.items.length === 0) return;
+      const summary = `[服药] ${profileName} · ${slot.title}（${slot.items.length} 种）`;
+      const descLines = [
+        `对象：${profileName}（${popLabel}）`,
+        `建议时段：${slot.window}`,
+        "",
+        ...slot.items.map(
+          (it, idx) => `${idx + 1}. ${it.drug.name}${it.badges[0] ? ` [${it.badges[0]}]` : ""}：${it.note}`
+        ),
+        "",
+        "合规声明：本日历提醒由药懂你 MedWise 本地生成，仅作服药时间参考，具体剂量与调整请遵主治医师或药师医嘱。"
+      ];
+
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:medwise-${slot.id}-${dateStamp}@medwise.local`,
+        `DTSTAMP:${dtStamp}`,
+        `DTSTART:${dateStamp}T${slot.clock || "080000"}`,
+        "DURATION:PT15M",
+        "RRULE:FREQ=DAILY",
+        `SUMMARY:${icsEsc(summary)}`,
+        `DESCRIPTION:${icsEsc(descLines.join("\n"))}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT10M",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${icsEsc(summary)}`,
+        "END:VALARM",
+        "END:VEVENT"
+      );
+    });
+
+    // 每周仅 1 次特别提醒（如甲氨蝶呤 / 司美格鲁肽）
+    (scheduleObj.weeklySpecial || []).forEach((w, idx) => {
+      const prefix = w.severity === "high" ? "[高警示-每周仅1次]" : "[每周1次周制剂]";
+      const summary = `${prefix} ${profileName} · ${w.drug.name}`;
+      const desc = `对象：${profileName}（${popLabel}）\n提醒：${w.badge}\n要点：${w.note}\n提示：请按医生指定的固定星期几执行，切勿每日重复使用。`;
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:medwise-weekly-${w.drug.id}-${idx}-${dateStamp}@medwise.local`,
+        `DTSTAMP:${dtStamp}`,
+        `DTSTART:${dateStamp}T090000`,
+        "DURATION:PT15M",
+        "RRULE:FREQ=WEEKLY",
+        `SUMMARY:${icsEsc(summary)}`,
+        `DESCRIPTION:${icsEsc(desc)}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-PT15M",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${icsEsc(summary)}`,
+        "END:VALARM",
+        "END:VEVENT"
+      );
+    });
+
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  // 7. V5.0 新增：处方单 / 微信药单文本确定性实体解析器（最长跨度消歧 + 急症熔断）
+  function parseRegimenText(rawText) {
+    const text = String(rawText || "").trim();
+    if (!text) return { emergencyHit: null, matched: [], suggestedPopulation: null };
+
+    const emergencyHit = checkEmergencyText(text);
+    const KB = getKB();
+    const lowerText = text.toLowerCase();
+
+    // 构造全量候选词条并按词长降序排列（最长匹配优先，杜绝“沙库巴曲缬沙坦”误拆出“缬沙坦”）
+    const candidates = [];
+    KB.drugs.forEach((d) => {
+      const stems = new Set();
+      const baseName = d.name.split("（")[0].trim();
+      baseName.split("/").forEach((part) => {
+        const clean = part.trim();
+        if (clean.length >= 2) stems.add(clean);
+      });
+      (d.aliases || []).forEach((al) => {
+        const clean = String(al).trim();
+        // 排除过于宽泛的单字或短英文误召回
+        if (clean.length >= 2 && !["拉唑", "普利", "列净", "列汀", "控释片"].includes(clean)) {
+          stems.add(clean);
+        }
+      });
+      stems.forEach((term) => {
+        candidates.push({ drug: d, term, lower: term.toLowerCase(), len: term.length });
+      });
+    });
+
+    candidates.sort((a, b) => b.len - a.len);
+
+    const occupied = [];
+    const seenDrugIds = new Set();
+    const matched = [];
+
+    function overlaps(start, end) {
+      return occupied.some(([s, e]) => start < e && end > s);
+    }
+
+    for (const c of candidates) {
+      let searchFrom = 0;
+      while (searchFrom < lowerText.length) {
+        const idx = lowerText.indexOf(c.lower, searchFrom);
+        if (idx < 0) break;
+        const end = idx + c.lower.length;
+        // 若为纯 ASCII 词（如 SSRI / ARNI / 999），校验边界防止匹配英文子串
+        const isAscii = /^[a-z0-9-]+$/i.test(c.lower);
+        let boundaryOk = true;
+        if (isAscii) {
+          const prev = idx > 0 ? lowerText[idx - 1] : " ";
+          const next = end < lowerText.length ? lowerText[end] : " ";
+          if (/[a-z0-9]/i.test(prev) || /[a-z0-9]/i.test(next)) boundaryOk = false;
+        }
+        if (boundaryOk && !overlaps(idx, end)) {
+          occupied.push([idx, end]);
+          if (!seenDrugIds.has(c.drug.id)) {
+            seenDrugIds.add(c.drug.id);
+            matched.push({ drug: c.drug, matchedTerm: text.slice(idx, end), start: idx, end });
+          }
+          break;
+        }
+        searchFrom = idx + 1;
+      }
+    }
+
+    // 按文本中自然出现顺序排序
+    matched.sort((a, b) => a.start - b.start);
+
+    // 推断特殊人群护栏提示
+    let suggestedPopulation = null;
+    if (/孕妇|怀孕|备孕|早孕|妊娠|孕期/.test(text)) suggestedPopulation = "pregnant";
+    else if (/哺乳期|母乳|喂奶/.test(text)) suggestedPopulation = "lactating";
+    else if (/儿童|宝宝|小孩|小朋友|岁儿童|未成年/.test(text)) suggestedPopulation = "pediatric";
+    else if (/老人|长辈|老爸|爸爸|妈妈|外婆|爷爷|奶奶|65岁|70岁|75岁|80岁/.test(text)) suggestedPopulation = "elderly";
+
+    return { emergencyHit, matched, suggestedPopulation };
+  }
+
+  // 8. V5.0 新增：循证 What-If 安全替代讨论对比引擎（严格不篡改原方案）
+  function simulateWhatIfAlternative(drugIds, unknownNames = [], labInput = null, population = "adult", ruleKey) {
+    const KB = getKB();
+    const spec = KB.whatIfAlternatives && KB.whatIfAlternatives[ruleKey];
+    if (!spec) return null;
+
+    const beforeAudit = runDrugAuditEngine(drugIds, unknownNames, labInput, population);
+    const beforeAll = [...beforeAudit.popAlerts, ...beforeAudit.labAlerts, ...beforeAudit.alerts];
+
+    const removedIds = spec.removeIds.filter((id) => drugIds.includes(id));
+    if (removedIds.length === 0) return null;
+
+    const simIds = drugIds.filter((id) => !removedIds.includes(id));
+    if (spec.addId && !simIds.includes(spec.addId)) {
+      simIds.push(spec.addId);
+    }
+
+    const afterAudit = runDrugAuditEngine(simIds, unknownNames, labInput, population);
+    const afterAll = [...afterAudit.popAlerts, ...afterAudit.labAlerts, ...afterAudit.alerts];
+
+    const beforeHigh = beforeAll.filter((a) => a.severity === "high").length;
+    const afterHigh = afterAll.filter((a) => a.severity === "high").length;
+    const beforeMed = beforeAll.filter((a) => a.severity === "medium").length;
+    const afterMed = afterAll.filter((a) => a.severity === "medium").length;
+
+    const afterKeys = new Set(afterAll.map((a) => a.key));
+    const beforeKeys = new Set(beforeAll.map((a) => a.key));
+    const resolvedAlerts = beforeAll.filter((a) => !afterKeys.has(a.key));
+    const newAlerts = afterAll.filter((a) => !beforeKeys.has(a.key));
+
+    const removedNames = removedIds.map((id) => {
+      const d = KB.drugs.find((x) => x.id === id);
+      return d ? d.name.split("（")[0] : id;
+    });
+    const addedDrug = spec.addId ? KB.drugs.find((x) => x.id === spec.addId) : null;
+
+    return {
+      ruleKey,
+      removedNames,
+      addedName: addedDrug ? addedDrug.name : null,
+      beforeHigh,
+      afterHigh,
+      beforeMed,
+      afterMed,
+      deltaHigh: afterHigh - beforeHigh,
+      deltaMed: afterMed - beforeMed,
+      resolvedAlerts,
+      newAlerts,
+      rationale: spec.rationale,
+      disclaimer: "本模拟仅呈现公开指南中的低干扰药学讨论方向，供复诊时向执业医师或药师提问核对，切勿自行购药替换或停药。"
+    };
+  }
+
+  // 9. HL7 FHIR R4 标准脱敏 Bundle 构造器
   function buildFhirBundle(stateSnapshot, auditResult) {
     const KB = getKB();
     const nowIso = new Date().toISOString();
@@ -599,8 +838,8 @@ window.MEDWISE_ENGINE = (function () {
     };
   }
 
-  // 8. 合规小红书 / 公众号科普笔记框架生成器（经 Compliance Linter 认证 0 违规）
-  function generateCompliantPostDraft(selectedDrugs, allAlerts, popLabel) {
+  // 10. V5.0 升级：3 渠道合规科普内容工坊（小红书 / 家庭微信群 / 公众号深度解析）
+  function generateCompliantPostDraft(selectedDrugs, allAlerts, popLabel, channel = "xiaohongshu") {
     const topAlert = allAlerts.find((a) => a.severity === "high" || a.severity === "medium");
     let focusNames = [];
     if (topAlert) {
@@ -619,35 +858,75 @@ window.MEDWISE_ENGINE = (function () {
       focusNames = selectedDrugs.map((d) => d.name.split("（")[0]).slice(0, 3);
     }
     const names = [...new Set(focusNames)].slice(0, 3).join(" + ") || "常见家庭常备药";
-    const title = topAlert
-      ? `【药学科普】正在用「${names}」？这条隐蔽的合理用药提醒建议转给家人看`
-      : `【家庭合理用药清单】「${names}」怎样错开时间服用更科学？一文梳理清楚`;
-
-    const bodyLines = [
-      title,
-      ``,
-      `适用人群参考：${popLabel}`,
-      ``,
-      `【为什么很多人容易踩坑】`,
-      topAlert
-        ? `不少人买药只看包装名字，容易忽略背后的有效成分或代谢通路冲突。比如同时涉及「${names}」时：${topAlert.plainSummary}`
-        : `不同药物在体内的吸收条件和作用节律差异很大，如果集中同时吞服，可能影响吸收或加重胃肠及夜间起夜负担。`,
-      ``,
-      `【药理要点（白话拆解）】`,
-      topAlert
-        ? `• 核心机制：${topAlert.mechanism}`
-        : `• 核心原则：空腹单服药与钙铁剂错开 ≥4 小时；利尿剂 / 激素放清晨；短效他汀放睡前；复方感冒药严禁重复叠加。`,
-      ``,
-      `【复诊可以直接这样问医生 / 药师】`,
-      ...(topAlert && topAlert.doctorQuestions
+    const questionLines =
+      topAlert && topAlert.doctorQuestions
         ? topAlert.doctorQuestions.map((q) => `• ${q}`)
-        : [`• “医生 / 药师，请帮我核对一下目前在吃的这些药，有没有成分重复或需要错开服用时间的？”`]),
-      ``,
-      `公开信源参考：${topAlert ? topAlert.source : "NMPA 公开药品说明书与 OpenFDA 合理用药指南"}`,
-      ``,
-      `科普声明：本文仅作大众合理用药科普与医患沟通参考，不替代执业医师 / 药师面对面诊疗；慢病处方药切勿自行停药或更改剂量，有任何不适请及时就医。`,
-      `#合理用药 #家庭药箱 #用药安全 #医药科普 #慢病管理`
-    ];
+        : [`• “医生 / 药师，请帮我核对一下目前在吃的这些药，有没有成分重复或需要错开服用时间的？”`];
+    const cite = topAlert ? topAlert.source : "NMPA 公开药品说明书与 OpenFDA 合理用药指南";
+
+    let bodyLines = [];
+    if (channel === "family_wechat") {
+      bodyLines = [
+        `【给家人的用药小提醒】关于「${names}」的吃药注意事项`,
+        ``,
+        `爸妈 / 家人，我刚帮咱们查了一下药盒说明书（适用人群：${popLabel}），有件事特别提醒一下：`,
+        topAlert
+          ? `1. 重点留意：同时用到「${names}」时，${topAlert.plainSummary}`
+          : `1. 服药时间：几种药尽量按医生交代错开空腹、随餐和睡前时段，避免混在一把吞影响吸收。`,
+        `2. 千万别自己随便停药：慢病处方药一定要按原医嘱继续，不要看了科普就擅自停掉。`,
+        `3. 下次去医院复诊，可以直接把下面这句话拿给医生或药师核对：`,
+        ...questionLines,
+        ``,
+        `（说明：以上根据国家药监局公开说明书整理，仅作就医沟通参考，具体调整以主治医生面诊为准。）`
+      ];
+    } else if (channel === "wechat_article") {
+      bodyLines = [
+        `【临床药学深度解析】「${names}」联用风险与门诊用药核对要点`,
+        ``,
+        `一、适用场景与人群定位`,
+        `本文面向「${popLabel}」常见多药管理场景，梳理「${names}」在真实用药过程中容易被忽视的相互作用与依从性要点。`,
+        ``,
+        `二、药理学与临床机制拆解`,
+        topAlert
+          ? `• 风险概要：${topAlert.plainSummary}\n• 药学机制：${topAlert.mechanism}`
+          : `• 药学原则：遵循时辰药理学与吸收约束——空腹单服药与多价金属阳离子间隔 ≥4 小时，利尿剂与糖皮质激素安排清晨，短效他汀安排睡前。`,
+        ``,
+        `三、复诊沟通核对清单（供医患协作参考）`,
+        ...questionLines,
+        ``,
+        `四、公开循证参考信源`,
+        `• ${cite}`,
+        ``,
+        `合规声明：本文内容仅用于合理用药科普教育与就医前信息整理，不构成个体化诊疗或处方指导；任何处方药物调整请务必由执业医师或临床药师面诊评估，切勿自行停药。`
+      ];
+    } else {
+      const title = topAlert
+        ? `【药学科普】正在用「${names}」？这条隐蔽的合理用药提醒建议转给家人看`
+        : `【家庭合理用药清单】「${names}」怎样错开时间服用更科学？一文梳理清楚`;
+      bodyLines = [
+        title,
+        ``,
+        `适用人群参考：${popLabel}`,
+        ``,
+        `【为什么很多人容易踩坑】`,
+        topAlert
+          ? `不少人买药只看包装名字，容易忽略背后的有效成分或代谢通路冲突。比如同时涉及「${names}」时：${topAlert.plainSummary}`
+          : `不同药物在体内的吸收条件和作用节律差异很大，如果集中同时吞服，可能影响吸收或加重胃肠及夜间起夜负担。`,
+        ``,
+        `【药理要点（白话拆解）】`,
+        topAlert
+          ? `• 核心机制：${topAlert.mechanism}`
+          : `• 核心原则：空腹单服药与钙铁剂错开 ≥4 小时；利尿剂 / 激素放清晨；短效他汀放睡前；复方感冒药严禁重复叠加。`,
+        ``,
+        `【复诊可以直接这样问医生 / 药师】`,
+        ...questionLines,
+        ``,
+        `公开信源参考：${cite}`,
+        ``,
+        `科普声明：本文仅作大众合理用药科普与医患沟通参考，不替代执业医师 / 药师面对面诊疗；慢病处方药切勿自行停药或更改剂量，有任何不适请及时就医。`,
+        `#合理用药 #家庭药箱 #用药安全 #医药科普 #慢病管理`
+      ];
+    }
 
     const draft = bodyLines.join("\n");
     const lintCheck = lintMedicalText(draft);
@@ -661,6 +940,9 @@ window.MEDWISE_ENGINE = (function () {
     calculateApapBurden,
     runDrugAuditEngine,
     generateDailySchedule,
+    buildScheduleICS,
+    parseRegimenText,
+    simulateWhatIfAlternative,
     buildFhirBundle,
     generateCompliantPostDraft
   };

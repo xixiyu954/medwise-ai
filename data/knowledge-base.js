@@ -1,5 +1,5 @@
 /**
- * 「药懂你（MedWise）」V3.0 循证医药结构化全量知识库（零后端直读模块）
+ * 「药懂你（MedWise）」V5.0 循证医药结构化全量知识库（75 项药库 / 44 条规则 / 家庭档案 / What-If 替代策略）（零后端直读模块）
  * 涵盖：
  *  - 60 项中西药、复方中成药、肿瘤靶向药、器官移植/风湿窄窗药、活血中药及饮食因子
  *  - 34 条临床高危 DDI / 三联 / 肿瘤 pH/CYP / QT / 5-HT / 黑框 / 中西药规则
@@ -11,7 +11,7 @@
 
 window.MEDWISE_KB = {
   meta: {
-    version: "4.0.1",
+    version: "5.0.0",
     updatedAt: "2026-12-07",
     sources: [
       "国家药品监督管理局（NMPA）公开药品说明书 & 不良反应信息通报",
@@ -32,7 +32,7 @@ window.MEDWISE_KB = {
     { id: "elderly", label: "65岁+长辈", badge: "Beers 2023", desc: "启用 AGS Beers 准则，严查跌倒、低血糖与抗胆碱风险" }
   ],
 
-  // ==================== 2. 60 项全量药品/肿瘤靶向/窄窗药/中药与饮食因子 ====================
+  // ==================== 2. 75 项全量药品 / 心血管代谢新药 / 肿瘤靶向 / 窄窗药 / 中药与饮食因子 ====================
   // timingSlot 取值: morning_empty | breakfast | lunch | dinner | bedtime | weekly_special | lifestyle
   drugs: [
     // --- A. 复方感冒药 / 含西药中成药 / 解热镇痛 ---
@@ -268,7 +268,7 @@ window.MEDWISE_KB = {
       ingredients: ["atorvastatin"],
       ingredientLabels: ["阿托伐他汀钙"],
       enzymes: ["CYP3A4"],
-      classes: ["statin", "cyp3a4_substrate"],
+      classes: ["statin", "statin_3a4", "cyp3a4_substrate"],
       tip: "经 CYP3A4 代谢，出现不明原因全身肌痛无力或茶色尿及时查 CK；妊娠期停用。",
       source: "OpenFDA Atorvastatin Label"
     },
@@ -284,7 +284,7 @@ window.MEDWISE_KB = {
       ingredients: ["simvastatin"],
       ingredientLabels: ["辛伐他汀"],
       enzymes: ["CYP3A4"],
-      classes: ["statin", "cyp3a4_substrate", "simvastatin_special"],
+      classes: ["statin", "statin_3a4", "cyp3a4_substrate", "simvastatin_special"],
       tip: "严禁联用克拉霉素及西柚汁；与氨氯地平合用时日剂量一般不超 20mg。",
       source: "OpenFDA Simvastatin Contraindications"
     },
@@ -322,10 +322,10 @@ window.MEDWISE_KB = {
     },
     {
       id: "arb_acei",
-      name: "缬沙坦 / 厄贝沙坦 / 依那普利（沙坦/普利类）",
+      name: "沙坦类降压药（缬沙坦 / 厄贝沙坦 / 氯沙坦）",
       enName: "VALSARTAN",
-      aliases: ["缬沙坦", "厄贝沙坦", "氯沙坦", "依那普利", "培哚普利", "沙坦", "普利", "xieshatan"],
-      category: "降压药（ACEI / ARB）",
+      aliases: ["缬沙坦", "厄贝沙坦", "氯沙坦", "替米沙坦", "奥美沙坦", "代文", "安博维", "科素亚", "美卡素", "沙坦", "xieshatan"],
+      category: "降压药（ARB 沙坦类）",
       isPatentWithWestern: false,
       timingSlot: "breakfast",
       timingNote: "常规每日清晨固定时间服用（具体遵医生动态血压建议）",
@@ -632,7 +632,7 @@ window.MEDWISE_KB = {
       id: "metformin",
       name: "二甲双胍（格华止）",
       enName: "METFORMIN",
-      aliases: ["二甲双胍", "格华止", "erjiashuanggua"],
+      aliases: ["二甲双胍", "格华止", "二甲双胍缓释片", "erjiashuanggua"],
       category: "降糖药（双胍类）",
       isPatentWithWestern: false,
       timingSlot: "dinner",
@@ -1031,6 +1031,232 @@ window.MEDWISE_KB = {
       classes: ["grapefruit"],
       tip: "持续抑制肠道 CYP3A4，显著升高他汀、硝苯地平、他克莫司/环孢素、CDK4/6 靶向药浓度。",
       source: "FDA Consumer Update: Grapefruit Juice and Some Drugs Don't Mix"
+    },
+    // --- G. V5.0 新增：心血管 / 代谢新药 / 抗真菌 / 抗结核 / 精神专科（14 项，全库达 75 项） ---
+    {
+      id: "sacubitril_valsartan",
+      name: "沙库巴曲缬沙坦（诺欣妥 / ARNI）",
+      enName: "SACUBITRIL",
+      aliases: ["诺欣妥", "沙库巴曲缬沙坦", "沙库巴曲", "ARNI", "nuoxintuo"],
+      category: "心衰 / 高血压 ARNI 新药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "通常早晚各 1 次；严禁与普利类（ACEI）合用，转换前须停普利类满 36 小时洗脱期",
+      ingredients: ["sacubitril", "valsartan"],
+      ingredientLabels: ["沙库巴曲（脑啡肽酶抑制剂）", "缬沙坦（ARB）"],
+      enzymes: ["NEP", "AT1R", "OATP1B1"],
+      classes: ["arni", "raas", "teratogen_high"],
+      tip: "不可与普利类（依那普利/培哚普利）同用或 36 小时内混换，防致命血管性水肿；定期监测血钾与肾功。",
+      source: "NMPA 诺欣妥说明书 & OpenFDA Entresto Boxed Warning"
+    },
+    {
+      id: "acei_pril",
+      name: "普利类降压药（依那普利 / 培哚普利 / 贝那普利）",
+      enName: "ENALAPRIL",
+      aliases: ["依那普利", "培哚普利", "雅施达", "贝那普利", "洛汀新", "卡托普利", "雷米普利", "福辛普利", "普利类", "ACEI"],
+      category: "降压 / 护心肾药（ACEI）",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "常规清晨服用，注意监测血钾、肌酐与刺激性干咳；严禁与诺欣妥联用",
+      ingredients: ["acei"],
+      ingredientLabels: ["血管紧张素转换酶抑制剂（普利类）"],
+      enzymes: ["ACE", "Bradykinin"],
+      classes: ["acei_only", "raas", "teratogen_high"],
+      tip: "严禁与沙库巴曲缬沙坦（诺欣妥）同服或 36 小时内转换；备孕/孕期禁用。",
+      source: "中国高血压防治指南 & ESC 心衰指南"
+    },
+    {
+      id: "dapagliflozin_sglt2",
+      name: "达格列净 / 恩格列净（安达唐 / 欧唐静 SGLT2i）",
+      enName: "DAPAGLIFLOZIN",
+      aliases: ["达格列净", "安达唐", "恩格列净", "欧唐静", "卡格列净", "恒格列净", "列净", "SGLT2"],
+      category: "新型降糖 / 护心护肾药（SGLT2i）",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "建议清晨服用并保证日常足量饮水，减少夜间排尿与泌尿生殖道感染风险",
+      ingredients: ["sglt2_inhibitor"],
+      ingredientLabels: ["钠-葡萄糖协同转运蛋白 2 抑制剂（列净类）"],
+      enzymes: ["SGLT2-Renal", "UGT1A9"],
+      classes: ["sglt2i", "antidiabetic_modern"],
+      tip: "择期大手术、重度感染或长时间禁食前通常需提前 3 天遵医嘱暂停，防范正常血糖酮症酸中毒（euDKA）。",
+      source: "KDIGO 2024 & ADA 糖尿病诊疗标准 & OpenFDA Farxiga Label"
+    },
+    {
+      id: "semaglutide_glp1",
+      name: "司美格鲁肽（诺和泰 / 诺和盈 GLP-1RA 周制剂）",
+      enName: "SEMAGLUTIDE",
+      aliases: ["司美格鲁肽", "诺和泰", "诺和盈", "替尔泊肽", "穆峰达", "度拉糖肽", "GLP-1"],
+      category: "新型周制剂降糖 / 减重药（GLP-1RA）",
+      isPatentWithWestern: false,
+      timingSlot: "weekly_special",
+      weeklyKind: "weekly_injection",
+      timingNote: "每周固定一天皮下注射 1 次（非每日注射）；延迟胃排空，合用优甲乐/华法林须留意复查指标",
+      ingredients: ["glp1_ra"],
+      ingredientLabels: ["GLP-1 受体激动剂（长效周制剂）"],
+      enzymes: ["GLP-1R", "Gastric-Emptying"],
+      classes: ["glp1_weekly", "delayed_gastric_emptying"],
+      tip: "甲状腺髓样癌/MEN2 病史禁用；联用磺脲类或胰岛素时须由医生评估下调原药剂量防低血糖。",
+      source: "OpenFDA Ozempic / Wegovy Label & ADA 指南"
+    },
+    {
+      id: "rosuvastatin",
+      name: "瑞舒伐他汀（可定）",
+      enName: "ROSUVASTATIN",
+      aliases: ["瑞舒伐他汀", "可定", "匹伐他汀", "普伐他汀", "瑞舒伐他汀钙片", "ruishufatating"],
+      category: "非 CYP3A4 依赖降脂他汀",
+      isPatentWithWestern: false,
+      timingSlot: "dinner",
+      timingNote: "半衰期长，每日固定时间（晚间或任意固定时段）均可服用；不显著受西柚或克拉霉素 CYP3A4 影响",
+      ingredients: ["rosuvastatin"],
+      ingredientLabels: ["瑞舒伐他汀钙（亲水性非 CYP3A4 主代谢他汀）"],
+      enzymes: ["OATP1B1", "BCRP"],
+      classes: ["statin", "statin_non_3a4"],
+      tip: "与克拉霉素、西柚汁或氨氯地平的酶交互风险远低于辛伐他汀，是临床指南常用的低 CYP3A4 干扰替代讨论方向。",
+      source: "ACC/AHA 血脂与他汀药物相互作用科学声明"
+    },
+    {
+      id: "metoprolol",
+      name: "美托洛尔（倍他乐克 / β 受体阻滞剂）",
+      enName: "METOPROLOL",
+      aliases: ["美托洛尔", "倍他乐克", "琥珀酸美托洛尔", "比索洛尔", "康忻", "博苏", "阿替洛尔", "meituoluoer"],
+      category: "降压 / 控心率药（β 阻滞剂）",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "清晨随餐或餐后规律服用；缓释片可沿刻痕掰开但不可压碎咀嚼，严禁突然停药",
+      ingredients: ["metoprolol"],
+      ingredientLabels: ["选择性 β1 受体阻滞剂（美托洛尔 / 比索洛尔）"],
+      enzymes: ["CYP2D6", "Beta1-AR"],
+      classes: ["beta_blocker"],
+      tip: "突然停药可诱发反跳性心动过速与心绞痛加重；合用维拉帕米/地尔硫䓬须严防重度心动过缓。",
+      source: "NMPA 倍他乐克说明书 & ESC 心血管用药指南"
+    },
+    {
+      id: "verapamil_diltiazem",
+      name: "维拉帕米 / 地尔硫䓬（异搏定 / 合心爽）",
+      enName: "DILTIAZEM",
+      aliases: ["维拉帕米", "异搏定", "地尔硫卓", "地尔硫䓬", "合心爽", "合贝爽", "weilapami"],
+      category: "非二氢吡啶钙拮抗剂（控心率 / 降压）",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "缓释剂型须整片吞服不可掰碎；服药期间留意心率（静息 <55 次/分须及时复诊）",
+      ingredients: ["non_dhp_ccb"],
+      ingredientLabels: ["维拉帕米 / 地尔硫䓬（中强效 CYP3A4 / P-gp 抑制剂）"],
+      enzymes: ["CYP3A4", "P-gp", "L-Ca-Channel"],
+      classes: ["non_dhp_ccb", "cyp3a4_mod_inhibitor", "pgp_inhibitor"],
+      tip: "兼具房室传导抑制与 CYP3A4/P-gp 抑制，严慎与美托洛尔、地高辛或辛伐他汀联用。",
+      source: "OpenFDA Verapamil / Diltiazem Drug Interactions"
+    },
+    {
+      id: "fluconazole_azole",
+      name: "氟康唑 / 伏立康唑 / 伊曲康唑（唑类抗真菌药）",
+      enName: "FLUCONAZOLE",
+      aliases: ["氟康唑", "大扶康", "伊曲康唑", "斯皮仁诺", "伏立康唑", "威凡", "fukangzuo"],
+      category: "全身用唑类抗真菌药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "按感染疗程规律服用；属强肝酶抑制剂，合用任何慢病/靶向/抗凝药前必须核查冲突",
+      ingredients: ["azole_antifungal"],
+      ingredientLabels: ["氟康唑 / 伏立康唑 / 伊曲康唑（强 CYP3A4 / 2C9 / 2C19 抑制剂）"],
+      enzymes: ["CYP3A4", "CYP2C9", "CYP2C19", "hERG-QT"],
+      classes: ["azole_antifungal", "cyp3a4_strong_inhibitor", "cyp2c9_inhibitor", "qt_prolonging", "teratogen_high"],
+      tip: "极易引发华法林大出血、他汀横纹肌溶解、他克莫司急性肾毒与 QTc 延长。",
+      source: "OpenFDA Fluconazole / Voriconazole Boxed Interactions"
+    },
+    {
+      id: "rifampin",
+      name: "利福平（抗结核核心用药）",
+      enName: "RIFAMPIN",
+      aliases: ["利福平", "利福喷丁", "异烟肼利福平", "抗结核药", "lifuping"],
+      category: "抗结核药（强效全酶诱导剂）",
+      isPatentWithWestern: false,
+      timingSlot: "morning_empty",
+      timingNote: "清晨空腹餐前 1 小时或餐后 2 小时服吸收更佳；尿液/泪液呈橘红色属正常现象",
+      ingredients: ["rifampin"],
+      ingredientLabels: ["利福平（临床最强 CYP3A4 / 2C9 / 2C19 / P-gp 诱导剂之一）"],
+      enzymes: ["CYP3A4", "CYP2C9", "CYP2C19", "P-gp"],
+      classes: ["strong_cyp_inducer", "rifamycin"],
+      tip: "可令抗凝药、靶向药、口服避孕药、降压药及移植抗排异药浓度暴跌失效，联用须专科全面重评。",
+      source: "WHO 结核病治疗指南 & OpenFDA Rifampin Label"
+    },
+    {
+      id: "febuxostat",
+      name: "非布司他（优立通 / 降尿酸药）",
+      enName: "FEBUXOSTAT",
+      aliases: ["非布司他", "优立通", "瑞扬", "feibusita"],
+      category: "痛风 / 降尿酸药（XO 抑制剂）",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "每日 1 次不拘餐食，初期降尿酸可能诱发“溶晶痛”切勿擅停；足量饮水碱化尿液",
+      ingredients: ["febuxostat"],
+      ingredientLabels: ["非布司他（选择性黄嘌呤氧化酶抑制剂）"],
+      enzymes: ["Xanthine-Oxidase", "UGT"],
+      classes: ["xo_inhibitor", "febuxostat_drug"],
+      tip: "严禁与硫唑嘌呤/巯嘌呤合用（致命骨髓抑制）；合并严重冠心病史人群请由医生评估心血管风险。",
+      source: "OpenFDA Uloric Boxed Warning & 中国高尿酸血症诊疗指南"
+    },
+    {
+      id: "famotidine",
+      name: "法莫替丁（H2 受体拮抗剂护胃药）",
+      enName: "FAMOTIDINE",
+      aliases: ["法莫替丁", "高舒达", "西咪替丁", "雷尼替丁", "famotiding"],
+      category: "护胃抑酸药（H2RA）",
+      isPatentWithWestern: false,
+      timingSlot: "dinner",
+      timingNote: "晚餐后或睡前服用；不抑制 CYP2C19，合用一代靶向药时需遵医嘱严格错开 12 小时",
+      ingredients: ["famotidine"],
+      ingredientLabels: ["法莫替丁（H2 受体拮抗剂，无显著 CYP2C19 抑制）"],
+      enzymes: ["H2-Receptor"],
+      classes: ["h2ra"],
+      tip: "不干扰氯吡格雷 CYP2C19 活化，且短效抑酸在严格错开时段时常作为一代靶向药护胃讨论方向。",
+      source: "NCCN 靶向药胃酸管理共识 & OpenFDA Famotidine Label"
+    },
+    {
+      id: "valproate",
+      name: "丙戊酸钠（德巴金 / 抗癫痫与心境稳定剂）",
+      enName: "VALPROIC ACID",
+      aliases: ["丙戊酸钠", "德巴金", "丙戊酸镁", "bingwusuanna"],
+      category: "神经 / 精神科窄治疗窗药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "餐后整片吞服减少胃肠刺激；切勿骤停防癫痫持续状态，定期监测血药浓度与肝功",
+      ingredients: ["valproate"],
+      ingredientLabels: ["丙戊酸钠（UGT / CYP2C9 抑制剂 · 极高致畸警示）"],
+      enzymes: ["UGT", "CYP2C9", "GABA"],
+      classes: ["valproate_drug", "teratogen_extreme"],
+      tip: "育龄女性与孕期属最高级别致畸红线（神经管畸形与认知发育损害）；严禁联用美罗培南等碳青霉烯类。",
+      source: "EMA / FDA Valproate Pregnancy Prevention Program"
+    },
+    {
+      id: "quetiapine_antipsychotic",
+      name: "喹硫平 / 奥氮平（思瑞康 / 再普乐）",
+      enName: "QUETIAPINE",
+      aliases: ["喹硫平", "思瑞康", "奥氮平", "再普乐", "利培酮", "kuiliuping", "aodanping"],
+      category: "精神 / 神经专科用药",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "多安排于晚间/睡前服用以减轻日间嗜睡，服后起床慢行防体位性低血压",
+      ingredients: ["atypical_antipsychotic"],
+      ingredientLabels: ["非典型抗精神病药（喹硫平 / 奥氮平）"],
+      enzymes: ["CYP3A4", "hERG-QT", "H1-M1"],
+      classes: ["atypical_antipsychotic", "qt_prolonging", "beers_antipsychotic"],
+      tip: "定期监测空腹血糖、血脂及心电图 QTc；65 岁+痴呆相关行为障碍老人属 Beers 2023 黑框警戒。",
+      source: "AGS Beers Criteria 2023 & OpenFDA Boxed Warning"
+    },
+    {
+      id: "sitagliptin_dpp4",
+      name: "西格列汀 / 利格列汀（捷诺维 / 欧唐宁 DPP-4i）",
+      enName: "SITAGLIPTIN",
+      aliases: ["西格列汀", "捷诺维", "利格列汀", "欧唐宁", "维格列汀", "沙格列汀", "列汀", "DPP-4"],
+      category: "老年友好低低血糖降糖药（DPP-4i）",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "每日 1 次、餐前餐后均可，几乎不单独诱发低血糖（利格列汀不经肾排泄，肾损免调量）",
+      ingredients: ["dpp4_inhibitor"],
+      ingredientLabels: ["二肽基肽酶-4 抑制剂（列汀类）"],
+      enzymes: ["DPP-4"],
+      classes: ["dpp4i", "antidiabetic_modern"],
+      tip: "低血糖风险极低，是指南推荐用于 65 岁+老年糖友替代格列本脲（消渴丸）的重要讨论方向。",
+      source: "中国老年糖尿病诊疗指南 & ADA Standards of Care"
     }
   ],
 
@@ -1073,7 +1299,7 @@ window.MEDWISE_KB = {
     }
   },
 
-  // ==================== 4. 34 条全科 + 肿瘤/移植/窄窗高危规则 ====================
+  // ==================== 4. 44 条全科 + 心血管代谢新药 + 肿瘤 / 移植 / 窄窗高危规则 ====================
   ddiRules: [
     // --- V3.0 新增 8 条肿瘤/移植/风湿/抗凝高阶药学规则 ---
     {
@@ -1217,8 +1443,8 @@ window.MEDWISE_KB = {
     {
       id: "ddi_statin_clarithromycin",
       severity: "high",
-      match: { allClasses: ["statin", "strong_cyp3a4_inhibitor"] },
-      title: "高危肌毒性预警：他汀类降脂药 + 克拉霉素 / 红霉素",
+      match: { allClasses: ["statin_3a4", "strong_cyp3a4_inhibitor"] },
+      title: "高危肌毒性预警：经 CYP3A4 代谢他汀（辛伐/阿托伐他汀）+ 克拉霉素 / 红霉素",
       plainSummary: "克拉霉素阻断他汀代谢排出，导致药物蓄积，极易诱发横纹肌溶解与急性肾衰！",
       mechanism: "强抑制 CYP3A4 与 OATP1B1 使辛伐他汀（明确配伍禁忌）与阿托伐他汀暴露量剧增。",
       doctorQuestions: ["“医生，吃克拉霉素抗菌期间，他汀是否需要您评估暂停或换其他抗菌药？”"],
@@ -1443,6 +1669,143 @@ window.MEDWISE_KB = {
       mechanism: "ISMP 国际高警示药品清单重点防控：每日误服甲氨蝶呤可在 1–2 周内引发致命性全血细胞减少、口腔坏死与肝衰竭。",
       doctorQuestions: ["“医生，请再帮我核对一次我的甲氨蝶呤每周具体是哪一天吃、次日叶酸怎么补？”"],
       source: "ISMP High-Alert Medication & NMPA 甲氨蝶呤安全警示"
+    },
+    // --- V5.0 新增 10 条心血管 / 代谢新药 / 抗真菌 / 抗结核高危规则（总计 44 条） ---
+    {
+      id: "ddi_arni_acei_angioedema",
+      severity: "high",
+      match: { allClasses: ["arni", "acei_only"] },
+      title: "绝对禁忌红线：沙库巴曲缬沙坦（诺欣妥）+ 普利类（ACEI），致命血管性水肿高危！",
+      plainSummary: "两药严禁同时服用！甚至换药期间也必须先停用普利类满 36 小时洗脱期，否则极易诱发危及生命的喉头/面部血管性水肿！",
+      mechanism: "沙库巴曲抑制脑啡肽酶（NEP）与普利类抑制 ACE 双重阻断缓激肽降解，引发缓激肽暴增与急性气道水肿。",
+      doctorQuestions: [
+        "“医生，我清单里同时出现了诺欣妥和普利类降压药，是不是只需要保留其中一种，并且严格遵守 36 小时洗脱间隔？”"
+      ],
+      source: "OpenFDA Entresto Boxed Warning & ESC 心衰指南"
+    },
+    {
+      id: "ddi_raas_duplicate",
+      severity: "high",
+      match: { sameClassCount: { cls: "raas", min: 2 } },
+      title: "双重 RAAS 阻断禁忌：同时联用两种沙坦 / 普利 / 诺欣妥类药物！",
+      plainSummary: "同类降压护心药重叠联用不会叠加获益，反而使高血钾、低血压晕厥与急性肾功能恶化风险成倍升高！",
+      mechanism: "过度阻断肾素-血管紧张素系统导致出球小动脉过度扩张、肾小球滤过压骤降与醛固酮抑制性高钾。",
+      doctorQuestions: [
+        "“医生，我目前清单里似乎重叠了两种沙坦/普利/诺欣妥类药物，请帮我核对并精简为单一方案。”"
+      ],
+      source: "KDIGO 指南 & 中国高血压防治指南（严禁双重 RAAS 阻断）"
+    },
+    {
+      id: "ddi_beta_verapamil_avblock",
+      severity: "high",
+      match: { allClasses: ["beta_blocker", "non_dhp_ccb"] },
+      title: "严重心动过缓预警：美托洛尔（β 阻滞剂）+ 维拉帕米 / 地尔硫䓬",
+      plainSummary: "两类药物都会显著减慢心跳和心脏传导，合用易引发严重心动过缓、头晕黑矇甚至高度房室传导阻滞与心衰加重！",
+      mechanism: "β1 受体阻滞与心肌 L 型钙通道阻断协同抑制窦房结自律性及房室结传导。",
+      doctorQuestions: [
+        "“医生，美托洛尔和维拉帕米/地尔硫䓬同时吃会不会把心率压得过低？是否需要调整其中一种并查心电图？”"
+      ],
+      source: "ACC/AHA 心律失常与高血压用药安全共识"
+    },
+    {
+      id: "ddi_azole_strong_cyp",
+      severity: "high",
+      match: {
+        anyPair: [
+          ["azole_antifungal", "anticoagulant"],
+          ["azole_antifungal", "statin_3a4"],
+          ["azole_antifungal", "oncology_osimertinib"],
+          ["azole_antifungal", "transplant_cni"]
+        ]
+      },
+      title: "强肝酶抑制高危：氟康唑 / 伏立康唑 + 华法林 / 他汀 / 奥希替尼 / 他克莫司",
+      plainSummary: "唑类抗真菌药会强烈“锁死”肝脏代谢通道，短期合用即可令抗凝出血、横纹肌溶解或移植/靶向毒性急剧放大！",
+      mechanism: "强效抑制 CYP3A4 与 CYP2C9，使底物药物 AUC 飙升 2–5 倍并叠加 QTc 延长。",
+      doctorQuestions: [
+        "“医生，我需要使用抗真菌药期间，目前在吃的华法林/他汀/靶向或移植药是否必须减量、暂停或严密监测浓度？”"
+      ],
+      source: "OpenFDA Fluconazole / Voriconazole Drug Interactions"
+    },
+    {
+      id: "ddi_febuxostat_aza",
+      severity: "high",
+      match: { allClasses: ["febuxostat_drug", "thiopurine"] },
+      title: "绝对致命禁忌：非布司他（优立通）+ 硫唑嘌呤（重度骨髓抑制）",
+      plainSummary: "严禁联用！非布司他阻断硫唑嘌呤代谢清除，极易迅速引发致命性白细胞骤降、重度感染与全血细胞减少！",
+      mechanism: "抑制黄嘌呤氧化酶（XO）导致 6-巯基嘌呤（6-MP）体内剧烈蓄积产生严重骨髓毒性。",
+      doctorQuestions: [
+        "“医生，我正在使用硫唑嘌呤，降尿酸方案是否绝对不能使用非布司他或别嘌醇？”"
+      ],
+      source: "OpenFDA Febuxostat Contraindications"
+    },
+    {
+      id: "ddi_rifampin_wide_failure",
+      severity: "high",
+      match: {
+        anyPair: [
+          ["rifamycin", "anticoagulant"],
+          ["rifamycin", "doac"],
+          ["rifamycin", "oral_contraceptive"],
+          ["rifamycin", "oncology_osimertinib"],
+          ["rifamycin", "transplant_cni"],
+          ["rifamycin", "statin_3a4"]
+        ]
+      },
+      title: "全酶诱导失效高危：利福平可令抗凝 / 靶向 / 移植 / 避孕药血药浓度暴跌失效！",
+      plainSummary: "利福平是临床最强肝酶诱导剂之一，联用会迅速加速上述关键救命药代谢清除，导致血栓复发、排异、抗癌失效或意外怀孕！",
+      mechanism: "强效激活核受体 PXR，成倍诱导 CYP3A4 / CYP2C9 / P-gp 表达，底物暴露量常下降 60%–90%。",
+      doctorQuestions: [
+        "“医生，抗结核期间必须使用利福平，我同时在吃的抗凝/靶向/移植/避孕药需要如何调整方案或换用利福布汀？”"
+      ],
+      source: "WHO 结核病临床指南 & OpenFDA Rifampin Interactions"
+    },
+    {
+      id: "ddi_sglt2_diuretic_dehydration",
+      severity: "medium",
+      match: { allClasses: ["sglt2i", "diuretic"] },
+      title: "容量不足与低血压提示：达格列净 / 恩格列净（SGLT2i）+ 利尿剂",
+      plainSummary: "两者均具利尿排水作用，叠加后（尤其 65 岁+长辈或夏季出汗多时）易引起口干脱水、起立头晕和一过性血肌酐升高。",
+      mechanism: "渗透性利尿（SGLT2i）叠加肾小管排钠利尿剂导致有效循环血容量下降。",
+      doctorQuestions: [
+        "“医生，我在吃列净类降糖护肾药同时还有利尿剂，日常饮水量和血压监测需要注意什么？拉肚子发烧时要不要先暂停？”"
+      ],
+      source: "KDIGO 2024 & OpenFDA Dapagliflozin Volume Depletion Warning"
+    },
+    {
+      id: "ddi_glp1_su_hypoglycemia",
+      severity: "medium",
+      match: { allClasses: ["glp1_weekly", "sulfonylurea"] },
+      title: "叠加低血糖提示：司美格鲁肽（GLP-1RA）+ 消渴丸 / 格列美脲（磺脲类）",
+      plainSummary: "司美格鲁肽单用不易低血糖，但叠加磺脲类（含消渴丸）会明显放大低血糖风险，启动周制剂时常需医生评估下调磺脲剂量。",
+      mechanism: "GLP-1 促胰岛素分泌叠加磺脲类非血糖依赖性持续促泌作用。",
+      doctorQuestions: [
+        "“医生，加用司美格鲁肽后，原来的格列美脲/消渴丸是否需要减量或停换以防低血糖？”"
+      ],
+      source: "ADA 糖尿病诊疗标准 & OpenFDA Ozempic Label"
+    },
+    {
+      id: "ddi_glp1_narrow_absorption",
+      severity: "medium",
+      match: { anyPair: [["glp1_weekly", "thyroid"], ["glp1_weekly", "anticoagulant"]] },
+      title: "胃排空延迟影响吸收提示：司美格鲁肽 + 优甲乐 / 华法林",
+      plainSummary: "GLP-1RA 周制剂会减慢胃排空速度，可能轻微改变优甲乐或华法林等窄治疗窗口服药的吸收曲线，建议加密复查甲功 TSH 或 INR。",
+      mechanism: "GLP-1 受体激动延迟胃排空，影响窄治疗窗药物达峰时间与暴露量（优甲乐 AUC 可见升高）。",
+      doctorQuestions: [
+        "“医生，我同时在使用司美格鲁肽和优甲乐/华法林，近期需要提前复查一次甲功或 INR 吗？”"
+      ],
+      source: "OpenFDA Semaglutide Oral Medication Absorption Guidance"
+    },
+    {
+      id: "ddi_valproate_aspirin",
+      severity: "medium",
+      match: { allClasses: ["valproate_drug", "salicylate"] },
+      title: "游离血药浓度升高警示：丙戊酸钠（德巴金）+ 阿司匹林",
+      plainSummary: "阿司匹林会把丙戊酸从血浆蛋白上“挤下来”并减慢其代谢，可能导致嗜睡加重、震颤或肝酶异常，合用须由医生权衡监测。",
+      mechanism: "水杨酸竞争性置换丙戊酸蛋白结合位点并抑制其线粒体 β-氧化通路，游离丙戊酸浓度显著上升。",
+      doctorQuestions: [
+        "“医生，服用德巴金期间同时吃阿司匹林是否需要监测游离丙戊酸浓度或评估替代退烧/抗栓方案？”"
+      ],
+      source: "OpenFDA Depakote Drug Interactions"
     }
   ],
 
@@ -1453,7 +1816,7 @@ window.MEDWISE_KB = {
       population: "pregnant",
       severity: "high",
       matchClasses: ["teratogen_extreme"],
-      title: "【孕期极高危致畸红线】异维A酸 / 甲氨蝶呤：妊娠期与备孕期绝对严禁！",
+      title: "【孕期极高危致畸红线】异维A酸 / 甲氨蝶呤 / 丙戊酸钠：妊娠期与备孕期绝对严禁！",
       plainSummary: "属于极强致畸药物，即使极短暴露也可引发严重胎儿畸形或流产！备孕男女均须遵医嘱严格避孕并满足洗脱期。",
       mechanism: "直接干扰胚胎神经嵴迁移或叶酸 DNA 合成，FDA 与国内指南均列为最高致畸红线。",
       doctorQuestions: ["“医生，我备孕/已怀孕，此前接触过上述药物，请立刻帮我做产前风险评估！”"],
@@ -1579,6 +1942,142 @@ window.MEDWISE_KB = {
       mechanism: "中枢 M 受体阻滞与 α2 激动导致认知衰退与直立低血压。",
       doctorQuestions: ["“医生，长辈年龄大了，降压或感冒能否换成对老年人更友好的新一代药物？”"],
       source: "AGS Beers Criteria 2023"
+    },
+    {
+      id: "pop_elder_antipsychotic",
+      population: "elderly",
+      severity: "high",
+      matchClasses: ["beers_antipsychotic"],
+      title: "【长辈 Beers 2023 黑框警戒】喹硫平 / 奥氮平：老年痴呆行为问题慎用（卒中与跌倒高危）",
+      plainSummary: "AGS Beers 2023 与 FDA 黑框警告提示：老年人长期使用非典型抗精神病药增加脑卒中、跌倒骨折与代谢异常风险，仅在专科明确评估下使用。",
+      mechanism: "中枢多巴胺/组胺/α1 受体拮抗导致体位性低血压、锥体外系反应及脑血管不良事件风险升高。",
+      doctorQuestions: ["“医生，长辈目前服用的喹硫平/奥氮平是否需要定期复查血糖血脂、心电图并评估最低有效剂量？”"],
+      source: "AGS Beers Criteria 2023 & FDA Antipsychotic Boxed Warning"
+    }
+  ],
+
+
+  // ==================== 5B. V5.0 循证 What-If 低冲突讨论方案对比映射 ====================
+  whatIfAlternatives: {
+    ddi_clopidogrel_omeprazole: {
+      removeIds: ["omeprazole"],
+      addId: "pantoprazole",
+      buttonLabel: "模拟对比：将奥美拉唑换为泮托拉唑复审（低 CYP2C19 干扰）",
+      rationale: "ACC/AHA 与中国双抗护胃指南指出，泮托拉唑 / 雷贝拉唑对 CYP2C19 抑制极弱，不影响氯吡格雷抗血小板活化。"
+    },
+    ddi_egfr_ppi_ph: {
+      removeIds: ["omeprazole", "pantoprazole"],
+      addId: "famotidine",
+      buttonLabel: "模拟对比：将拉唑类换为法莫替丁错开方案复审（减少胃酸 pH 阻断）",
+      rationale: "NCCN 靶向药胃酸管理共识建议一代 EGFR-TKI 避免合用 PPI，若确需抑酸可与医生讨论改用短效法莫替丁并严格错开 12 小时。"
+    },
+    ddi_statin_clarithromycin: {
+      removeIds: ["simvastatin", "atorvastatin"],
+      addId: "rosuvastatin",
+      buttonLabel: "模拟对比：将经 CYP3A4 他汀换为瑞舒伐他汀复审（非 3A4 路径）",
+      rationale: "瑞舒伐他汀几乎不依赖 CYP3A4 代谢，与大环内酯类抗菌药或西柚汁的酶交互风险大幅降低。"
+    },
+    ddi_amlodipine_simvastatin: {
+      removeIds: ["simvastatin"],
+      addId: "rosuvastatin",
+      buttonLabel: "模拟对比：将辛伐他汀换为瑞舒伐他汀复审（规避 20mg 封顶交互）",
+      rationale: "非 CYP3A4 主代谢他汀（瑞舒伐他汀 / 匹伐他汀）与氨氯地平合用无 20mg 强制剂量封顶限制。"
+    },
+    ddi_arni_acei_angioedema: {
+      removeIds: ["acei_pril"],
+      addId: null,
+      buttonLabel: "模拟对比：仅保留单一诺欣妥（移除重复普利类，须满 36h 洗脱）",
+      rationale: "移除重叠普利类并确保满足 36 小时洗脱期，可消除双重缓激肽蓄积所致的致命血管性水肿红线。"
+    },
+    pop_elder_glyburide: {
+      removeIds: ["xiaoke_wan"],
+      addId: "sitagliptin_dpp4",
+      buttonLabel: "模拟对比：将消渴丸换为西格列汀复审（老年 Beers 低低血糖方向）",
+      rationale: "AGS Beers 2023 强烈建议老年人避免格列本脲（消渴丸），DPP-4 抑制剂（如西格列汀/利格列汀）低血糖风险显著更低。"
+    },
+    ddi_grapefruit_cyp3a4: {
+      removeIds: ["grapefruit"],
+      addId: null,
+      buttonLabel: "模拟对比：日常饮食移除西柚 / 葡萄柚汁复审",
+      rationale: "移除西柚汁可消除肠道 CYP3A4 不可逆抑制，避免他汀/降压药/移植药血药浓度异常波动。"
+    },
+    ddi_apap_alcohol: {
+      removeIds: ["huoxiang_ethanol", "alcohol"],
+      addId: null,
+      buttonLabel: "模拟对比：移除含酒精藿香正气水 / 饮酒复审",
+      rationale: "改选无酒精藿香正气软胶囊或严格戒酒，可消除 CYP2E1 肝毒性放大与双硫仑隐患。"
+    }
+  },
+
+  // ==================== 5C. V5.0 家庭多成员照护药箱模板（本地零隐私） ====================
+  familyProfiles: [
+    {
+      id: "profile_self",
+      name: "本人默认药箱",
+      roleTag: "常规成人",
+      population: "adult",
+      drugIds: [],
+      unknownDrugs: [],
+      labs: { age: "", sex: "male", scr: "", scrUnit: "μmol/L", alt: "", k: "", ua: "", fbg: "", hba1c: "", inr: "" },
+      labHistory: [],
+      symptomsText: ""
+    },
+    {
+      id: "profile_dad",
+      name: "爸爸（冠心病三高）",
+      roleTag: "65岁+示范",
+      population: "elderly",
+      drugIds: ["clopidogrel", "omeprazole", "atorvastatin", "sacubitril_valsartan", "acei_pril", "metformin"],
+      unknownDrugs: [],
+      labs: { age: "68", sex: "male", scr: "128", scrUnit: "μmol/L", alt: "36", k: "4.7", ua: "410", fbg: "7.2", hba1c: "7.6", inr: "" },
+      labHistory: [
+        { date: "2026-06", egfr: 62.5, hba1c: 7.2, alt: 32, k: 4.3 },
+        { date: "2026-09", egfr: 56.1, hba1c: 7.5, alt: 35, k: 4.5 },
+        { date: "2026-12", egfr: 50.8, hba1c: 7.6, alt: 36, k: 4.7 }
+      ],
+      symptomsText: "近期换用新降压心衰药后偶尔头晕，想核对支架护胃药与老降压药有没有冲突。"
+    },
+    {
+      id: "profile_mom",
+      name: "妈妈（甲减骨松糖友）",
+      roleTag: "65岁+排班",
+      population: "elderly",
+      drugIds: ["levothyroxine", "alendronate", "calcium_iron", "simvastatin", "acarbose", "hydrochlorothiazide"],
+      unknownDrugs: [],
+      labs: { age: "65", sex: "female", scr: "66", scrUnit: "μmol/L", alt: "28", k: "3.9", ua: "340", fbg: "6.8", hba1c: "7.1", inr: "" },
+      labHistory: [
+        { date: "2026-06", egfr: 84.0, hba1c: 7.4, alt: 26, k: 4.1 },
+        { date: "2026-09", egfr: 83.2, hba1c: 7.2, alt: 27, k: 4.0 },
+        { date: "2026-12", egfr: 82.8, hba1c: 7.1, alt: 28, k: 3.9 }
+      ],
+      symptomsText: "早上要吃好几种药，老分不清优甲乐、钙片和骨松药怎么错开时间。"
+    },
+    {
+      id: "profile_preg",
+      name: "孕期 / 备孕家人",
+      roleTag: "孕期红线",
+      population: "pregnant",
+      drugIds: ["valproate", "ibuprofen"],
+      unknownDrugs: [],
+      labs: { age: "29", sex: "female", scr: "52", scrUnit: "μmol/L", alt: "22", k: "4.0", ua: "260", fbg: "4.9", hba1c: "", inr: "" },
+      labHistory: [],
+      symptomsText: "刚查出备孕/早孕，想立刻核对原有常备止痛药与专科药是否有致畸禁忌。"
+    }
+  ],
+
+  // ==================== 5D. V5.0 处方 / 微信药单智能解析演示样例 ====================
+  pasteSamples: [
+    {
+      label: "样例 1：老爸微信发来的支架+心衰药单",
+      text: "儿子帮爸看看，医院新开了诺欣妥、波立维、洛赛克、立普妥，家里原来剩的依那普利和拜阿司匹林我早上也一起吃了，这样行不行？"
+    },
+    {
+      label: "样例 2：妈妈出院小结 + 自购感冒药",
+      text: "出院带药：优甲乐每日晨服、拜唐苹随餐、福善美每周一次、钙尔奇D；昨晚受凉自己又泡了999感冒灵，还吃了2片芬必得。"
+    },
+    {
+      label: "样例 3：肿瘤随访靶向 + 抗真菌/止咳混吃",
+      text: "肺癌复诊一直在吃泰瑞沙（奥希替尼）和易瑞沙换药记录，最近口腔真菌感染诊所开了氟康唑，晚上咳嗽又买了泰诺。"
     }
   ],
 
