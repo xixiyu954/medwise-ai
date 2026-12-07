@@ -2710,7 +2710,7 @@ h1, h2, h3, h4 {
 
 .chart-row {
   display: grid;
-  grid-template-columns: 190px 1fr;
+  grid-template-columns: 230px 1fr;
   gap: 14px;
   align-items: center;
   padding: 7px 0;
@@ -2791,6 +2791,10 @@ h1, h2, h3, h4 {
   border-bottom: 1px solid var(--bg-subtle);
   vertical-align: top;
   line-height: 1.48;
+}
+
+.eval-table td:first-child {
+  white-space: nowrap;
 }
 
 .eval-table tr:last-child td {
