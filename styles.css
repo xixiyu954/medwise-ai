@@ -1,5 +1,5 @@
 /* ==========================================================================
-   药懂你 MedWise V1.0 — 临床可信级清爽医疗产品样式表（支持长辈大字模式）
+   药懂你 MedWise V2.5 — 临床可信级清爽医疗产品样式表（含图谱/FAERS/评测图表）
    ========================================================================== */
 
 :root {
@@ -64,7 +64,7 @@ html, body {
 }
 
 .container {
-  max-width: 1180px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -86,9 +86,9 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-top: 12px;
-  padding-bottom: 12px;
+  gap: 14px;
+  padding-top: 11px;
+  padding-bottom: 11px;
   flex-wrap: wrap;
 }
 
@@ -112,7 +112,7 @@ html, body {
 }
 
 .brand-title {
-  font-size: 1.25rem;
+  font-size: 1.24rem;
   font-weight: 800;
   letter-spacing: -0.01em;
   display: flex;
@@ -136,14 +136,14 @@ html, body {
 }
 
 .brand-sub {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -151,12 +151,12 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--safe);
   background: var(--safe-bg);
   border: 1px solid var(--safe-border);
-  padding: 5px 11px;
+  padding: 5px 10px;
   border-radius: 999px;
 }
 
@@ -171,13 +171,13 @@ html, body {
 .compliance-strip {
   background: #f8fafc;
   border-bottom: 1px solid var(--border);
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   color: var(--text-sub);
 }
 
 .compliance-strip-inner {
-  padding-top: 8px;
-  padding-bottom: 8px;
+  padding-top: 7px;
+  padding-bottom: 7px;
 }
 
 /* Main Navigation Tabs */
@@ -199,9 +199,9 @@ html, body {
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-sub);
-  font-size: 0.94rem;
+  font-size: 0.93rem;
   font-weight: 600;
-  padding: 9px 15px;
+  padding: 9px 14px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: inline-flex;
@@ -231,7 +231,7 @@ html, body {
 .tab-badge {
   background: #e2e8f0;
   color: var(--text-main);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   min-width: 20px;
   height: 20px;
@@ -257,7 +257,7 @@ html, body {
 
 /* Main Content */
 .main-content {
-  padding-top: 22px;
+  padding-top: 20px;
   padding-bottom: 48px;
 }
 
@@ -280,8 +280,8 @@ html, body {
   background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
   color: #fff;
   border-radius: var(--radius-lg);
-  padding: 24px 26px;
-  margin-bottom: 20px;
+  padding: 22px 24px;
+  margin-bottom: 18px;
   box-shadow: var(--shadow-md);
 }
 
@@ -309,14 +309,14 @@ html, body {
 
 .hero-text h1 {
   margin: 0 0 8px 0;
-  font-size: 1.45rem;
+  font-size: 1.42rem;
   line-height: 1.3;
 }
 
 .hero-text p {
   margin: 0;
   opacity: 0.94;
-  font-size: 0.94rem;
+  font-size: 0.93rem;
 }
 
 .hero-card-subtle .hero-text p {
@@ -324,8 +324,8 @@ html, body {
 }
 
 .presets-box {
-  margin-top: 18px;
-  padding-top: 14px;
+  margin-top: 16px;
+  padding-top: 13px;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
 }
 
@@ -334,15 +334,15 @@ html, body {
 }
 
 .presets-label {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 700;
-  margin-bottom: 10px;
+  margin-bottom: 9px;
 }
 
 .presets-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 9px;
 }
 
 .preset-btn {
@@ -350,12 +350,12 @@ html, body {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.28);
   color: #fff;
-  padding: 10px 13px;
+  padding: 9px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   transition: all 0.15s ease;
 }
 
@@ -365,11 +365,11 @@ html, body {
 }
 
 .preset-btn strong {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .preset-btn span {
-  font-size: 0.79rem;
+  font-size: 0.77rem;
   opacity: 0.9;
 }
 
@@ -387,6 +387,70 @@ html, body {
   color: var(--text-sub);
 }
 
+/* Special Population Bar (V1.5) */
+.population-bar-card {
+  margin-bottom: 18px;
+  padding: 14px 18px;
+}
+
+.pop-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.pop-pills-row {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.pop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1.5px solid var(--border);
+  color: var(--text-main);
+  padding: 7px 13px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pop-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.pop-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.pop-btn.active.pop-high-alert {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.pop-mini-tag {
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.pop-btn.active .pop-mini-tag {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
 /* Layout Grid & Card */
 .two-col-layout {
   display: grid;
@@ -395,7 +459,7 @@ html, body {
   align-items: start;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 920px) {
   .two-col-layout {
     grid-template-columns: 1fr;
   }
@@ -424,18 +488,18 @@ html, body {
 
 .card-header h2 {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: 1.07rem;
   font-weight: 700;
 }
 
 .card-sub-desc {
   margin: 4px 0 0 0;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
 }
 
 .helper-pill {
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   color: var(--text-sub);
   background: #f1f5f9;
   padding: 4px 10px;
@@ -448,9 +512,9 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 0.92rem;
+  font-size: 0.91rem;
   font-weight: 600;
-  padding: 9px 16px;
+  padding: 9px 15px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   cursor: pointer;
@@ -460,8 +524,8 @@ html, body {
 }
 
 .btn-sm {
-  font-size: 0.82rem;
-  padding: 6px 12px;
+  font-size: 0.81rem;
+  padding: 6px 11px;
 }
 
 .btn-lg {
@@ -527,8 +591,8 @@ html, body {
 /* Inputs & Search */
 .text-input {
   width: 100%;
-  font-size: 0.95rem;
-  padding: 11px 14px;
+  font-size: 0.94rem;
+  padding: 10px 13px;
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   background: #fff;
@@ -561,7 +625,7 @@ html, body {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   z-index: 30;
-  max-height: 300px;
+  max-height: 310px;
   overflow-y: auto;
 }
 
@@ -586,11 +650,11 @@ html, body {
 .suggestion-name {
   font-weight: 600;
   color: var(--text-main);
-  font-size: 0.92rem;
+  font-size: 0.91rem;
 }
 
 .suggestion-meta {
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   color: var(--text-muted);
 }
 
@@ -608,21 +672,21 @@ html, body {
 }
 
 .quick-tags-section {
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .quick-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .chip-btn {
   background: #f8fafc;
   border: 1px solid var(--border);
   color: var(--text-main);
-  font-size: 0.82rem;
-  padding: 5px 11px;
+  font-size: 0.81rem;
+  padding: 5px 10px;
   border-radius: 999px;
   cursor: pointer;
   transition: all 0.14s ease;
@@ -641,8 +705,8 @@ html, body {
 }
 
 .selected-tray-wrap {
-  margin-top: 18px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px dashed var(--border);
 }
 
@@ -655,7 +719,7 @@ html, body {
 .selected-drugs-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px;
+  gap: 8px;
 }
 
 .drug-pill {
@@ -665,9 +729,9 @@ html, body {
   background: var(--primary-soft);
   border: 1px solid var(--primary-border);
   color: var(--text-main);
-  padding: 6px 11px;
+  padding: 5px 10px;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
 }
 
@@ -707,13 +771,54 @@ html, body {
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   text-align: center;
+}
+
+/* APAP Cumulative Dose Meter (V1.5) */
+.apap-meter-box {
+  margin-top: 14px;
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: #fff;
+}
+
+.apap-meter-box.apap-high {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+.apap-meter-box.apap-medium {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+}
+
+.apap-bar-track {
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0 6px;
+  position: relative;
+}
+
+.apap-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.apap-scale-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
 /* Ingredient Breakdown */
 .breakdown-box {
-  margin-top: 16px;
+  margin-top: 14px;
   padding: 12px 14px;
   background: #f8fafc;
   border: 1px solid var(--border);
@@ -723,11 +828,11 @@ html, body {
 .breakdown-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .breakdown-row {
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   color: var(--text-sub);
 }
 
@@ -735,12 +840,23 @@ html, body {
   color: var(--text-main);
 }
 
+.enz-mini-pill {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #4338ca;
+  background: #eef2ff;
+  padding: 0 5px;
+  border-radius: 4px;
+  margin-left: 4px;
+}
+
 /* Audit Summary & Risk Cards */
 .audit-summary {
   padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border);
-  margin-bottom: 16px;
+  margin-bottom: 15px;
 }
 
 .summary-neutral { background: #f8fafc; border-color: var(--border); }
@@ -750,13 +866,13 @@ html, body {
 .summary-unknown { background: var(--unknown-bg); border-color: var(--unknown-border); color: #5b21b6; }
 
 .summary-title {
-  font-size: 1.02rem;
+  font-size: 1.01rem;
   font-weight: 800;
   margin-bottom: 4px;
 }
 
 .summary-desc {
-  font-size: 0.88rem;
+  font-size: 0.87rem;
 }
 
 .linkage-banner {
@@ -765,21 +881,21 @@ html, body {
   background: #fff7ed;
   border: 1px solid #fed7aa;
   color: #9a3412;
-  font-size: 0.88rem;
-  margin-bottom: 14px;
+  font-size: 0.87rem;
+  margin-bottom: 13px;
   font-weight: 600;
 }
 
 .results-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
 }
 
 .risk-card {
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border);
-  padding: 16px;
+  padding: 15px;
   background: #fff;
 }
 
@@ -799,7 +915,7 @@ html, body {
 
 .risk-level-tag {
   display: inline-block;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 800;
   padding: 2px 9px;
   border-radius: 999px;
@@ -814,20 +930,20 @@ html, body {
 
 .risk-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.99rem;
   font-weight: 700;
   color: var(--text-main);
 }
 
 .risk-plain {
   margin: 0 0 10px 0;
-  font-size: 0.92rem;
+  font-size: 0.91rem;
   color: var(--text-main);
 }
 
 .no-self-stop {
   display: inline-block;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   font-weight: 700;
   color: #991b1b;
   background: #fee2e2;
@@ -840,9 +956,9 @@ html, body {
   background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 9px 12px;
   margin-bottom: 10px;
-  font-size: 0.87rem;
+  font-size: 0.86rem;
 }
 
 .doctor-q-box strong {
@@ -856,9 +972,8 @@ html, body {
   padding-left: 18px;
 }
 
-/* Accordion for pharmacist-level mechanism */
 .mech-details {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--text-sub);
   margin-top: 8px;
 }
@@ -879,21 +994,21 @@ html, body {
 
 .source-cite {
   margin-top: 6px;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   color: var(--text-muted);
 }
 
 /* Micro-feedback bar */
 .feedback-row {
-  margin-top: 12px;
-  padding-top: 10px;
+  margin-top: 11px;
+  padding-top: 9px;
   border-top: 1px dashed var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
 }
 
@@ -906,7 +1021,7 @@ html, body {
   background: #fff;
   border: 1px solid var(--border);
   color: var(--text-sub);
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   padding: 3px 9px;
   border-radius: 999px;
   cursor: pointer;
@@ -921,6 +1036,157 @@ html, body {
   background: var(--primary);
   border-color: var(--primary);
   color: #fff;
+}
+
+/* Knowledge Graph (V2.0) */
+.kg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.8rem;
+  color: var(--text-sub);
+  margin-bottom: 10px;
+}
+
+.lg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.kg-svg-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #fcfdfe;
+}
+
+.kg-detail-hint {
+  margin-top: 10px;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.kg-detail-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+}
+
+.kg-detail-card p {
+  margin: 4px 0 0 0;
+  color: var(--text-sub);
+}
+
+/* OpenFDA FAERS Panel (V2.0) */
+.pv-caveat {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  margin-bottom: 14px;
+}
+
+.faers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.faers-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  background: #f8fafc;
+}
+
+.faers-ror-pill {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+
+.faers-ror-pill.med {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.faers-live-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: #f0f9ff;
+  border: 1px solid var(--info-border);
+}
+
+.live-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  font-size: 0.83rem;
+}
+
+.live-bar-label {
+  width: 220px;
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.live-bar-track {
+  flex: 1;
+  height: 10px;
+  background: #dbeafe;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.live-bar-fill {
+  height: 100%;
+  background: #0284c7;
+  border-radius: 999px;
+}
+
+/* Live ClinicalTrials Grid (V2.0) */
+.live-trials-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.live-trial-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.nct-badge {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.77rem;
+  font-weight: 700;
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 2px 8px;
+  border-radius: 6px;
 }
 
 /* Labs Tab */
@@ -943,7 +1209,7 @@ html, body {
 }
 
 .form-field label {
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-main);
 }
@@ -956,7 +1222,7 @@ html, body {
 }
 
 .loinc-tag {
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 500;
   color: var(--text-muted);
   background: #f1f5f9;
@@ -975,7 +1241,7 @@ html, body {
 .divider {
   height: 1px;
   background: var(--border);
-  margin: 16px 0;
+  margin: 15px 0;
 }
 
 .lab-inputs-stack {
@@ -986,8 +1252,8 @@ html, body {
 
 .egfr-card {
   border-radius: var(--radius-md);
-  padding: 16px;
-  margin-bottom: 16px;
+  padding: 15px;
+  margin-bottom: 15px;
   border: 1.5px solid var(--primary-border);
   background: var(--primary-soft);
 }
@@ -997,16 +1263,17 @@ html, body {
   align-items: baseline;
   gap: 10px;
   margin: 6px 0;
+  flex-wrap: wrap;
 }
 
 .egfr-big {
-  font-size: 1.85rem;
+  font-size: 1.8rem;
   font-weight: 800;
   color: var(--primary);
 }
 
 .sub-section-title {
-  font-size: 0.96rem;
+  font-size: 0.95rem;
   font-weight: 700;
   margin: 10px 0;
 }
@@ -1020,7 +1287,7 @@ html, body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .trial-select-card {
@@ -1045,7 +1312,7 @@ html, body {
 
 .trial-disease-tag {
   display: inline-block;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--primary);
   background: #ccfbf1;
@@ -1058,20 +1325,20 @@ html, body {
   background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 14px;
-  margin-bottom: 16px;
+  padding: 13px;
+  margin-bottom: 14px;
 }
 
 .trial-questions-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
 }
 
 .trial-q-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 14px;
+  padding: 13px;
   background: #fff;
 }
 
@@ -1113,7 +1380,7 @@ html, body {
 .trial-q-text {
   font-weight: 600;
   margin: 0 0 10px 0;
-  font-size: 0.94rem;
+  font-size: 0.93rem;
 }
 
 .tri-btn-group {
@@ -1129,7 +1396,7 @@ html, body {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: #f8fafc;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1152,7 +1419,7 @@ html, body {
   padding: 9px 11px;
   border-radius: var(--radius-sm);
   background: #f8fafc;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
 }
 
 .prep-docs-box {
@@ -1165,17 +1432,17 @@ html, body {
 .prep-docs-list {
   margin: 6px 0 8px 0;
   padding-left: 20px;
-  font-size: 0.88rem;
+  font-size: 0.87rem;
 }
 
 .mini-disclaimer {
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   color: var(--text-muted);
 }
 
 /* Clinic Card Tab */
 .field-hint {
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   margin-top: 4px;
 }
@@ -1184,7 +1451,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .clinic-preview-wrapper {
@@ -1207,10 +1474,11 @@ html, body {
   justify-content: space-between;
   align-items: flex-end;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .sheet-title {
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   font-weight: 800;
   color: var(--primary);
 }
@@ -1226,7 +1494,7 @@ html, body {
 
 .sheet-block h4 {
   margin: 0 0 6px 0;
-  font-size: 0.92rem;
+  font-size: 0.91rem;
   color: var(--text-main);
   background: #f1f5f9;
   padding: 4px 10px;
@@ -1236,7 +1504,7 @@ html, body {
 .sheet-block ul {
   margin: 6px 0 0 0;
   padding-left: 18px;
-  font-size: 0.88rem;
+  font-size: 0.87rem;
 }
 
 .sheet-footer {
@@ -1247,22 +1515,28 @@ html, body {
   color: var(--text-muted);
 }
 
-/* Pro / Eval Tab */
+/* Pro / Eval Tab & Comparison Chart (V2.5) */
 .em-test-row {
   display: flex;
   gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .em-test-row {
+    flex-direction: column;
+  }
 }
 
 .pro-inline-result {
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
-  font-size: 0.9rem;
+  font-size: 0.89rem;
 }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -1275,21 +1549,83 @@ html, body {
 }
 
 .kpi-label {
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
   font-weight: 600;
 }
 
 .kpi-val {
-  font-size: 1.55rem;
+  font-size: 1.48rem;
   font-weight: 800;
   color: var(--primary);
   margin: 4px 0;
 }
 
 .kpi-sub {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-sub);
+}
+
+.eval-chart-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 640px) {
+  .chart-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+.chart-cat {
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bar-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+}
+
+.bar-track {
+  flex: 1;
+  height: 11px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill-medwise {
+  height: 100%;
+  background: linear-gradient(90deg, #0f766e, #14b8a6);
+  border-radius: 999px;
+}
+
+.bar-fill-bare {
+  height: 100%;
+  background: #94a3b8;
+  border-radius: 999px;
 }
 
 .table-scroll {
@@ -1299,13 +1635,13 @@ html, body {
 .eval-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
 }
 
 .eval-table th,
 .eval-table td {
   border-bottom: 1px solid var(--border);
-  padding: 10px 9px;
+  padding: 9px 9px;
   text-align: left;
   vertical-align: top;
 }
@@ -1330,7 +1666,7 @@ html, body {
   padding: 2px 8px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   white-space: nowrap;
 }
 
@@ -1342,7 +1678,8 @@ html, body {
   padding: 2px 8px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
+  white-space: nowrap;
 }
 
 .telemetry-log-list {
@@ -1352,7 +1689,7 @@ html, body {
   border-radius: var(--radius-sm);
   padding: 10px 12px;
   background: #f8fafc;
-  font-size: 0.82rem;
+  font-size: 0.81rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -1361,7 +1698,7 @@ html, body {
   border-bottom: 1px dashed #e2e8f0;
 }
 
-/* Emergency Modal */
+/* Modals */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1375,11 +1712,14 @@ html, body {
 
 .modal-card {
   background: #fff;
-  max-width: 560px;
+  max-width: 580px;
   width: 100%;
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
 }
 
 .emergency-modal-card {
@@ -1395,32 +1735,11 @@ html, body {
   gap: 14px;
 }
 
-.em-icon {
-  font-size: 2rem;
-}
-
-.em-badge {
-  font-size: 0.76rem;
-  font-weight: 700;
-  opacity: 0.92;
-  margin-bottom: 3px;
-}
-
-.em-header h2 {
-  margin: 0;
-  font-size: 1.2rem;
-}
-
-.em-body {
-  padding: 20px 22px;
-}
-
-.em-hit-line {
-  margin: 0 0 10px 0;
-  font-size: 0.9rem;
-  color: #991b1b;
-}
-
+.em-icon { font-size: 2rem; }
+.em-badge { font-size: 0.76rem; font-weight: 700; opacity: 0.92; margin-bottom: 3px; }
+.em-header h2 { margin: 0; font-size: 1.18rem; }
+.em-body { padding: 20px 22px; overflow-y: auto; }
+.em-hit-line { margin: 0 0 10px 0; font-size: 0.9rem; color: #991b1b; }
 .em-advice {
   background: var(--danger-bg);
   border: 1px solid var(--danger-border);
@@ -1430,21 +1749,37 @@ html, body {
   color: #7f1d1d;
   margin: 0 0 14px 0;
 }
+.em-checklist { font-size: 0.87rem; color: var(--text-sub); }
+.em-checklist ul { margin: 6px 0 0 0; padding-left: 20px; }
+.em-footer { padding: 14px 22px 20px; display: flex; justify-content: flex-end; }
 
-.em-checklist {
-  font-size: 0.88rem;
-  color: var(--text-sub);
+.ai-modal-card {
+  max-width: 680px;
 }
 
-.em-checklist ul {
-  margin: 6px 0 0 0;
-  padding-left: 20px;
-}
-
-.em-footer {
-  padding: 14px 22px 20px;
+.ai-modal-header {
+  background: linear-gradient(135deg, #0f766e, #115e59);
+  color: #fff;
+  padding: 16px 20px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.ai-modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.ai-response-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+  white-space: pre-wrap;
 }
 
 /* Footer & Toast */
@@ -1452,7 +1787,7 @@ html, body {
   border-top: 1px solid var(--border);
   background: var(--surface);
   padding: 18px 0;
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   color: var(--text-muted);
 }
 
@@ -1472,7 +1807,7 @@ html, body {
   color: #fff;
   padding: 10px 18px;
   border-radius: 999px;
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   font-weight: 600;
   box-shadow: var(--shadow-md);
   z-index: 90;
@@ -1485,15 +1820,7 @@ html, body {
   #tab-card .card:first-child {
     display: none !important;
   }
-  #tab-card {
-    display: block !important;
-  }
-  #tab-card .two-col-layout {
-    display: block !important;
-  }
-  .clinic-preview-wrapper {
-    background: #fff !important;
-    border: none !important;
-    padding: 0 !important;
-  }
+  #tab-card { display: block !important; }
+  #tab-card .two-col-layout { display: block !important; }
+  .clinic-preview-wrapper { background: #fff !important; border: none !important; padding: 0 !important; }
 }
