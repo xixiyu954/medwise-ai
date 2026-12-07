@@ -1606,7 +1606,7 @@ window.MEDWISE_KB = {
       ingredients: ["nirmatrelvir", "ritonavir"],
       ingredientLabels: ["奈玛特韦 + 利托那韦（不可逆强 CYP3A4 / P-gp 抑制剂）"],
       enzymes: ["CYP3A4", "P-gp"],
-      classes: ["paxlovid_ritonavir", "strong_cyp3a4_inhibitor", "pgp_inhibitor"],
+      classes: ["paxlovid_ritonavir", "pgp_inhibitor"],
       tip: "现代门诊头号药物交互红线！利托那韦在停药后数日仍强力锁死 CYP3A4，严禁与辛伐他汀、胺碘酮、利伐沙班、秋水仙碱、他克莫司、氯吡格雷或利福平直接联用！",
       source: "FDA Paxlovid Drug Interaction Checklist & NIH COVID-19 Guidelines"
     },
