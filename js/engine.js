@@ -435,6 +435,7 @@ window.MEDWISE_ENGINE = (function () {
       }
 
       let targetSlot = d.timingSlot || "breakfast";
+      let effectiveNote = d.timingNote;
       const badges = [];
 
       // 约束 1：钙片/铁剂/达喜与清晨优甲乐/福善美/左氧氟沙星自动错开至午餐或晚餐
@@ -442,10 +443,12 @@ window.MEDWISE_ENGINE = (function () {
         if (has4hGapDrug) {
           targetSlot = "lunch";
           badges.push("⚡ 已自动与清晨优甲乐/福善美错开 ≥4 小时防螯合");
+          effectiveNote = "午餐随餐或餐后服用，已确保与清晨空腹优甲乐/阿仑膦酸钠拉足 ≥4 小时安全间隔";
           solverHighlights.push("⚡ 约束求解生效：已将「钙片/铁剂/达喜」自动移至午餐后，确保与清晨空腹优甲乐/阿仑膦酸钠间隔 ≥4 小时。");
         } else if (has2hGapDrug) {
           targetSlot = "lunch";
           badges.push("⚡ 已自动与早餐左氧氟沙星错开 ≥4 小时防螯合");
+          effectiveNote = "午餐随餐或餐后服用，已与早餐左氧氟沙星安全错开 ≥2–4 小时防螯合降效";
           solverHighlights.push("⚡ 约束求解生效：已将「钙片/铁剂/达喜」与早餐左氧氟沙星自动错开 ≥2–4 小时。");
         }
       }
@@ -454,6 +457,7 @@ window.MEDWISE_ENGINE = (function () {
       if (d.classes.includes("ppi_any") && hasThyroid) {
         targetSlot = "dinner";
         badges.push("⚡ 为避开清晨优甲乐吸收干扰，已移至晚餐前 30 分钟空腹服");
+        effectiveNote = "已动态调整为【晚餐前 30 分钟空腹整片/整粒吞服】，避免干扰清晨优甲乐吸收并保持抑酸效果";
         solverHighlights.push("⚡ 约束求解生效：优甲乐独占清晨空腹，已将护胃药（拉唑类）自动调整至晚餐前 30 分钟。");
       }
 
@@ -482,7 +486,7 @@ window.MEDWISE_ENGINE = (function () {
       slotMap[targetSlot].items.push({
         drug: d,
         badges,
-        note: d.timingNote
+        note: effectiveNote
       });
     });
 
@@ -601,10 +605,27 @@ window.MEDWISE_ENGINE = (function () {
 
   // 8. V3.0 新增：合规小红书/公众号科普笔记框架生成器（自动经 Compliance Linter 认证 0 违规）
   function generateCompliantPostDraft(selectedDrugs, allAlerts, popLabel) {
-    const names = selectedDrugs.map((d) => d.name.split("（")[0]).slice(0, 4).join(" + ") || "常见家庭常备药";
     const topAlert = allAlerts.find((a) => a.severity === "high" || a.severity === "medium");
+    // 优先提取触发首条高危预警的相关药名，确保标题与正文高度自洽
+    let focusNames = [];
+    if (topAlert) {
+      if (Array.isArray(topAlert.matchedDrugs) && topAlert.matchedDrugs.length > 0) {
+        focusNames = topAlert.matchedDrugs.map((n) => n.split("（")[0]);
+      } else {
+        focusNames = selectedDrugs
+          .filter((d) => {
+            const shortN = d.name.split("（")[0].split(" / ")[0];
+            return topAlert.title.includes(shortN) || topAlert.plainSummary.includes(shortN);
+          })
+          .map((d) => d.name.split("（")[0]);
+      }
+    }
+    if (focusNames.length === 0) {
+      focusNames = selectedDrugs.map((d) => d.name.split("（")[0]).slice(0, 3);
+    }
+    const names = [...new Set(focusNames)].slice(0, 3).join(" + ") || "常见家庭常备药";
     const title = topAlert
-      ? `💊 药学科普｜家里同时备着「${names}」？这几个隐藏用药避坑点一定要转给家人看！`
+      ? `💊 药学科普｜正在用「${names}」？这条隐藏用药避坑提醒一定要转给家人看！`
       : `💊 家庭合理用药小清单｜「${names}」怎么错开时间吃更科学？一张表讲明白`;
 
     const bodyLines = [
