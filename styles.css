@@ -1824,3 +1824,128 @@ html, body {
   #tab-card .two-col-layout { display: block !important; }
   .clinic-preview-wrapper { background: #fff !important; border: none !important; padding: 0 !important; }
 }
+
+/* ==========================================================================
+   V3.0 新增样式：每日智能排班时间轴、多期化验趋势预警、HL7 FHIR 预览
+   ========================================================================== */
+
+.new-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #0d9488;
+  color: #fff;
+}
+
+.solver-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.solver-pill {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: #115e59;
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.weekly-alert-card {
+  background: #fef2f2;
+  border: 2px solid #dc2626;
+}
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.sched-col {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.sched-col-head {
+  border-bottom: 2px solid var(--primary-border);
+  padding-bottom: 8px;
+}
+
+.sched-col-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.sched-col-win {
+  font-size: 0.77rem;
+  color: var(--text-muted);
+}
+
+.sched-item {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 10px 11px;
+}
+
+.sched-item-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.sched-badge {
+  display: inline-block;
+  font-size: 0.73rem;
+  font-weight: 700;
+  background: #d1fae5;
+  color: #065f46;
+  padding: 2px 7px;
+  border-radius: 5px;
+  margin-bottom: 5px;
+  margin-right: 4px;
+}
+
+.sched-item-note {
+  font-size: 0.8rem;
+  color: var(--text-sub);
+  line-height: 1.45;
+}
+
+.trend-alert {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.trend-high { background: var(--danger-bg); border: 1px solid var(--danger-border); color: #991b1b; }
+.trend-medium { background: var(--warn-bg); border: 1px solid var(--warn-border); color: #92400e; }
+.trend-safe { background: var(--safe-bg); border: 1px solid var(--safe-border); color: #065f46; }
+
+.fhir-code-box {
+  margin: 8px 0 0 0;
+  padding: 12px;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: var(--radius-sm);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  max-height: 280px;
+  overflow: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
