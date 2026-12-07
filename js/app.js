@@ -225,7 +225,7 @@
     presetsEl.innerHTML = KB.presets
       .map(
         (p) => `
-      <button class="preset-btn" data-preset-id="${p.id}" type="button">
+      <button class="preset-btn" data-preset-id="${p.id}" title="${escapeHtml(p.desc)}" type="button">
         <strong>${escapeHtml(p.label)}</strong>
         <span>${escapeHtml(p.desc)}</span>
       </button>`

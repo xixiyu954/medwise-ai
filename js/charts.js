@@ -169,8 +169,8 @@ window.MEDWISE_CHARTS = (function () {
       .map((rl) => {
         const y = yPos(rl.val);
         return `
-          <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="${rl.color}" stroke-width="1.25" stroke-dasharray="5 4" stroke-opacity="0.8" />
-          <text x="${svgW - padR - 4}" y="${y - 5}" text-anchor="end" font-size="11" font-weight="600" fill="${rl.color}">${esc(rl.label)}</text>`;
+          <line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="${rl.color}" stroke-width="1.25" stroke-dasharray="5 4" stroke-opacity="0.78" />
+          <text x="${padL + 6}" y="${y - 5}" text-anchor="start" font-size="10.5" font-weight="600" fill="${rl.color}">${esc(rl.label)}</text>`;
       })
       .join("");
 
@@ -185,9 +185,15 @@ window.MEDWISE_CHARTS = (function () {
       .map((p, i) => {
         const cx = xPos(i);
         const cy = yPos(p.val);
+        // 若点紧邻某条参考线下方，将数值标签放于圆点下方避免重叠
+        const nearLineAbove = cfg.refLines.some((rl) => {
+          const ry = yPos(rl.val);
+          return cy >= ry && cy - ry < 16;
+        });
+        const labelY = nearLineAbove && cy + 20 < svgH - padB ? cy + 18 : cy - 11;
         return `
           <circle cx="${cx}" cy="${cy}" r="5" fill="#FFFFFF" stroke="${cfg.color}" stroke-width="2.75" />
-          <text x="${cx}" y="${cy - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1F1D">${p.val}</text>
+          <text x="${cx}" y="${labelY}" text-anchor="middle" font-size="12" font-weight="700" fill="#0F1F1D">${p.val}</text>
           <text x="${cx}" y="${svgH - 10}" text-anchor="middle" font-size="11.5" fill="#556864">${esc(p.date)}</text>`;
       })
       .join("");
