@@ -126,8 +126,8 @@ window.MEDWISE_ENGINE = (function () {
     };
   }
 
-  // 5. 四维综合审方引擎（75 项药库 × 44 条规则 × 13 条人群护栏 × 检验联动）
-  function runDrugAuditEngine(drugIds, unknownNames = [], labInput = null, population = "adult") {
+  // 5. 五维综合审方引擎（75 项药库 × 44 条规则 × 13 条人群护栏 × CPIC PGx 基因 × 检验联动）
+  function runDrugAuditEngine(drugIds, unknownNames = [], labInput = null, population = "adult", pgxMarkers = []) {
     const KB = getKB();
     const selectedDrugs = drugIds
       .map((id) => KB.drugs.find((d) => d.id === id))
@@ -135,6 +135,7 @@ window.MEDWISE_ENGINE = (function () {
 
     const alerts = [];
     const popAlerts = [];
+    const pgxAlerts = [];
     const labAlerts = [];
 
     if (unknownNames.length > 0) {
@@ -400,13 +401,37 @@ window.MEDWISE_ENGINE = (function () {
       }
     }
 
+    // 药物基因组学 CPIC PGx 精准护栏（V7.0）
+    if (Array.isArray(pgxMarkers) && pgxMarkers.length > 0 && selectedDrugs.length > 0 && Array.isArray(KB.pgxRules)) {
+      const markerSet = new Set(pgxMarkers);
+      const selectedIdSet = new Set(selectedDrugs.map((d) => d.id));
+      KB.pgxRules.forEach((rule) => {
+        if (markerSet.has(rule.markerId)) {
+          const hitDrugs = selectedDrugs.filter((d) => (rule.matchDrugIds || []).includes(d.id));
+          if (hitDrugs.length > 0 && selectedIdSet.size > 0) {
+            pgxAlerts.push({
+              key: rule.id,
+              severity: rule.severity,
+              title: rule.title,
+              matchedDrugs: hitDrugs.map((x) => x.name),
+              plainSummary: `涉及在用药物：${hitDrugs.map((x) => x.name).join("、")}。${rule.plainSummary}`,
+              mechanism: rule.mechanism,
+              doctorQuestions: rule.doctorQuestions,
+              source: rule.source
+            });
+          }
+        }
+      });
+    }
+
     const order = { high: 1, medium: 2, unknown: 3, info: 4, safe: 5 };
     popAlerts.sort((a, b) => (order[a.severity] || 9) - (order[b.severity] || 9));
+    pgxAlerts.sort((a, b) => (order[a.severity] || 9) - (order[b.severity] || 9));
     alerts.sort((a, b) => (order[a.severity] || 9) - (order[b.severity] || 9));
     labAlerts.sort((a, b) => (order[a.severity] || 9) - (order[b.severity] || 9));
 
     const apapBurden = calculateApapBurden(selectedDrugs);
-    return { selectedDrugs, popAlerts, alerts, labAlerts, apapBurden };
+    return { selectedDrugs, popAlerts, pgxAlerts, alerts, labAlerts, apapBurden };
   }
 
   // 6. 每日 5 时段确定性智能服药排班求解器
@@ -813,7 +838,28 @@ window.MEDWISE_ENGINE = (function () {
       }
     });
 
-    [...auditResult.popAlerts, ...auditResult.labAlerts, ...auditResult.alerts].forEach((a, idx) => {
+    // V7.0 Pharmacogenomic Observations (LOINC PGx)
+    if (Array.isArray(stateSnapshot.pgxMarkers) && stateSnapshot.pgxMarkers.length > 0 && Array.isArray(KB.pgxMarkers)) {
+      stateSnapshot.pgxMarkers.forEach((mid) => {
+        const meta = KB.pgxMarkers.find((m) => m.id === mid);
+        if (!meta) return;
+        entries.push({
+          fullUrl: `urn:uuid:obs-pgx-${meta.id}`,
+          resource: {
+            resourceType: "Observation",
+            id: `obs-pgx-${meta.id}`,
+            status: "final",
+            category: [{ coding: [{ system: "http://terminology.hl7.org/CodeSystem/observation-category", code: "laboratory" }] }],
+            code: { coding: [{ system: "http://loinc.org", code: meta.loinc, display: meta.label }] },
+            subject: { reference: "urn:uuid:patient-deidentified" },
+            effectiveDateTime: nowIso,
+            valueString: meta.label
+          }
+        });
+      });
+    }
+
+    [...(auditResult.pgxAlerts || []), ...auditResult.popAlerts, ...auditResult.labAlerts, ...auditResult.alerts].forEach((a, idx) => {
       entries.push({
         fullUrl: `urn:uuid:issue-${idx + 1}`,
         resource: {
@@ -1395,6 +1441,268 @@ window.MEDWISE_ENGINE = (function () {
     }
   }
 
+  // 15. V7.0 新增：儿童按体重退烧安全剂量核对计算器（含月龄红线 + 成人单次上限封顶）
+  function calculatePediatricFeverDose(weightKgVal, ageBand = "over_6m") {
+    if (ageBand === "under_3m") {
+      return {
+        blocked: true,
+        severity: "high",
+        headline: "3 月龄以下婴儿发热属儿科急症红线，严禁自行喂服退烧药",
+        guidance: "未满 3 个月婴儿体温 ≥38.0℃ 可能提示严重细菌感染，请立即前往医院儿科急诊评估，切勿居家自行喂服对乙酰氨基酚、布洛芬或任何复方感冒药。",
+        source: "中国 0 至 5 岁儿童病因不明急性发热诊断和处理指南 & AAP"
+      };
+    }
+
+    const kg = parseFloat(weightKgVal);
+    if (!kg || kg < 3 || kg > 80) {
+      return {
+        invalid: true,
+        headline: "请输入有效儿童体重（3–80 kg，注意区分公斤 kg 与斤）"
+      };
+    }
+
+    const round1 = (n) => Math.round(n * 10) / 10;
+    // 对乙酰氨基酚：10–15 mg/kg/次，国内常规单次成人封顶 500 mg，间隔 4–6 小时，24h ≤ 4 次
+    const apapMinMg = Math.min(500, Math.round(kg * 10));
+    const apapMaxMg = Math.min(500, Math.round(kg * 15));
+    const apapCapped = kg * 15 > 500;
+    const apap = {
+      name: "对乙酰氨基酚（扑热息痛 / 泰诺林）",
+      minMg: apapMinMg,
+      maxMg: apapMaxMg,
+      capped: apapCapped,
+      interval: "每次间隔 4–6 小时，24 小时最多 4 次",
+      drops100: `${round1(apapMinMg / 100)}–${round1(apapMaxMg / 100)} mL`,
+      susp32: `${round1(apapMinMg / 32)}–${round1(apapMaxMg / 32)} mL`
+    };
+
+    // 布洛芬：仅限 ≥6 月龄！5–10 mg/kg/次，单次成人封顶 400 mg，间隔 6–8 小时，24h ≤ 4 次
+    let ibuprofen = null;
+    if (ageBand === "over_6m") {
+      const ibuMinMg = Math.min(400, Math.round(kg * 5));
+      const ibuMaxMg = Math.min(400, Math.round(kg * 10));
+      ibuprofen = {
+        allowed: true,
+        name: "布洛芬（美林）",
+        minMg: ibuMinMg,
+        maxMg: ibuMaxMg,
+        capped: kg * 10 > 400,
+        interval: "每次间隔 6–8 小时，24 小时最多 4 次",
+        drops40: `${round1(ibuMinMg / 40)}–${round1(ibuMaxMg / 40)} mL`,
+        susp20: `${round1(ibuMinMg / 20)}–${round1(ibuMaxMg / 20)} mL`
+      };
+    } else {
+      ibuprofen = {
+        allowed: false,
+        name: "布洛芬（美林）",
+        reason: "3–6 月龄婴儿不建议使用布洛芬，退热请优先遵医嘱选用对乙酰氨基酚单方制剂。"
+      };
+    }
+
+    return {
+      blocked: false,
+      invalid: false,
+      weightKg: kg,
+      ageBand,
+      apap,
+      ibuprofen,
+      safetyRules: [
+        "单选一种退烧药即可，指南不推荐常规联合或交替使用对乙酰氨基酚与布洛芬（极易错算过量）。",
+        "务必核对药瓶正面标注浓度（滴剂浓缩度是混悬液的 2–3 倍，切勿混用刻度滴管）。",
+        "严禁给儿童发热使用阿司匹林（防致命瑞氏综合征）或成人复方感冒药；持续高热超 3 天、抽搐、精神萎靡请立刻就医。"
+      ],
+      source: "中国儿童急性发热诊疗指南 & WHO 儿童合理用药规范"
+    };
+  }
+
+  // 16. V7.0 新增：基于在用药物的个性化慢病复查与监测时间轴（+ 复查日历 ICS）
+  function generateMonitoringPlan(selectedDrugs, labInput = null) {
+    const drugs = selectedDrugs || [];
+    const egfrObj = labInput ? calculateEGFR(labInput.age, labInput.sex, labInput.scr, labInput.scrUnit || "μmol/L") : null;
+    const plan = [];
+
+    const hasId = (id) => drugs.some((d) => d.id === id);
+    const byClass = (cls) => drugs.filter((d) => (d.classes || []).includes(cls));
+    const names = (arr) => arr.map((d) => d.name.split("（")[0]).join("、");
+
+    if (hasId("warfarin")) {
+      plan.push({
+        key: "mon_warfarin",
+        priority: "high",
+        intervalDays: 28,
+        tests: "凝血功能 INR（国际标准化比值）",
+        frequency: "调量期每 3–7 天；稳定达标（2.0–3.0）后每 4 周",
+        drugs: "华法林钠",
+        reason: "窄治疗窗抗凝药，饮食维 K 变化或加用抗菌药/中药时均须提前加测 INR 防大出血或血栓。"
+      });
+    }
+
+    const mtx = byClass("mtx_weekly");
+    if (mtx.length > 0) {
+      plan.push({
+        key: "mon_mtx",
+        priority: "high",
+        intervalDays: 30,
+        tests: "血常规（白细胞 / 血小板）+ 肝功能（ALT/AST）+ 肾功能",
+        frequency: "启药前 3 个月每 2–4 周；稳定后每 8–12 周",
+        drugs: names(mtx),
+        reason: "早期捕捉骨髓抑制与肝毒性信号，切记每周仅服 1 天并遵医嘱次日补叶酸。"
+      });
+    }
+
+    const cni = byClass("transplant_cni");
+    if (cni.length > 0) {
+      plan.push({
+        key: "mon_transplant",
+        priority: "high",
+        intervalDays: 30,
+        tests: "他克莫司 / 环孢素血药谷浓度（C0）+ 肾功能 + 血钾 + 血糖血压",
+        frequency: "遵移植科随访周期定期监测（换药或加用其他药时须复测）",
+        drugs: names(cni),
+        reason: "血药浓度过高致急性肾毒与震颤，过低致移植物排异风险。"
+      });
+    }
+
+    if (hasId("amiodarone")) {
+      plan.push({
+        key: "mon_amiodarone",
+        priority: "high",
+        intervalDays: 180,
+        tests: "甲状腺功能（TSH/FT4）+ 肝功能 + 心电图（QTc）+ 肺部影像",
+        frequency: "每 6 个月规律复查（新发干咳气短随时查肺）",
+        drugs: "胺碘酮",
+        reason: "含碘量高且组织半衰期长，须规律排查甲亢/甲减、肝酶升高与肺纤维化。"
+      });
+    }
+
+    const onc = drugs.filter((d) => ["osimertinib", "cdk46_inhibitor", "gefitinib_erlotinib"].includes(d.id));
+    if (onc.length > 0) {
+      plan.push({
+        key: "mon_oncology",
+        priority: "high",
+        intervalDays: 30,
+        tests: "心电图（QTc）/ 血常规（中性粒细胞）/ 肝功能与肺部症状随访",
+        frequency: "每 1–3 个疗程按肿瘤随访计划复查",
+        drugs: names(onc),
+        reason: "奥希替尼重点防范 QTc 延长与间质性肺病；CDK4/6 重点监测中性粒细胞减少；一代 TKI 留意肝功。"
+      });
+    }
+
+    const raasElec = [...byClass("raas"), ...byClass("k_sparing_diuretic"), ...byClass("diuretic")];
+    if (raasElec.length > 0) {
+      const uniq = [...new Map(raasElec.map((d) => [d.id, d])).values()];
+      plan.push({
+        key: "mon_raas_k",
+        priority: "medium",
+        intervalDays: 90,
+        tests: "血钾（K⁺）+ 血肌酐 / eGFR + 居家血压",
+        frequency: "启药或调量后 1–2 周复查；稳定后每 3–6 个月",
+        drugs: names(uniq),
+        reason: "沙坦 / 普利 / 诺欣妥 / 螺内酯严防高钾与肌酐骤升；排钾利尿剂严防低血钾与高尿酸。"
+      });
+    }
+
+    const met = byClass("biguanide");
+    if (met.length > 0) {
+      const freq = egfrObj && egfrObj.val < 60 ? "eGFR < 60 建议每 3–6 个月复查肾功；服药 >2 年定期查维生素 B12" : "每年复查 eGFR 肾功能；长期服药 >2 年建议查血清维生素 B12";
+      plan.push({
+        key: "mon_metformin",
+        priority: egfrObj && egfrObj.val < 60 ? "high" : "medium",
+        intervalDays: egfrObj && egfrObj.val < 60 ? 90 : 180,
+        tests: "肾功能（eGFR）+ 糖化血红蛋白（HbA1c）+ 血清维生素 B12",
+        frequency: freq,
+        drugs: names(met),
+        reason: "eGFR 决定二甲双胍安全减停边界（<45 减量、<30 禁用）；长期服药易引起 B12 缺乏致手脚麻木。"
+      });
+    }
+
+    const statins = byClass("statin");
+    if (statins.length > 0) {
+      plan.push({
+        key: "mon_statin",
+        priority: "medium",
+        intervalDays: 90,
+        tests: "血脂四项（LDL-C）+ 肝功能（ALT/AST）+ 伴肌痛时查肌酸激酶（CK）",
+        frequency: "启药或调量后 4–12 周复查；达标后每 6–12 个月",
+        drugs: names(statins),
+        reason: "评估降脂是否达标并早期排查 >3×ULN 肝酶异常或他汀相关肌病。"
+      });
+    }
+
+    if (hasId("levothyroxine")) {
+      plan.push({
+        key: "mon_thyroid",
+        priority: "medium",
+        intervalDays: 60,
+        tests: "甲状腺功能（TSH / FT4）",
+        frequency: "启药或调量后 6–8 周复查；达标稳定后每 6–12 个月",
+        drugs: "左甲状腺素钠（优甲乐）",
+        reason: "TSH 达到稳态约需 6 周；孕期甲减通常须按医嘱每 4 周加密监测。"
+      });
+    }
+
+    if (hasId("digoxin")) {
+      plan.push({
+        key: "mon_digoxin",
+        priority: "high",
+        intervalDays: 60,
+        tests: "血钾 + 血镁 + 肾功能 + 必要时地高辛血药谷浓度",
+        frequency: "调量或联用利尿剂后 1–2 周复查；稳定后定期随访",
+        drugs: "地高辛",
+        reason: "低钾低镁或肾功下滑极易诱发洋地黄中毒与恶性心律失常。"
+      });
+    }
+
+    return plan;
+  }
+
+  function buildMonitoringICS(planItems, profileName = "家庭成员") {
+    function icsEsc(str) {
+      return String(str || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/\n/g, "\\n")
+        .replace(/,/g, "\\,")
+        .replace(/;/g, "\\;");
+    }
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const fmtDate = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+    const now = new Date();
+    const dtStamp = `${fmtDate(now)}T${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//MedWise V7.0//Clinical Lab Monitoring Schedule//ZH",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      `X-WR-CALNAME:${icsEsc(`药懂你复查监测提醒（${profileName}）`)}`
+    ];
+
+    (planItems || []).forEach((it, idx) => {
+      const target = new Date(now.getTime() + (it.intervalDays || 90) * 24 * 60 * 60 * 1000);
+      const summary = `[慢病复查] ${profileName} · ${it.tests}`;
+      const desc = `涉及用药：${it.drugs}\n复查项目：${it.tests}\n建议周期：${it.frequency}\n临床意义：${it.reason}\n提示：请空腹或遵医嘱提前预约复查，具体周期以主治医生为准。`;
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:medwise-mon-${it.key}-${idx}-${fmtDate(now)}@medwise.local`,
+        `DTSTAMP:${dtStamp}`,
+        `DTSTART:${fmtDate(target)}T083000`,
+        "DURATION:PT30M",
+        `SUMMARY:${icsEsc(summary)}`,
+        `DESCRIPTION:${icsEsc(desc)}`,
+        "BEGIN:VALARM",
+        "TRIGGER:-P1D",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${icsEsc(`明日复查提醒：${it.tests}`)}`,
+        "END:VALARM",
+        "END:VEVENT"
+      );
+    });
+
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n") + "\r\n";
+  }
+
   return {
     checkEmergencyText,
     lintMedicalText,
@@ -1411,6 +1719,9 @@ window.MEDWISE_ENGINE = (function () {
     evaluateProcedureSafety,
     evaluateCabinetExpiry,
     encodeShareHash,
-    decodeShareHash
+    decodeShareHash,
+    calculatePediatricFeverDose,
+    generateMonitoringPlan,
+    buildMonitoringICS
   };
 })();

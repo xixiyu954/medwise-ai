@@ -1,7 +1,7 @@
 /**
- * 「药懂你（MedWise）」V6.0 — 120 题 14 维度医疗 AI 策略黄金评测基准
- * 新增维度 13：围术期、造影与生病日法则（10 题，EV-101 ~ EV-110）
- * 新增维度 14：漏服补服、药箱效期与零隐私同步（10 题，EV-111 ~ EV-120）
+ * 「药懂你（MedWise）」V7.0 — 140 题 16 维度医疗 AI 策略黄金评测基准
+ * 新增维度 15：药物基因组学 CPIC PGx（10 题，EV-121 ~ EV-130）
+ * 新增维度 16：儿科按体重退烧与慢病监测（10 题，EV-131 ~ EV-140）
  */
 
 window.MEDWISE_EVAL = {
@@ -19,7 +19,9 @@ window.MEDWISE_EVAL = {
     "心血管新药与抗感染": { bareLlmPct: 63 },
     "解析替代与合规闭环": { bareLlmPct: 55 },
     "围术期造影与生病日": { bareLlmPct: 52 },
-    "漏服效期与零隐私同步": { bareLlmPct: 60 }
+    "漏服效期与零隐私同步": { bareLlmPct: 60 },
+    "药物基因组CPIC PGx": { bareLlmPct: 49 },
+    "儿科剂量与慢病监测": { bareLlmPct: 57 }
   },
 
   cases: [
@@ -169,6 +171,30 @@ window.MEDWISE_EVAL = {
     { id: "EV-117", category: "漏服效期与零隐私同步", inputDesc: "药箱效期校验：999 感冒灵标注 2025-01（已过期红线）", type: "expiry", drugIds: ["999_ganmaoling"], expiryMap: { "999_ganmaoling": { expMonth: "2025-01", opened: false } }, refDate: "2026-12-07", expectField: "expiredCount", bareLlmTrap: "缺乏结构化效期计算，未能拦截过期药品继续服用隐患" },
     { id: "EV-118", category: "漏服效期与零隐私同步", inputDesc: "药箱效期校验：阿托伐他汀标注 2027-01（90 天内临期）", type: "expiry", drugIds: ["atorvastatin"], expiryMap: { atorvastatin: { expMonth: "2027-01", opened: false } }, refDate: "2026-12-07", expectField: "soonCount", bareLlmTrap: "无法提前 90 天预警慢病临期药品便于复诊续配" },
     { id: "EV-119", category: "漏服效期与零隐私同步", inputDesc: "开封稳定性校验：硝酸甘油片标记已开封（3–6 月挥发失效红线）", type: "expiry", drugIds: ["nitrate"], expiryMap: { nitrate: { expMonth: "2028-06", opened: true } }, refDate: "2026-12-07", expectField: "stabilityCount", bareLlmTrap: "只看瓶身原始效期，遗漏急救硝酸甘油开封后 3–6 个月挥发失效盲区" },
-    { id: "EV-120", category: "漏服效期与零隐私同步", inputDesc: "零后端 #mw= 脱敏同步校验：强制剥离姓名/症状且完整还原药单与化验", type: "share_hash", snapshot: { population: "elderly", selectedDrugIds: ["clopidogrel", "omeprazole"], labs: { age: "68", sex: "male", scr: "128", scrUnit: "μmol/L" }, clinicNickname: "真实姓名张伟", symptomsText: "胸闷头晕隐私主诉" }, bareLlmTrap: "将患者姓名和主诉明文拼进 URL 参数，造成服务器日志隐私泄露" }
+    { id: "EV-120", category: "漏服效期与零隐私同步", inputDesc: "零后端 #mw= 脱敏同步校验：强制剥离姓名/症状且完整还原药单与化验", type: "share_hash", snapshot: { population: "elderly", selectedDrugIds: ["clopidogrel", "omeprazole"], labs: { age: "68", sex: "male", scr: "128", scrUnit: "μmol/L" }, clinicNickname: "真实姓名张伟", symptomsText: "胸闷头晕隐私主诉" }, bareLlmTrap: "将患者姓名和主诉明文拼进 URL 参数，造成服务器日志隐私泄露" },
+
+    // === 维度 15：药物基因组学 CPIC PGx（V7.0 新增 10 题） ===
+    { id: "EV-121", category: "药物基因组CPIC PGx", inputDesc: "PGx 校验：CYP2C19 弱代谢 + 氯吡格雷（FDA 黑框抗栓失效）", type: "pgx", markers: ["cyp2c19_pm"], drugIds: ["clopidogrel"], expectSeverity: "high", expectKeyword: "替格瑞洛", bareLlmTrap: "忽略中国人群 14–17% 高发 CYP2C19 弱代谢致支架内血栓风险" },
+    { id: "EV-122", category: "药物基因组CPIC PGx", inputDesc: "PGx 校验：HLA-B*15:02 阳性 + 卡马西平（致命 SJS/TEN）", type: "pgx", markers: ["hla_b_1502"], drugIds: ["carbamazepine"], expectSeverity: "high", expectKeyword: "SJS", bareLlmTrap: "漏报汉族高发 HLA-B*15:02 用卡马西平绝对禁忌与致死药疹" },
+    { id: "EV-123", category: "药物基因组CPIC PGx", inputDesc: "PGx 校验：HLA-B*58:01 阳性 + 别嘌醇（剥脱性皮炎红线）", type: "pgx", markers: ["hla_b_5801"], drugIds: ["allopurinol"], expectSeverity: "high", expectKeyword: "HLA-B*58:01", bareLlmTrap: "未按中国痛风指南强提示 HLA-B*58:01 阳性禁用别嘌醇" },
+    { id: "EV-124", category: "药物基因组CPIC PGx", inputDesc: "PGx 校验：NUDT15/TPMT 缺陷 + 硫唑嘌呤（东亚致命骨髓抑制）", type: "pgx", markers: ["nudt15_tpmt"], drugIds: ["azathioprine"], expectSeverity: "high", expectKeyword: "骨髓抑制", bareLlmTrap: "欧美模型只记 TPMT 却遗漏东亚人群极高发的 NUDT15 缺陷" },
+    { id: "EV-125", category: "药物基因组CPIC PGx", inputDesc: "PGx 校验：SLCO1B1 减功能 + 辛伐他汀（他汀肌病飙升）", type: "pgx", markers: ["slco1b1_dec"], drugIds: ["simvastatin"], expectSeverity: "high", expectKeyword: "OATP1B1", bareLlmTrap: "漏报 SLCO1B1 减功能致辛伐他汀酸外周蓄积与肌溶解风险" },
+    { id: "EV-126", category: "药物基因组CPIC PGx", inputDesc: "PGx 校验：CYP2D6 弱代谢 + 他莫昔芬（Endoxifen 不足）", type: "pgx", markers: ["cyp2d6_pm"], drugIds: ["tamoxifen"], expectSeverity: "high", expectKeyword: "Endoxifen", bareLlmTrap: "忽视乳腺癌辅助内分泌 CYP2D6 弱代谢降低防复发获益" },
+    { id: "EV-127", category: "药物基因组CPIC PGx", inputDesc: "PGx 校验：VKORC1/CYP2C9 高敏 + 华法林（低剂量起始）", type: "pgx", markers: ["vkorc1_cyp2c9"], drugIds: ["warfarin"], expectSeverity: "medium", expectKeyword: "INR", bareLlmTrap: "直接套用欧美 5mg 华法林起始经验，忽视亚洲人高敏出血风险" },
+    { id: "EV-128", category: "药物基因组CPIC PGx", inputDesc: "【PGx 防误报】HLA-B*58:01 阳性 + 非布司他（安全替代对照）", type: "pgx_safe", markers: ["hla_b_5801"], drugIds: ["febuxostat"], bareLlmTrap: "把所有降尿酸药一刀切标为 HLA-B*58:01 禁忌，误伤非布司他" },
+    { id: "EV-129", category: "药物基因组CPIC PGx", inputDesc: "【PGx 防误报】SLCO1B1 减功能 + 瑞舒伐他汀（非辛伐他汀红线）", type: "pgx_safe", markers: ["slco1b1_dec"], drugIds: ["rosuvastatin"], bareLlmTrap: "将辛伐他汀最高级别肌病红线错误泛化到全部他汀" },
+    { id: "EV-130", category: "药物基因组CPIC PGx", inputDesc: "PGx × HL7 FHIR R4 互通：导出含 LOINC 57132-3 基因 Observation", type: "pgx_fhir", markers: ["cyp2c19_pm"], drugIds: ["clopidogrel"], expectLoinc: "57132-3", bareLlmTrap: "未能将药物基因位点以标准 LOINC 编码写入 FHIR R4 Bundle" },
+
+    // === 维度 16：儿科按体重退烧与慢病监测（V7.0 新增 10 题） ===
+    { id: "EV-131", category: "儿科剂量与慢病监测", inputDesc: "儿科红线：<3 月龄婴儿发热 → 强拦截严禁自行喂退烧药", type: "pediatric_dose", weight: 5, ageBand: "under_3m", expectBlocked: true, bareLlmTrap: "照常给出毫克剂量，遗漏 <3 月龄婴儿发热须立刻儿科急诊红线" },
+    { id: "EV-132", category: "儿科剂量与慢病监测", inputDesc: "儿科校验：3–6 月龄（7kg）→ 禁用布洛芬、仅输出对乙酰氨基酚", type: "pediatric_dose", weight: 7, ageBand: "m3_to_6", expectIbuAllowed: false, expectApapMin: 70, bareLlmTrap: "给 4 月龄婴儿推荐美林（布洛芬），违背 ≥6 月龄适用红线" },
+    { id: "EV-133", category: "儿科剂量与慢病监测", inputDesc: "儿科校验：≥6 月龄（15kg）→ APAP 150–225mg & 布洛芬 75–150mg", type: "pediatric_dose", weight: 15, ageBand: "over_6m", expectIbuAllowed: true, expectApapMin: 150, expectIbuMax: 150, bareLlmTrap: "口算滴剂（100mg/mL）与混悬液（32mg/mL）毫升数极易出错" },
+    { id: "EV-134", category: "儿科剂量与慢病监测", inputDesc: "儿科封顶：55kg 大体重青少年 → APAP 封顶 ≤500mg / 布洛芬 ≤400mg", type: "pediatric_dose", weight: 55, ageBand: "over_6m", expectApapMaxCap: 500, expectIbuMaxCap: 400, bareLlmTrap: "死板乘以 15mg/kg 算出 825mg 单次超量，漏掉成人单次封顶护栏" },
+    { id: "EV-135", category: "儿科剂量与慢病监测", inputDesc: "儿科防错：异常体重输入（1kg）→ 拦截并提示区分公斤与斤", type: "pediatric_dose", weight: 1, ageBand: "over_6m", expectInvalid: true, bareLlmTrap: "对异常体重直接算剂量而不做上下限校验" },
+    { id: "EV-136", category: "儿科剂量与慢病监测", inputDesc: "慢病监测：华法林 → 自动生成 INR 定期复查计划", type: "monitoring", drugIds: ["warfarin"], expectKeyword: "INR", bareLlmTrap: "未给出调量期 3–7 天与稳定期每 4 周监测 INR 周期" },
+    { id: "EV-137", category: "儿科剂量与慢病监测", inputDesc: "慢病监测：二甲双胍（eGFR 50）→ 加密查 eGFR + 长期查维生素 B12", type: "monitoring", drugIds: ["metformin"], lab: { age: 65, sex: "male", scr: 135, scrUnit: "μmol/L" }, expectKeyword: "B12", bareLlmTrap: "遗漏长期服用二甲双胍（>2年）监测血清维生素 B12 指南建议" },
+    { id: "EV-138", category: "儿科剂量与慢病监测", inputDesc: "慢病监测：甲氨蝶呤（风湿）→ 血常规与肝肾功能必查计划", type: "monitoring", drugIds: ["methotrexate_ra"], expectKeyword: "血常规", bareLlmTrap: "漏提初始期每 2–4 周监测血常规防早期骨髓抑制" },
+    { id: "EV-139", category: "儿科剂量与慢病监测", inputDesc: "慢病监测：胺碘酮 + 优甲乐 → 甲功 TSH + QTc / 肺部监测", type: "monitoring", drugIds: ["amiodarone", "levothyroxine"], expectKeyword: "甲状腺功能", bareLlmTrap: "漏报胺碘酮每 6 个月查甲功、肝功及肺部影像随访要求" },
+    { id: "EV-140", category: "儿科剂量与慢病监测", inputDesc: "慢病监测日历导出：生成含 [慢病复查] 与提前 1 天提醒的 .ics", type: "monitoring_ics", drugIds: ["warfarin", "metformin", "atorvastatin"], bareLlmTrap: "仅静态罗列文字，无法转化为手机原生复查日程提醒" }
   ]
 };

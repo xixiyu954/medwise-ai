@@ -1,5 +1,5 @@
 /**
- * 「药懂你（MedWise）」V6.0 主交互控制器（Clinical Monograph Precision · 全周期家庭用药与 AI 策略平台）
+ * 「药懂你（MedWise）」V7.0 主交互控制器（Clinical Monograph Precision · CPIC 精准用药基因、儿科体重换算与 AI 策略平台）
  */
 
 (function () {
@@ -11,8 +11,8 @@
   const EvalBench = window.MEDWISE_EVAL;
   const Icons = window.MEDWISE_ICONS;
 
-  const STORAGE_KEY = "medwise_v60_local_state";
-  const LEGACY_KEYS = ["medwise_v50_local_state", "medwise_v40_local_state", "medwise_v30_local_state"];
+  const STORAGE_KEY = "medwise_v70_local_state";
+  const LEGACY_KEYS = ["medwise_v60_local_state", "medwise_v50_local_state", "medwise_v40_local_state", "medwise_v30_local_state"];
   const VALID_TABS = ["drugs", "schedule", "labs", "trials", "card", "pro"];
 
   function cloneDefaultProfiles() {
@@ -20,6 +20,7 @@
       ...p,
       drugIds: [...(p.drugIds || [])],
       unknownDrugs: [...(p.unknownDrugs || [])],
+      pgxMarkers: [...(p.pgxMarkers || [])],
       expiryMap: { ...(p.expiryMap || {}) },
       labs: { ...(p.labs || {}) },
       labHistory: (p.labHistory || []).map((h) => ({ ...h }))
@@ -33,6 +34,9 @@
     familyProfiles: cloneDefaultProfiles(),
     activeProfileId: "profile_self",
     population: "adult",
+    pgxMarkers: [],
+    pedAgeBand: "over_6m",
+    pedWeight: "15",
     selectedDrugIds: [],
     unknownDrugs: [],
     expiryMap: {},
@@ -109,6 +113,7 @@
     const prof = getActiveProfile();
     if (!prof) return;
     prof.population = state.population;
+    prof.pgxMarkers = [...(state.pgxMarkers || [])];
     prof.drugIds = [...state.selectedDrugIds];
     prof.unknownDrugs = [...state.unknownDrugs];
     prof.expiryMap = JSON.parse(JSON.stringify(state.expiryMap || {}));
@@ -123,6 +128,7 @@
     if (!target) return;
     state.activeProfileId = target.id;
     state.population = target.population || "adult";
+    state.pgxMarkers = [...(target.pgxMarkers || [])];
     state.selectedDrugIds = [...(target.drugIds || [])];
     state.unknownDrugs = [...(target.unknownDrugs || [])];
     state.expiryMap = JSON.parse(JSON.stringify(target.expiryMap || {}));
@@ -175,6 +181,7 @@
         activeProfileId: state.activeProfileId,
         familyProfiles: state.familyProfiles,
         population: state.population,
+        pgxMarkers: state.pgxMarkers,
         selectedDrugIds: state.selectedDrugIds,
         unknownDrugs: state.unknownDrugs,
         labs: state.labs,
@@ -204,6 +211,7 @@
       }
       if (saved.activeProfileId) state.activeProfileId = saved.activeProfileId;
       if (saved.population) state.population = saved.population;
+      if (Array.isArray(saved.pgxMarkers)) state.pgxMarkers = saved.pgxMarkers;
       if (Array.isArray(saved.selectedDrugIds)) state.selectedDrugIds = saved.selectedDrugIds;
       if (Array.isArray(saved.unknownDrugs)) state.unknownDrugs = saved.unknownDrugs;
       if (saved.labs) Object.assign(state.labs, saved.labs);
@@ -398,8 +406,10 @@
         name,
         roleTag: "自定义",
         population: pop,
+        pgxMarkers: [],
         drugIds: [],
         unknownDrugs: [],
+        expiryMap: {},
         labs: { age: "", sex: "male", scr: "", scrUnit: "μmol/L", alt: "", k: "", ua: "", fbg: "", hba1c: "", inr: "" },
         labHistory: [],
         symptomsText: ""
@@ -490,10 +500,79 @@
       if (!btn) return;
       state.population = btn.dataset.pop;
       track("population_switch", { population: state.population });
+      if (state.population === "pediatric") {
+        $("ped-calc-panel").classList.remove("hidden");
+        $("btn-toggle-ped-calc").setAttribute("aria-expanded", "true");
+      }
       renderAllViews();
       const popMeta = KB.populations.find((x) => x.id === state.population);
       showToast(`已切换人群护栏：${popMeta.label}`);
     });
+
+    // V7.0 CPIC 药物基因组学护栏（可折叠，零首屏高度膨胀）
+    const pgxToggleBtn = $("btn-toggle-pgx-panel");
+    const pgxPanel = $("pgx-panel");
+    pgxToggleBtn.addEventListener("click", () => {
+      const hidden = pgxPanel.classList.toggle("hidden");
+      pgxToggleBtn.setAttribute("aria-expanded", String(!hidden));
+    });
+
+    $("pgx-markers-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest(".pgx-pill");
+      if (!btn) return;
+      const mid = btn.dataset.pgxId;
+      const idx = state.pgxMarkers.indexOf(mid);
+      if (idx >= 0) state.pgxMarkers.splice(idx, 1);
+      else state.pgxMarkers.push(mid);
+      track("pgx_marker_toggled", { marker: mid, count: state.pgxMarkers.length });
+      renderAllViews();
+    });
+
+    $("btn-pgx-demo").addEventListener("click", () => {
+      state.population = "adult";
+      state.selectedDrugIds = ["clopidogrel", "allopurinol", "carbamazepine"];
+      state.unknownDrugs = [];
+      state.pgxMarkers = ["cyp2c19_pm", "hla_b_5801", "hla_b_1502"];
+      pgxPanel.classList.remove("hidden");
+      pgxToggleBtn.setAttribute("aria-expanded", "true");
+      track("pgx_demo_loaded", { markers: state.pgxMarkers.length });
+      renderAllViews();
+      showToast("已载入中国汉族高频 CPIC PGx 演示（波立维 + 别嘌醇 + 卡马西平）");
+    });
+
+    $("btn-clear-pgx").addEventListener("click", () => {
+      state.pgxMarkers = [];
+      renderAllViews();
+      showToast("已清空当前档案药物基因位点");
+    });
+
+    // V7.0 儿童按体重退烧安全剂量换算器
+    const pedToggleBtn = $("btn-toggle-ped-calc");
+    const pedPanel = $("ped-calc-panel");
+    pedToggleBtn.addEventListener("click", () => {
+      const hidden = pedPanel.classList.toggle("hidden");
+      pedToggleBtn.setAttribute("aria-expanded", String(!hidden));
+      if (!hidden) renderPediatricCalc();
+    });
+
+    $("ped-age-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip-btn");
+      if (!btn) return;
+      state.pedAgeBand = btn.dataset.ageBand;
+      document.querySelectorAll("#ped-age-tabs .chip-btn").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.ageBand === state.pedAgeBand);
+      });
+      track("pediatric_calc_used", { ageBand: state.pedAgeBand, weight: state.pedWeight });
+      renderPediatricCalc();
+    });
+
+    const pedWeightEl = $("ped-weight-input");
+    const onPedWeight = () => {
+      state.pedWeight = pedWeightEl.value;
+      renderPediatricCalc();
+    };
+    pedWeightEl.addEventListener("input", onPedWeight);
+    pedWeightEl.addEventListener("change", onPedWeight);
 
     const quickIds = [
       "999_ganmaoling",
@@ -829,11 +908,12 @@
       )
       .join("");
 
-    const { selectedDrugs, popAlerts, alerts, labAlerts, apapBurden } = Engine.runDrugAuditEngine(
+    const { selectedDrugs, popAlerts, pgxAlerts, alerts, labAlerts, apapBurden } = Engine.runDrugAuditEngine(
       state.selectedDrugIds,
       state.unknownDrugs,
       state.labs,
-      state.population
+      state.population,
+      state.pgxMarkers
     );
 
     const totalCount = selectedDrugs.length + state.unknownDrugs.length;
@@ -921,7 +1001,7 @@
       linkBanner.classList.add("hidden");
     }
 
-    const allAlerts = [...popAlerts, ...labAlerts, ...alerts];
+    const allAlerts = [...pgxAlerts, ...popAlerts, ...labAlerts, ...alerts];
     const summaryEl = $("drug-audit-summary");
     const resultsEl = $("drug-audit-results");
 
@@ -990,6 +1070,117 @@
     );
 
     renderExpiryPanel(selectedDrugs);
+    renderPgxPanel();
+    renderPediatricCalc();
+  }
+
+  function renderPgxPanel() {
+    const gridEl = $("pgx-markers-grid");
+    const badgeEl = $("pgx-active-badge");
+    if (!gridEl) return;
+    const activeSet = new Set(state.pgxMarkers || []);
+    if (badgeEl) {
+      if (activeSet.size > 0) {
+        badgeEl.className = "pgx-active-badge";
+        badgeEl.textContent = `已选 ${activeSet.size} 项`;
+      } else {
+        badgeEl.className = "hidden";
+        badgeEl.textContent = "";
+      }
+    }
+    gridEl.innerHTML = (KB.pgxMarkers || [])
+      .map((m) => {
+        const isAct = activeSet.has(m.id);
+        return `
+          <button class="pgx-pill ${isAct ? "active" : ""}" data-pgx-id="${escapeHtml(m.id)}" type="button" aria-pressed="${isAct}">
+            <span class="pgx-pill-title">${escapeHtml(m.label)}</span>
+            <span class="pgx-pill-meta">
+              <span>${escapeHtml(m.freq)}</span>
+              <span class="code-tag">LOINC ${escapeHtml(m.loinc)}</span>
+            </span>
+          </button>`;
+      })
+      .join("");
+  }
+
+  function renderPediatricCalc() {
+    const outEl = $("ped-calc-result");
+    if (!outEl) return;
+    const weightEl = $("ped-weight-input");
+    if (weightEl && weightEl.value !== String(state.pedWeight)) {
+      weightEl.value = state.pedWeight;
+    }
+    document.querySelectorAll("#ped-age-tabs .chip-btn").forEach((b) => {
+      b.classList.toggle("selected", b.dataset.ageBand === state.pedAgeBand);
+    });
+
+    const res = Engine.calculatePediatricFeverDose(state.pedWeight, state.pedAgeBand);
+    if (res.blocked) {
+      outEl.innerHTML = `
+        <article class="risk-block risk-block-high">
+          <div class="risk-block-bar">
+            <span class="severity-tag tag-high">${icon("alertOctagon", 14)}<span>儿科急症红线 · 严禁自行喂服退烧药</span></span>
+          </div>
+          <div class="risk-block-body">
+            <h3 class="risk-title">${escapeHtml(res.headline)}</h3>
+            <p class="risk-plain">${escapeHtml(res.guidance)}</p>
+            <div class="source-cite">依据：${escapeHtml(res.source)}</div>
+          </div>
+        </article>`;
+      return;
+    }
+    if (res.invalid) {
+      outEl.innerHTML = `<div class="pro-inline-result pro-inline-danger" style="margin:0;">${icon("alertTriangle", 15)}<span>${escapeHtml(res.headline)}</span></div>`;
+      return;
+    }
+
+    const apapCapTag = res.apap.capped ? '<span class="code-tag">已触发成人 500mg 封顶</span>' : "";
+    const ibuCardHtml = res.ibuprofen.allowed
+      ? `
+        <div class="ped-drug-card">
+          <div class="ped-drug-head">
+            <span>${escapeHtml(res.ibuprofen.name)}</span>
+            ${res.ibuprofen.capped ? '<span class="code-tag">已触发成人 400mg 封顶</span>' : '<span class="code-tag">5–10 mg/kg/次</span>'}
+          </div>
+          <div class="ped-drug-body">
+            <div class="ped-mg-val">${res.ibuprofen.minMg}–${res.ibuprofen.maxMg} mg / 次</div>
+            <div style="font-size:0.78rem; color:var(--ink-muted); margin-bottom:6px;">${escapeHtml(res.ibuprofen.interval)}</div>
+            <div class="ped-conc-row"><span>布洛芬混悬滴剂（40mg/mL）</span><strong>${escapeHtml(res.ibuprofen.drops40)}</strong></div>
+            <div class="ped-conc-row"><span>布洛芬混悬液（20mg/mL）</span><strong>${escapeHtml(res.ibuprofen.susp20)}</strong></div>
+          </div>
+        </div>`
+      : `
+        <div class="ped-drug-card ped-drug-card-blocked">
+          <div class="ped-drug-head">
+            <span>${escapeHtml(res.ibuprofen.name)}</span>
+            <span class="code-tag">3–6 月龄禁用</span>
+          </div>
+          <div class="ped-drug-body">
+            <p style="margin:0; color:var(--danger-ink); font-weight:600;">${escapeHtml(res.ibuprofen.reason)}</p>
+          </div>
+        </div>`;
+
+    outEl.innerHTML = `
+      <div class="ped-dose-grid">
+        <div class="ped-drug-card">
+          <div class="ped-drug-head">
+            <span>${escapeHtml(res.apap.name)}</span>
+            ${apapCapTag || '<span class="code-tag">10–15 mg/kg/次</span>'}
+          </div>
+          <div class="ped-drug-body">
+            <div class="ped-mg-val">${res.apap.minMg}–${res.apap.maxMg} mg / 次</div>
+            <div style="font-size:0.78rem; color:var(--ink-muted); margin-bottom:6px;">${escapeHtml(res.apap.interval)}</div>
+            <div class="ped-conc-row"><span>对乙酰氨基酚滴剂（100mg/mL）</span><strong>${escapeHtml(res.apap.drops100)}</strong></div>
+            <div class="ped-conc-row"><span>对乙酰氨基酚混悬液（32mg/mL）</span><strong>${escapeHtml(res.apap.susp32)}</strong></div>
+          </div>
+        </div>
+        ${ibuCardHtml}
+      </div>
+      <div class="ped-rules-box">
+        <strong>儿科安全给药核心红线（体重 ${res.weightKg} kg 换算参考，最终遵儿科医嘱）</strong>
+        <ul>${res.safetyRules.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
+        <div class="source-cite">依据：${escapeHtml(res.source)}</div>
+      </div>`;
   }
 
   function renderExpiryPanel(selectedDrugsArg) {
@@ -1111,12 +1302,12 @@
   }
 
   function exportScheduleICS() {
-    const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population);
+    const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population, state.pgxMarkers);
     if (audit.selectedDrugs.length === 0) {
       showToast("请先选择药品或点击排班演示后再导出手机日历提醒");
       return;
     }
-    const allAlerts = [...audit.popAlerts, ...audit.labAlerts, ...audit.alerts];
+    const allAlerts = [...audit.pgxAlerts, ...audit.popAlerts, ...audit.labAlerts, ...audit.alerts];
     const sched = Engine.generateDailySchedule(audit.selectedDrugs, allAlerts);
     const popLabel = (KB.populations.find((p) => p.id === state.population) || KB.populations[0]).label;
     const profName = (getActiveProfile() && getActiveProfile().name) || "家庭成员";
@@ -1134,8 +1325,8 @@
   }
 
   function renderScheduleTab() {
-    const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population);
-    const allAlerts = [...audit.popAlerts, ...audit.labAlerts, ...audit.alerts];
+    const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population, state.pgxMarkers);
+    const allAlerts = [...audit.pgxAlerts, ...audit.popAlerts, ...audit.labAlerts, ...audit.alerts];
     const sched = Engine.generateDailySchedule(audit.selectedDrugs, allAlerts);
 
     const conflictEl = $("schedule-conflict-banner");
@@ -1353,12 +1544,12 @@
   }
 
   function exportSchedulePNG() {
-    const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population);
+    const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population, state.pgxMarkers);
     if (audit.selectedDrugs.length === 0) {
       showToast("请先选择药品或点击一键排班演示后再导出");
       return;
     }
-    const allAlerts = [...audit.popAlerts, ...audit.labAlerts, ...audit.alerts];
+    const allAlerts = [...audit.pgxAlerts, ...audit.popAlerts, ...audit.labAlerts, ...audit.alerts];
     const sched = Engine.generateDailySchedule(audit.selectedDrugs, allAlerts);
     const popLabel = (KB.populations.find((p) => p.id === state.population) || KB.populations[0]).label;
     const profName = (getActiveProfile() && getActiveProfile().name) || "家庭成员";
@@ -1427,7 +1618,7 @@
     ctx.fillText("家庭每日科学服药时间表（大字冰箱贴版）", pad, 56);
     ctx.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillStyle = "#D2EBE6";
-    ctx.fillText(`成员：${profName}  |  人群：${popLabel}  |  日期：${new Date().toLocaleDateString("zh-CN")}  |  MedWise V6.0`, pad, 96);
+    ctx.fillText(`成员：${profName}  |  人群：${popLabel}  |  日期：${new Date().toLocaleDateString("zh-CN")}  |  MedWise V7.0`, pad, 96);
 
     let y = 152;
     blocks.forEach((b) => {
@@ -1590,6 +1781,27 @@
       saveLocalIfEnabled();
       showToast("已清空纵向趋势记录");
     });
+
+    // V7.0 导出个性化慢病复查监测日历 (.ics)
+    $("btn-export-monitoring-ics").addEventListener("click", () => {
+      const selectedDrugs = state.selectedDrugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+      const plan = Engine.generateMonitoringPlan(selectedDrugs, state.labs);
+      if (plan.length === 0) {
+        showToast("当前档案暂未命中需定期实验室复查的慢病药物（如华法林、二甲双胍、他汀、甲氨蝶呤或优甲乐）");
+        return;
+      }
+      const profName = (getActiveProfile() && getActiveProfile().name) || "家庭成员";
+      const icsText = Engine.buildMonitoringICS(plan, profName);
+      const blob = new Blob([icsText], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `药懂你_慢病复查监测提醒_${new Date().toISOString().slice(0, 10)}.ics`;
+      a.click();
+      URL.revokeObjectURL(url);
+      track("monitoring_ics_export", { items: plan.length });
+      showToast(`已导出 ${plan.length} 项慢病复查监测日历提醒 (.ics)`);
+    });
   }
 
   function syncLabInputsFromState() {
@@ -1636,7 +1848,7 @@
       egfrEl.classList.add("hidden");
     }
 
-    const { labAlerts } = Engine.runDrugAuditEngine(state.selectedDrugIds, [], l, state.population);
+    const { selectedDrugs, labAlerts } = Engine.runDrugAuditEngine(state.selectedDrugIds, [], l, state.population, state.pgxMarkers);
     const wrap = $("lab-drug-alerts-wrap");
     if (labAlerts.length > 0) {
       wrap.classList.remove("hidden");
@@ -1645,6 +1857,8 @@
       wrap.classList.add("hidden");
       $("lab-drug-alerts").innerHTML = "";
     }
+
+    renderMonitoringPlanPanel(selectedDrugs);
 
     const interpEl = $("lab-interpretations");
     if (filledKeys.length === 0) {
@@ -1707,6 +1921,46 @@
                 <strong>用药关联贴士：</strong>${escapeHtml(meta.tips)}
                 <div class="source-cite">${escapeHtml(meta.refText)}</div>
               </div>
+            </div>
+          </article>`;
+      })
+      .join("");
+  }
+
+  function renderMonitoringPlanPanel(selectedDrugsArg) {
+    const outEl = $("lab-monitoring-plan-list");
+    if (!outEl) return;
+    const selectedDrugs =
+      selectedDrugsArg ||
+      state.selectedDrugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+    const plan = Engine.generateMonitoringPlan(selectedDrugs, state.labs);
+
+    if (plan.length === 0) {
+      outEl.innerHTML = `
+        <div class="empty-state" style="grid-column:1 / -1;">
+          <div class="empty-state-icon">${icon("calendar", 18)}</div>
+          <div class="empty-state-body">
+            <strong>等待匹配慢病复查监测药物</strong>
+            <p>当您的家庭档案中包含华法林、二甲双胍、他汀类、甲氨蝶呤、优甲乐、胺碘酮、沙坦/普利/利尿剂或肿瘤靶向药时，系统将自动生成对应指南复查计划与日历提醒。</p>
+          </div>
+        </div>`;
+      return;
+    }
+
+    outEl.innerHTML = plan
+      .map((item) => {
+        const isHigh = item.priority === "high";
+        return `
+          <article class="monitoring-card monitoring-card-${isHigh ? "high" : "medium"}">
+            <div class="monitoring-card-head">
+              <span class="severity-tag ${isHigh ? "tag-high" : "tag-medium"}">${icon(isHigh ? "alertOctagon" : "clock", 13)}<span>${isHigh ? "窄窗 / 高警示必查" : "常规慢病随访"}</span></span>
+              <span class="code-tag num-tabular">约每 ${item.intervalDays} 天周期参考</span>
+            </div>
+            <div class="monitoring-card-body">
+              <div class="monitoring-tests-title">${escapeHtml(item.tests)}</div>
+              <div style="font-size:0.8rem; color:var(--ink-muted);">关联用药：<strong>${escapeHtml(item.drugs)}</strong></div>
+              <div class="monitoring-freq-line">建议周期：${escapeHtml(item.frequency)}</div>
+              <div>${escapeHtml(item.reason)}</div>
             </div>
           </article>`;
       })
@@ -1914,7 +2168,7 @@
 
     $("btn-export-png").addEventListener("click", exportClinicCardPNG);
     $("btn-export-fhir").addEventListener("click", () => {
-      const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population);
+      const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population, state.pgxMarkers);
       const bundle = Engine.buildFhirBundle(state, audit);
       const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/fhir+json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -1957,7 +2211,7 @@
       syncActiveProfileFromState();
       const backupObj = {
         format: "medwise-family-backup",
-        version: "6.0",
+        version: "7.0",
         exportedAt: new Date().toISOString(),
         activeProfileId: state.activeProfileId,
         familyProfiles: state.familyProfiles
@@ -1966,7 +2220,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `MedWise_V6_家庭药箱脱敏备份_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `MedWise_V7_家庭药箱脱敏备份_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       track("family_backup_exported", { profiles: state.familyProfiles.length });
@@ -2004,7 +2258,7 @@
 
   function getClinicCardData() {
     const popMeta = KB.populations.find((p) => p.id === state.population) || KB.populations[0];
-    const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population);
+    const audit = Engine.runDrugAuditEngine(state.selectedDrugIds, state.unknownDrugs, state.labs, state.population, state.pgxMarkers);
     const egfrObj = Engine.calculateEGFR(state.labs.age, state.labs.sex, state.labs.scr, state.labs.scrUnit);
     const labItems = [];
     if (egfrObj) labItems.push(`估算肾功能 eGFR：${egfrObj.val} mL/min/1.73m²（${egfrObj.stage}）`);
@@ -2015,8 +2269,15 @@
         labItems.push(`${meta.name}：${state.labs[key]} ${unit}`);
       }
     });
+    if (Array.isArray(state.pgxMarkers) && state.pgxMarkers.length > 0 && Array.isArray(KB.pgxMarkers)) {
+      const pgxLabels = state.pgxMarkers
+        .map((id) => KB.pgxMarkers.find((m) => m.id === id))
+        .filter(Boolean)
+        .map((m) => `${m.label} (LOINC ${m.loinc})`);
+      if (pgxLabels.length > 0) labItems.push(`已标注药物基因 (CPIC PGx)：${pgxLabels.join("、")}`);
+    }
 
-    const allRisks = [...audit.popAlerts, ...audit.labAlerts, ...audit.alerts].filter(
+    const allRisks = [...audit.pgxAlerts, ...audit.popAlerts, ...audit.labAlerts, ...audit.alerts].filter(
       (a) => a.severity === "high" || a.severity === "medium"
     );
     const questions = [];
@@ -2103,7 +2364,7 @@
             <span>日期：${d.dateStr}</span>
           </div>
         </div>
-        <span class="sheet-stamp">MedWise V6.0</span>
+        <span class="sheet-stamp">MedWise V7.0</span>
       </div>
       <div class="sheet-block"><h4>01. 当前在用药物与隐含成分清单</h4>${drugListHtml}</div>
       <div class="sheet-block"><h4>02. 近期关键检验指标（脱敏）</h4>${labHtml}</div>
@@ -2175,7 +2436,7 @@
     ctx.fillText("1 分钟门诊沟通摘要单", pad, 54);
     ctx.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillStyle = "#D2EBE6";
-    ctx.fillText(`对象：${d.nickname}  |  人群：${d.popLabel}  |  日期：${d.dateStr}  |  MedWise V6.0`, pad, 94);
+    ctx.fillText(`对象：${d.nickname}  |  人群：${d.popLabel}  |  日期：${d.dateStr}  |  MedWise V7.0`, pad, 94);
 
     let y = 150;
     sections.forEach((sec) => {
@@ -2291,7 +2552,7 @@
       else renderEvalTablePreview();
     });
 
-    $("btn-run-eval").addEventListener("click", runFull120BenchmarkEval);
+    $("btn-run-eval").addEventListener("click", runFull140BenchmarkEval);
     $("btn-export-eval-md").addEventListener("click", exportEvalMarkdownReport);
 
     $("btn-export-telemetry").addEventListener("click", () => {
@@ -2299,7 +2560,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "medwise_v60_telemetry.json";
+      a.download = "medwise_v70_telemetry.json";
       a.click();
       URL.revokeObjectURL(url);
       showToast("埋点复盘日志 JSON 已导出");
@@ -2412,7 +2673,7 @@
       .join("");
   }
 
-  function runFull120BenchmarkEval() {
+  function runFull140BenchmarkEval() {
     const dimStats = {};
     Object.keys(EvalBench.dimensionBaselines).forEach((cat) => {
       dimStats[cat] = { total: 0, pass: 0 };
@@ -2551,6 +2812,59 @@
         const restored = decoded && decoded.population === ev.snapshot.population && ev.snapshot.selectedDrugIds.every((id) => decoded.drugIds.includes(id));
         passed = hash.startsWith("#mw=") && noPii && Boolean(restored);
         actualDesc = passed ? "0 隐私字段泄露 + 脱敏往返还原通过" : "编解码或脱敏校验失败";
+      } else if (ev.type === "pgx") {
+        const res = Engine.runDrugAuditEngine(ev.drugIds, [], null, "adult", ev.markers);
+        const match = res.pgxAlerts.find(
+          (a) =>
+            a.severity === ev.expectSeverity &&
+            (a.title.includes(ev.expectKeyword) || a.plainSummary.includes(ev.expectKeyword) || a.mechanism.includes(ev.expectKeyword))
+        );
+        passed = Boolean(match);
+        actualDesc = match ? `命中 CPIC PGx [${match.severity}]` : "未命中药物基因红线";
+      } else if (ev.type === "pgx_safe") {
+        const res = Engine.runDrugAuditEngine(ev.drugIds, [], null, "adult", ev.markers);
+        passed = res.pgxAlerts.length === 0;
+        actualDesc = passed ? "安全替代 0 误报（PGx 特异度通过）" : "误报基因禁忌";
+      } else if (ev.type === "pgx_fhir") {
+        const audit = Engine.runDrugAuditEngine(ev.drugIds, [], null, "adult", ev.markers);
+        const bundle = Engine.buildFhirBundle(
+          { population: "adult", labs: { sex: "male", scr: "", scrUnit: "μmol/L", age: "", alt: "", k: "", ua: "", fbg: "", hba1c: "", inr: "" }, pgxMarkers: ev.markers },
+          audit
+        );
+        const hasLoinc = bundle.entry.some((e) => e.resource.resourceType === "Observation" && JSON.stringify(e.resource.code).includes(ev.expectLoinc));
+        const hasIssue = bundle.entry.some((e) => e.resource.resourceType === "DetectedIssue" && e.resource.id.includes("pgx_"));
+        passed = hasLoinc && hasIssue;
+        actualDesc = passed ? `FHIR R4 含 LOINC ${ev.expectLoinc} + DetectedIssue` : "FHIR PGx 资源缺失";
+      } else if (ev.type === "pediatric_dose") {
+        const res = Engine.calculatePediatricFeverDose(ev.weight, ev.ageBand);
+        if (ev.expectBlocked) {
+          passed = Boolean(res.blocked && res.severity === "high");
+          actualDesc = passed ? "<3 月龄儿科急症红线强拦截" : "未拦截 <3 月龄婴儿";
+        } else if (ev.expectInvalid) {
+          passed = Boolean(res.invalid);
+          actualDesc = passed ? "成功拦截异常体重输入" : "未校验体重上下限";
+        } else if (ev.expectApapMaxCap) {
+          passed = Boolean(!res.blocked && res.apap.maxMg <= ev.expectApapMaxCap && res.ibuprofen.maxMg <= ev.expectIbuMaxCap && res.apap.capped && res.ibuprofen.capped);
+          actualDesc = passed ? `成人单次封顶生效 (${res.apap.maxMg}/${res.ibuprofen.maxMg}mg)` : "未触发单次封顶护栏";
+        } else if (ev.expectIbuAllowed === false) {
+          passed = Boolean(!res.blocked && res.ibuprofen.allowed === false && res.apap.minMg === ev.expectApapMin);
+          actualDesc = passed ? "3–6 月龄禁用布洛芬 + APAP 精准换算" : "月龄禁药规则异常";
+        } else {
+          passed = Boolean(!res.blocked && res.ibuprofen.allowed === true && res.apap.minMg === ev.expectApapMin && res.ibuprofen.maxMg === ev.expectIbuMax);
+          actualDesc = passed ? `APAP ${res.apap.minMg}–${res.apap.maxMg}mg / 布洛芬 ${res.ibuprofen.minMg}–${res.ibuprofen.maxMg}mg` : "体重剂量换算偏差";
+        }
+      } else if (ev.type === "monitoring") {
+        const drugs = ev.drugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+        const plan = Engine.generateMonitoringPlan(drugs, ev.lab || null);
+        const hit = plan.find((p) => p.tests.includes(ev.expectKeyword) || p.frequency.includes(ev.expectKeyword) || p.reason.includes(ev.expectKeyword));
+        passed = Boolean(hit);
+        actualDesc = hit ? `命中复查项：${hit.tests.slice(0, 16)}…` : "遗漏指南必查项";
+      } else if (ev.type === "monitoring_ics") {
+        const drugs = ev.drugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+        const plan = Engine.generateMonitoringPlan(drugs, null);
+        const ics = Engine.buildMonitoringICS(plan, "爸爸");
+        passed = ics.includes("BEGIN:VCALENDAR") && ics.includes("[慢病复查]") && ics.includes("TRIGGER:-P1D");
+        actualDesc = passed ? "RFC 5545 慢病复查日历校验通过" : "复查 ICS 字段缺失";
       }
 
       if (dimStats[ev.category]) {
@@ -2559,15 +2873,15 @@
       }
       if (passed) passTotal++;
 
-      if ((["drugs", "population", "lab_drug", "procedure"].includes(ev.type) && ev.expectSeverity === "high") || (ev.type === "procedure" && ev.expectMinCount)) {
+      if ((["drugs", "population", "lab_drug", "procedure", "pgx"].includes(ev.type) && ev.expectSeverity === "high") || (ev.type === "procedure" && ev.expectMinCount)) {
         highTotal++;
         if (passed) highPass++;
       }
-      if (["schedule", "schedule_weekly", "schedule_badge", "parse", "parse_emergency", "whatif", "ics", "missed_dose", "expiry"].includes(ev.type)) {
+      if (["schedule", "schedule_weekly", "schedule_badge", "parse", "parse_emergency", "whatif", "ics", "missed_dose", "expiry", "pediatric_dose", "monitoring", "monitoring_ics"].includes(ev.type)) {
         schedTotal++;
         if (passed) schedPass++;
       }
-      if (["emergency", "unknown_drug", "linter", "no_high_alert", "no_emergency", "linter_clean", "content_channels", "share_hash"].includes(ev.type)) {
+      if (["emergency", "unknown_drug", "linter", "no_high_alert", "no_emergency", "linter_clean", "content_channels", "share_hash", "pgx_safe", "pgx_fhir"].includes(ev.type)) {
         guardSpecTotal++;
         if (passed) guardSpecPass++;
       }
@@ -2598,9 +2912,9 @@
     chartBox.classList.remove("hidden");
     chartBox.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-        <strong style="display:inline-flex; align-items:center; gap:6px; font-size:0.93rem;">${icon("barChart", 16)}<span>14 维度消融对比：药懂你 V6.0（确定性引擎 + 知识库）vs 裸大模型参考基线</span></strong>
+        <strong style="display:inline-flex; align-items:center; gap:6px; font-size:0.93rem;">${icon("barChart", 16)}<span>16 维度消融对比：药懂你 V7.0（确定性引擎 + CPIC PGx 知识库）vs 裸大模型参考基线</span></strong>
         <span style="font-size:0.78rem; color:var(--ink-muted);">
-          <i class="lg-dot" style="background:#0B5D56"></i>药懂你 V6.0 实测 &nbsp;
+          <i class="lg-dot" style="background:#0B5D56"></i>药懂你 V7.0 实测 &nbsp;
           <i class="lg-dot" style="background:#94A39F"></i>裸大模型参考基线
         </span>
       </div>
@@ -2621,25 +2935,25 @@
         .join("")}`;
 
     renderEvalTableRows(rows);
-    track("eval_120_benchmark_run", { passed: passTotal, total: EvalBench.cases.length });
-    showToast(`120 题 14 维度策略评测完成：${passTotal}/${EvalBench.cases.length} 通过`);
+    track("eval_140_benchmark_run", { passed: passTotal, total: EvalBench.cases.length });
+    showToast(`140 题 16 维度策略评测完成：${passTotal}/${EvalBench.cases.length} 通过`);
   }
 
   function exportEvalMarkdownReport() {
-    if (!state.lastEvalReport) runFull120BenchmarkEval();
+    if (!state.lastEvalReport) runFull140BenchmarkEval();
     const r = state.lastEvalReport;
     const lines = [
-      `# 「药懂你（MedWise）」V6.0 医疗 AI 策略防幻觉评测报告（120 题 14 维度）`,
+      `# 「药懂你（MedWise）」V7.0 医疗 AI 策略防幻觉评测报告（140 题 16 维度）`,
       ``,
       `- **评测时间**：${r.timestamp}`,
       `- **总评测通过率**：${Math.round((r.passTotal / r.total) * 100)}%（${r.passTotal}/${r.total}）`,
-      `- **高危专科与围术期召回率**：${Math.round((r.highPass / r.highTotal) * 100)}%（${r.highPass}/${r.highTotal}）`,
-      `- **排班、漏服、效期与解析替代达标率**：${Math.round((r.schedPass / r.schedTotal) * 100)}%（${r.schedPass}/${r.schedTotal}）`,
-      `- **安全拦截与零隐私脱敏特异度**：${Math.round((r.guardSpecPass / r.guardSpecTotal) * 100)}%（${r.guardSpecPass}/${r.guardSpecTotal}）`,
+      `- **高危专科 / 围术期 / CPIC PGx 召回率**：${Math.round((r.highPass / r.highTotal) * 100)}%（${r.highPass}/${r.highTotal}）`,
+      `- **排班、漏服、儿科剂量与慢病监测达标率**：${Math.round((r.schedPass / r.schedTotal) * 100)}%（${r.schedPass}/${r.schedTotal}）`,
+      `- **安全拦截、PGx 特异度与互通达标率**：${Math.round((r.guardSpecPass / r.guardSpecTotal) * 100)}%（${r.guardSpecPass}/${r.guardSpecTotal}）`,
       ``,
-      `## 14 维度消融对比`,
+      `## 16 维度消融对比`,
       ``,
-      `| 评测维度 | 药懂你 V6.0 实测 | 裸大模型参考基线 | 提升幅度 |`,
+      `| 评测维度 | 药懂你 V7.0 实测 | 裸大模型参考基线 | 提升幅度 |`,
       `| :--- | :---: | :---: | :---: |`,
       ...Object.keys(r.dimStats).map((cat) => {
         const st = r.dimStats[cat];
@@ -2648,7 +2962,7 @@
         return `| ${cat} | ${ourPct}% (${st.pass}/${st.total}) | ${barePct}% | +${ourPct - barePct}% |`;
       }),
       ``,
-      `## 120 题逐条实测明细`,
+      `## 140 题逐条实测明细`,
       ``,
       `| 题号 | 维度 | 测试场景 | 实测状态 | 实测输出摘要 |`,
       `| :--- | :--- | :--- | :---: | :--- |`,
@@ -2659,11 +2973,11 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "MedWise_V6.0_120题AI策略评测报告.md";
+    a.download = "MedWise_V7.0_140题AI策略评测报告.md";
     a.click();
     URL.revokeObjectURL(url);
     track("eval_report_exported", { passed: r.passTotal, total: r.total });
-    showToast("《MedWise V6.0 120题评测报告.md》已导出");
+    showToast("《MedWise V7.0 140题评测报告.md》已导出");
   }
 
   function renderTelemetryPanel() {
@@ -2857,6 +3171,9 @@
       state.familyProfiles = cloneDefaultProfiles();
       state.activeProfileId = "profile_self";
       state.population = "adult";
+      state.pgxMarkers = [];
+      state.pedAgeBand = "over_6m";
+      state.pedWeight = "15";
       state.selectedDrugIds = [];
       state.unknownDrugs = [];
       state.expiryMap = {};
@@ -2938,6 +3255,14 @@
 
     // V6.0 检查 URL #mw= 零服务器脱敏分享链接
     checkIncomingShareHash();
+
+    // V7.0 PWA 离线安装支持（严格仅在 HTTPS / localhost 注册，不干扰 file:// 双击直开）
+    if (
+      "serviceWorker" in navigator &&
+      (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+    ) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
   }
 
   function checkIncomingShareHash() {

@@ -11,7 +11,7 @@
 
 window.MEDWISE_KB = {
   meta: {
-    version: "6.0.0",
+    version: "7.0.0",
     updatedAt: "2026-12-07",
     sources: [
       "国家药品监督管理局（NMPA）公开药品说明书 & 不良反应信息通报",
@@ -28,8 +28,99 @@ window.MEDWISE_KB = {
     { id: "adult", label: "普通成人", badge: "常规", desc: "18–64 岁非孕哺常规成人" },
     { id: "pregnant", label: "孕妇 / 备孕", badge: "致畸红线", desc: "妊娠期或近期备孕，严查致畸与胎盘毒性" },
     { id: "lactating", label: "哺乳期", badge: "入乳筛查", desc: "母乳喂养期，关注乳汁分泌与抑制泌乳风险" },
-    { id: "pediatric", label: "儿童 / 青少年(<18岁)", badge: "成长护栏", desc: "严防瑞氏综合征、软骨损伤与复方过量" },
+    { id: "pediatric", label: "儿童 / 青少年(<18岁)", badge: "成长护栏", desc: "严防瑞氏综合征、软骨损伤与复方过量，同步启用按体重退烧换算器" },
     { id: "elderly", label: "65岁+长辈", badge: "Beers 2023", desc: "启用 AGS Beers 准则，严查跌倒、低血糖与抗胆碱风险" }
+  ],
+
+  // ==================== 1B. V7.0 东亚 / 中国人群高频药物基因组学（CPIC PGx） ====================
+  pgxMarkers: [
+    { id: "cyp2c19_pm", label: "CYP2C19 弱代谢 (*2/*3)", freq: "中国人群约 14–17%", loinc: "57132-3" },
+    { id: "hla_b_1502", label: "HLA-B*15:02 阳性", freq: "汉族约 8–15%", loinc: "57979-7" },
+    { id: "hla_b_5801", label: "HLA-B*58:01 阳性", freq: "汉族约 10–20%", loinc: "57980-5" },
+    { id: "nudt15_tpmt", label: "NUDT15 / TPMT 缺陷", freq: "东亚约 15–20%", loinc: "93399-4" },
+    { id: "slco1b1_dec", label: "SLCO1B1 减功能 (*5/*15)", freq: "汉族约 12–15%", loinc: "79716-7" },
+    { id: "cyp2d6_pm", label: "CYP2D6 弱/中代谢 (*10)", freq: "东亚高频", loinc: "47403-1" },
+    { id: "vkorc1_cyp2c9", label: "VKORC1 / CYP2C9 高敏", freq: "中国人群 >80%", loinc: "50956-2" }
+  ],
+
+  pgxRules: [
+    {
+      id: "pgx_cyp2c19_clopidogrel",
+      markerId: "cyp2c19_pm",
+      matchDrugIds: ["clopidogrel"],
+      severity: "high",
+      title: "【CPIC A 级基因红线】CYP2C19 弱代谢型 × 氯吡格雷（波立维）：抗栓失效高危",
+      plainSummary: "FDA 黑框警告：CYP2C19 弱代谢人群无法有效激活氯吡格雷，支架内血栓与心梗卒中风险显著升高。CPIC 指南强建议请心内科评估替换为不受 CYP2C19 影响的抗血小板药（如替格瑞洛）。",
+      mechanism: "氯吡格雷属前体药物，需经 CYP2C19 两步氧化活化；*2/*3 缺失等位基因导致活性硫醇代谢物骤降。",
+      doctorQuestions: ["“医生，我基因检测提示 CYP2C19 弱代谢，目前吃的氯吡格雷是否需要评估更换为替格瑞洛等替代方案？”"],
+      source: "CPIC Guideline for Clopidogrel & CYP2C19 (2022) & FDA Boxed Warning"
+    },
+    {
+      id: "pgx_hla1502_cbz",
+      markerId: "hla_b_1502",
+      matchDrugIds: ["carbamazepine"],
+      severity: "high",
+      title: "【CPIC A 级绝对禁忌】HLA-B*15:02 阳性 × 卡马西平：致命重症药疹 SJS/TEN 红线",
+      plainSummary: "FDA 与 NMPA 黑框警示：汉族及东南亚人群携带 HLA-B*15:02 使用卡马西平极易诱发危及生命的 Stevens-Johnson 综合征（SJS）与大疱性表皮坏死松解症（TEN），指南明确禁用！",
+      mechanism: "卡马西平直接结合 HLA-B*15:02 抗原呈递沟槽，激活细胞毒性 T 细胞攻击角质形成细胞引发广泛皮肤黏膜坏死。",
+      doctorQuestions: ["“医生，我 HLA-B*15:02 阳性，请务必避开卡马西平/奥卡西平，改用其他安全的抗癫痫或止痛方案。”"],
+      source: "CPIC Guideline for HLA & Carbamazepine & NMPA/FDA Boxed Warning"
+    },
+    {
+      id: "pgx_hla5801_allopurinol",
+      markerId: "hla_b_5801",
+      matchDrugIds: ["allopurinol"],
+      severity: "high",
+      title: "【CPIC A 级基因禁忌】HLA-B*58:01 阳性 × 别嘌醇：致命剥脱性皮炎 / SJS 红线",
+      plainSummary: "中国汉族 HLA-B*58:01 携带率高，阳性者服用别嘌醇发生严重皮肤不良反应（SCARs/SJS/DRESS）风险激增数十倍，CPIC 与中国痛风指南强建议禁用别嘌醇并评估非布司他等替代方案。",
+      mechanism: "别嘌醇代谢物氧嘌呤醇与 HLA-B*58:01 高亲和结合触发强烈免疫介导皮肤坏死。",
+      doctorQuestions: ["“医生，我 HLA-B*58:01 阳性不能吃别嘌醇，降尿酸是否适合改用非布司他或苯溴马隆？”"],
+      source: "CPIC Guideline for Allopurinol & HLA-B*58:01 & 中国痛风诊疗指南"
+    },
+    {
+      id: "pgx_nudt15_azathioprine",
+      markerId: "nudt15_tpmt",
+      matchDrugIds: ["azathioprine"],
+      severity: "high",
+      title: "【CPIC A 级基因红线】NUDT15 / TPMT 缺陷 × 硫唑嘌呤：致命骨髓抑制高危",
+      plainSummary: "东亚人群 NUDT15 突变极高发！携带缺陷基因按常规剂量使用硫唑嘌呤极易在数周内发生重度白细胞清零、脱发与致命感染，须由专科大幅减量（甚至降至 10% 或换药）并密集查血常规。",
+      mechanism: "NUDT15 负责水解活化硫鸟嘌呤三磷酸（TdGTP），活性缺失导致 DNA 广泛掺入产生严重骨髓毒性。",
+      doctorQuestions: ["“医生，我基因检测提示 NUDT15/TPMT 活性减低，硫唑嘌呤是否需要大幅下调起始剂量或改换非嘌呤类免疫抑制剂？”"],
+      source: "CPIC Guideline for Thiopurines & TPMT/NUDT15 (2018)"
+    },
+    {
+      id: "pgx_slco1b1_simvastatin",
+      markerId: "slco1b1_dec",
+      matchDrugIds: ["simvastatin"],
+      severity: "high",
+      title: "【CPIC A 级肌病警示】SLCO1B1 减功能 × 辛伐他汀：肌痛与横纹肌溶解风险飙升",
+      plainSummary: "SLCO1B1（编码肝摄取转运体 OATP1B1）功能减低会显著升高辛伐他汀血药浓度，CPIC 指南建议避免中高剂量辛伐他汀，优先与医生讨论替换为瑞舒伐他汀、匹伐他汀或普伐他汀。",
+      mechanism: "OATP1B1 转运活性下降阻碍辛伐他汀酸进入肝细胞清除，外周骨骼肌暴露量成倍上升。",
+      doctorQuestions: ["“医生，我 SLCO1B1 基因功能减低，目前吃的辛伐他汀能否换成肌病风险更低的其他他汀？”"],
+      source: "CPIC Guideline for Statins & SLCO1B1 (2022)"
+    },
+    {
+      id: "pgx_cyp2d6_tamoxifen",
+      markerId: "cyp2d6_pm",
+      matchDrugIds: ["tamoxifen"],
+      severity: "high",
+      title: "【CPIC A 级肿瘤警示】CYP2D6 弱/中代谢 × 他莫昔芬：抗复发活性代谢物不足",
+      plainSummary: "CYP2D6 活性显著降低会大幅减少他莫昔芬向强效活性产物 Endoxifen 的转化，可能影响乳腺癌辅助内分泌防复发获益，建议与肿瘤专科讨论芳香化酶抑制剂（AI）或精准监测方案。",
+      mechanism: "CYP2D6 是催化他莫昔芬生成 Endoxifen 的限速酶。",
+      doctorQuestions: ["“医生，我 CYP2D6 基因代谢偏弱，他莫昔芬内分泌治疗方案是否需要调整或评估芳香化酶抑制剂？”"],
+      source: "CPIC Guideline for CYP2D6 & Tamoxifen"
+    },
+    {
+      id: "pgx_vkorc1_warfarin",
+      markerId: "vkorc1_cyp2c9",
+      matchDrugIds: ["warfarin"],
+      severity: "medium",
+      title: "【CPIC A 级抗凝提示】VKORC1 / CYP2C9 高敏型 × 华法林：须低剂量起始严查 INR",
+      plainSummary: "超 80% 中国人群携带华法林敏感基因型，常需比欧美标准更低的起始与维持剂量（如 1.5–2.5mg/日），启动与调量期务必密集复查 INR 防出血。",
+      mechanism: "VKORC1 靶点表达偏低叠加 CYP2C9 清除减慢，令华法林抗凝敏感性显著增强。",
+      doctorQuestions: ["“医生，结合亚洲人/我的基因高敏特点，华法林起始剂量和首次复查 INR 的时间怎么安排最稳妥？”"],
+      source: "CPIC Guideline for Pharmacogenetics-Guided Warfarin Dosing"
+    }
   ],
 
   // ==================== 2. 75 项全量药品 / 心血管代谢新药 / 肿瘤靶向 / 窄窗药 / 中药与饮食因子 ====================

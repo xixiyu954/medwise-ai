@@ -1,0 +1,18 @@
+{
+  "name": "药懂你 MedWise — 循证合理用药与家庭照护工作台",
+  "short_name": "药懂你 MedWise",
+  "description": "零后端纯本地运行的循证多药审方、CPIC 药物基因、智能排班、围术期雷达、儿科按体重退烧核对与医疗 AI 策略治理平台。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F6F7F5",
+  "theme_color": "#0B5D56",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

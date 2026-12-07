@@ -973,6 +973,303 @@ h1, h2, h3, h4 {
   line-height: 1.48;
 }
 
+/* ==================== V7.0 CPIC PGx, Pediatric Weight Calculator & Monitoring Plan ==================== */
+.v7-tools-row {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-default);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.v7-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 0.81rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.v7-toggle-btn:active {
+  transform: scale(0.975);
+}
+
+.v7-toggle-btn[aria-expanded="true"] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.pgx-active-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.71rem;
+  font-weight: 700;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+  border: 1px solid var(--danger-border);
+}
+
+.v7-collapsible-panel {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border-radius: var(--r-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  animation: panelReveal 160ms var(--ease-out);
+}
+
+.v7-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--ink-primary);
+  margin-bottom: 10px;
+}
+
+.pgx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 8px;
+}
+
+.pgx-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 9px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.pgx-pill:active {
+  transform: scale(0.98);
+}
+
+.pgx-pill-title {
+  font-size: 0.83rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.pgx-pill-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.73rem;
+  color: var(--ink-muted);
+}
+
+.pgx-pill.active {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger-ink);
+}
+
+.pgx-pill.active .pgx-pill-meta {
+  color: var(--danger-ink);
+}
+
+.ped-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.ped-weight-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.ped-weight-input {
+  width: 96px;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ped-dose-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ped-drug-card {
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.ped-drug-card-blocked {
+  border-color: var(--danger-border);
+}
+
+.ped-drug-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--brand-soft);
+  border-bottom: 1px solid var(--brand-border);
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.ped-drug-card-blocked .ped-drug-head {
+  background: var(--danger-bg);
+  border-bottom-color: var(--danger-border);
+  color: var(--danger-ink);
+}
+
+.ped-drug-body {
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.ped-mg-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 6px;
+}
+
+.ped-conc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--bg-subtle);
+  font-size: 0.8rem;
+}
+
+.ped-conc-row strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--brand);
+}
+
+.ped-rules-box {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border-default);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.ped-rules-box ul {
+  margin: 4px 0 0 0;
+  padding-left: 18px;
+}
+
+.monitoring-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.monitoring-card {
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.monitoring-card-high {
+  border-color: var(--danger-border);
+}
+
+.monitoring-card-medium {
+  border-color: var(--warn-border);
+}
+
+.monitoring-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 13px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.monitoring-card-high .monitoring-card-head {
+  background: var(--danger-bg);
+  border-bottom-color: var(--danger-border);
+}
+
+.monitoring-card-medium .monitoring-card-head {
+  background: var(--warn-bg);
+  border-bottom-color: var(--warn-border);
+}
+
+.monitoring-card-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  line-height: 1.54;
+}
+
+.monitoring-tests-title {
+  font-size: 0.93rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.monitoring-freq-line {
+  font-weight: 600;
+  color: var(--brand);
+  font-size: 0.82rem;
+}
+
 .pop-bar-head {
   display: flex;
   align-items: center;
@@ -3122,6 +3419,15 @@ h1, h2, h3, h4 {
     border-color: var(--brand);
     color: var(--brand);
   }
+  .v7-toggle-btn:hover:not([aria-expanded="true"]) {
+    border-color: var(--brand);
+    color: var(--brand);
+    background: var(--bg-surface);
+  }
+  .pgx-pill:hover:not(.active) {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
   .family-pill:hover:not(.active) {
     border-color: var(--brand);
     color: var(--brand);
@@ -3183,7 +3489,9 @@ h1, h2, h3, h4 {
   .two-col-equal,
   .faers-grid,
   .trial-selector-bar,
-  .live-trials-grid {
+  .live-trials-grid,
+  .ped-dose-grid,
+  .monitoring-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .chart-row {
@@ -3234,6 +3542,8 @@ h1, h2, h3, h4 {
   .btn-sm,
   .nav-tab,
   .pop-btn,
+  .v7-toggle-btn,
+  .pgx-pill,
   .family-pill,
   .whatif-trigger,
   .tri-btn,

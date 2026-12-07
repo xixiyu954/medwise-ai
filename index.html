@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#F6F7F5" />
-  <title>药懂你 MedWise V6.0 — 全周期循证审方、漏服围术期雷达、家庭药箱与 AI 策略平台</title>
+  <meta name="theme-color" content="#0B5D56" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <title>药懂你 MedWise V7.0 — CPIC 精准用药基因、儿科体重换算、慢病监测与 AI 策略平台</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -28,9 +30,9 @@
           <div class="brand-title">
             <span class="brand-wordmark">药懂你</span>
             <span class="brand-en">MedWise</span>
-            <span class="version-pill">V6.0</span>
+            <span class="version-pill">V7.0</span>
           </div>
-          <div class="brand-sub">全周期家庭循证用药与医疗 AI 策略工作台（零后端本地运行）</div>
+          <div class="brand-sub">全周期家庭循证用药、CPIC 药物基因与医疗 AI 策略工作台（PWA 离线可用）</div>
         </div>
       </div>
 
@@ -177,7 +179,7 @@
       <button class="nav-tab" id="nav-tab-pro" role="tab" aria-selected="false" aria-controls="tab-pro" tabindex="-1" data-tab="pro" type="button">
         <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
         <span>AI 策略与评测</span>
-        <span class="tab-badge">120</span>
+        <span class="tab-badge">140</span>
       </button>
     </div>
   </nav>
@@ -192,13 +194,13 @@
       <header class="workspace-header">
         <div class="workspace-header-top">
           <div>
-            <h1>多药联用、心血管代谢新药、肿瘤靶向与特殊人群自查</h1>
-            <p class="workspace-lead">内置 75 项中西药 / 心血管与代谢新药 / 肿瘤靶向药及 44 条循证规则，支持家庭多成员药箱切换、处方文本智能解析与 What-If 低冲突方案模拟复审。</p>
+            <h1>多药联用、精准用药基因、肿瘤靶向与特殊人群自查</h1>
+            <p class="workspace-lead">内置 75 项中西药 / 心血管与代谢新药 / 肿瘤靶向药、44 条循证规则与 7 项东亚高频 CPIC 药物基因护栏，支持家庭多成员药箱、儿童按体重退烧换算与 What-If 低冲突模拟复审。</p>
           </div>
           <div class="scope-stats" aria-label="知识库覆盖规模">
             <span class="stat-chip"><strong>75</strong> 药物与饮食</span>
             <span class="stat-chip"><strong>44</strong> 循证规则</span>
-            <span class="stat-chip"><strong>13</strong> 特殊人群护栏</span>
+            <span class="stat-chip"><strong>7</strong> CPIC 药物基因</span>
           </div>
         </div>
         <div class="presets-strip">
@@ -242,6 +244,51 @@
           <span id="pop-active-desc" class="meta-pill">18–64 岁非孕哺常规成人</span>
         </div>
         <div id="population-selector" class="pop-pills-row"></div>
+
+        <!-- V7.0 精准扩展工具条（默认折叠，零首屏高度膨胀） -->
+        <div class="v7-tools-row">
+          <button id="btn-toggle-pgx-panel" class="v7-toggle-btn" type="button" aria-expanded="false" aria-controls="pgx-panel">
+            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/></svg>
+            <span>精准用药基因 (CPIC PGx)</span>
+            <span id="pgx-active-badge" class="hidden"></span>
+          </button>
+          <button id="btn-toggle-ped-calc" class="v7-toggle-btn" type="button" aria-expanded="false" aria-controls="ped-calc-panel">
+            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 10h2"/><path d="M14 10h2"/><path d="M8 14h2"/><path d="M14 14h2"/><path d="M8 18h8"/></svg>
+            <span>儿童按体重退烧核对</span>
+          </button>
+        </div>
+
+        <!-- 可折叠：东亚高频 CPIC 药物基因组学护栏 -->
+        <div id="pgx-panel" class="v7-collapsible-panel hidden">
+          <div class="v7-panel-head">
+            <strong>东亚 / 中国人群高频药物基因组学护栏（CPIC A 级循证 · 同步写入 HL7 FHIR R4 LOINC）</strong>
+            <div class="action-row" style="gap:6px;">
+              <button id="btn-pgx-demo" class="btn btn-outline btn-sm" type="button">载入中国汉族高频 PGx 演示</button>
+              <button id="btn-clear-pgx" class="link-btn" type="button">清空基因</button>
+            </div>
+          </div>
+          <div id="pgx-markers-grid" class="pgx-grid"></div>
+        </div>
+
+        <!-- 可折叠：儿童按体重退烧安全剂量换算器 -->
+        <div id="ped-calc-panel" class="v7-collapsible-panel hidden">
+          <div class="v7-panel-head">
+            <strong>儿童按体重退烧安全剂量核对（含 &lt;3 月龄急症红线 · 3–6 月龄禁布洛芬 · 成人封顶）</strong>
+            <span class="meta-pill">kg 公斤精准换算</span>
+          </div>
+          <div class="ped-controls-row">
+            <div id="ped-age-tabs" class="quick-tags" role="group" aria-label="选择儿童月龄段">
+              <button class="chip-btn" data-age-band="under_3m" type="button">未满 3 月龄</button>
+              <button class="chip-btn" data-age-band="m3_to_6" type="button">3–6 月龄</button>
+              <button class="chip-btn selected" data-age-band="over_6m" type="button">≥ 6 月龄 / 儿童</button>
+            </div>
+            <div class="ped-weight-wrap">
+              <label for="ped-weight-input">体重（kg 公斤）</label>
+              <input id="ped-weight-input" class="text-input num-tabular ped-weight-input" type="number" step="0.5" min="3" max="80" value="15" />
+            </div>
+          </div>
+          <div id="ped-calc-result" aria-live="polite"></div>
+        </div>
       </section>
 
       <div class="split-workspace">
@@ -498,7 +545,7 @@
         <div class="workspace-header-top">
           <div>
             <h1>化验单白话解读、多期纵向趋势与肝肾用药联动</h1>
-            <p class="workspace-lead">无需上传含姓名的原始照片。内置 CKD-EPI 2021 公式自动估算 eGFR，与 60 项用药清单实时交叉预警，并支持追踪多期复查变化速率。</p>
+            <p class="workspace-lead">无需上传含姓名的原始照片。内置 CKD-EPI 2021 公式自动估算 eGFR，与 75 项用药清单实时交叉预警，自动规划慢病复查周期并支持导出手机复查日历。</p>
           </div>
         </div>
         <div class="presets-strip">
@@ -627,6 +674,21 @@
           <div id="lab-interpretations" class="results-list"></div>
         </section>
       </div>
+
+      <!-- V7.0 新增：基于在用药物的个性化慢病复查监测计划 + .ics 导出 -->
+      <section class="pane section-gap" aria-label="基于在用药物的个性化慢病复查监测清单">
+        <div class="pane-header">
+          <div>
+            <h2>基于当前在用药物的个性化慢病复查监测计划</h2>
+            <p class="pane-desc">自动扫描当前家庭档案中的华法林、二甲双胍、他汀、甲氨蝶呤、优甲乐、胺碘酮与肿瘤靶向药，结合 eGFR 生成指南周期复查表与手机日历提醒。</p>
+          </div>
+          <button id="btn-export-monitoring-ics" class="btn btn-outline btn-sm" type="button">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/></svg>
+            <span>导出复查提醒日历 (.ics)</span>
+          </button>
+        </div>
+        <div id="lab-monitoring-plan-list" class="monitoring-grid" aria-live="polite"></div>
+      </section>
     </section>
 
     <!-- ==================== TAB 4：临床试验预筛与实时官方检索 ==================== -->
@@ -772,17 +834,17 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6：AI策略治理、合规科普工坊与 70 题评测基准 ==================== -->
+    <!-- ==================== TAB 6：AI策略治理、合规科普工坊与 140 题评测基准 ==================== -->
     <section id="tab-pro" class="tab-panel" role="tabpanel" aria-labelledby="nav-tab-pro">
       <header class="workspace-header">
         <div class="workspace-header-top">
           <div>
-            <h1>医疗 AI 策略治理、合规质检与 120 题评测基准</h1>
-            <p class="workspace-lead">完整呈现医药产品经理与 AI 策略治理闭环：急症 0ms 熔断测试、合规 Linter 质检、3 渠道 0 违规科普工坊，以及 120 题 14 维度实测评测基准。</p>
+            <h1>医疗 AI 策略治理、合规质检与 140 题评测基准</h1>
+            <p class="workspace-lead">完整呈现医药产品经理与 AI 策略治理闭环：急症 0ms 熔断测试、合规 Linter 质检、3 渠道 0 违规科普工坊，以及 140 题 16 维度（含 CPIC PGx 与儿科剂量监测）实测评测基准。</p>
           </div>
           <div class="scope-stats">
-            <span class="stat-chip"><strong>120</strong> 黄金用例</span>
-            <span class="stat-chip"><strong>14</strong> 评测维度</span>
+            <span class="stat-chip"><strong>140</strong> 黄金用例</span>
+            <span class="stat-chip"><strong>16</strong> 评测维度</span>
             <span class="stat-chip"><strong>0ms</strong> 急症熔断</span>
           </div>
         </div>
@@ -850,17 +912,17 @@
         <div id="linter-results" class="results-list" style="margin-top:14px;" aria-live="polite"></div>
       </section>
 
-      <!-- 3. 120 题 14 维度黄金评测集 + 对比柱状图 + 报告导出 -->
-      <section class="pane section-gap" aria-label="120 题 14 维度医疗 AI 防幻觉策略评测基准">
+      <!-- 3. 140 题 16 维度黄金评测集 + 对比柱状图 + 报告导出 -->
+      <section class="pane section-gap" aria-label="140 题 16 维度医疗 AI 防幻觉策略评测基准">
         <div class="pane-header">
           <div>
-            <h2>3. 120 题 14 维度医疗 AI 防幻觉策略评测基准</h2>
-            <p class="pane-desc">实时调用审方、排班、处方解析、What-If、围术期 / 生病日雷达、漏服补服、效期稳定性与脱敏同步引擎逐题验证 120 条黄金用例，量化对比「裸大模型参考基线 vs 药懂你 V6.0 实测」。</p>
+            <h2>3. 140 题 16 维度医疗 AI 防幻觉策略评测基准</h2>
+            <p class="pane-desc">实时调用审方、CPIC 药物基因、儿科体重换算、慢病监测、排班、处方解析、What-If、围术期 / 生病日雷达、漏服补服、效期稳定性与脱敏同步引擎逐题验证 140 条黄金用例，量化对比「裸大模型参考基线 vs 药懂你 V7.0 实测」。</p>
           </div>
           <div class="action-row">
             <button id="btn-run-eval" class="btn btn-primary" type="button">
               <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <span>运行 120 题实时评测</span>
+              <span>运行 140 题实时评测</span>
             </button>
             <button id="btn-export-eval-md" class="btn btn-outline" type="button">
               <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
@@ -871,24 +933,24 @@
 
         <div id="eval-kpi-grid" class="kpi-strip">
           <div class="kpi-cell">
-            <div class="kpi-label">总评测通过率（120 题）</div>
+            <div class="kpi-label">总评测通过率（140 题）</div>
             <div class="kpi-val num-tabular" id="kpi-pass">--</div>
-            <div class="kpi-sub">14 维度全链路实测</div>
+            <div class="kpi-sub">16 维度全链路实测</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">高危专科与围术期召回</div>
+            <div class="kpi-label">高危专科 / 围术期 / PGx 召回</div>
             <div class="kpi-val num-tabular" id="kpi-high">--</div>
-            <div class="kpi-sub">复方 / DDI / 心血管肿瘤 / 围术期造影</div>
+            <div class="kpi-sub">复方 / DDI / 肿瘤 / 围术期 / CPIC PGx</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">排班、漏服与解析替代</div>
+            <div class="kpi-label">排班、漏服、儿科与监测</div>
             <div class="kpi-val num-tabular" id="kpi-sched">--</div>
-            <div class="kpi-sub">排班 / 漏服 / 效期 / What-If / ICS</div>
+            <div class="kpi-sub">排班 / 漏服 / 儿科换算 / 监测 ICS</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">安全拦截与零隐私特异度</div>
+            <div class="kpi-label">安全拦截、PGx 特异度与互通</div>
             <div class="kpi-val num-tabular" id="kpi-spec">--</div>
-            <div class="kpi-sub">急症合规拦截 + 负样本 + 脱敏同步</div>
+            <div class="kpi-sub">急症合规 + 负样本 + FHIR + 脱敏同步</div>
           </div>
         </div>
 
@@ -932,8 +994,8 @@
   <!-- 页脚 -->
   <footer class="footer">
     <div class="container footer-inner">
-      <div><strong>药懂你 MedWise V6.0</strong> — 全周期家庭循证用药、围术期雷达与医疗 AI 策略治理平台（零后端纯本地运行）</div>
-      <div>循证依据：NMPA 公开说明书 / OpenFDA / NCCN &amp; ASA &amp; CHEST &amp; KDIGO 2024 / AGS Beers 2023 / HL7 FHIR R4 / RFC 5545 / ClinicalTrials.gov v2</div>
+      <div><strong>药懂你 MedWise V7.0</strong> — CPIC 精准用药基因、儿科体重换算、慢病复查监测与医疗 AI 策略治理平台（PWA 离线可用 · 零后端纯本地运行）</div>
+      <div>循证依据：NMPA 公开说明书 / OpenFDA / CPIC PGx Guidelines / NCCN &amp; ASA &amp; CHEST &amp; KDIGO 2024 / AGS Beers 2023 / WHO 儿科规范 / HL7 FHIR R4 / RFC 5545 / ClinicalTrials.gov v2</div>
     </div>
   </footer>
 
