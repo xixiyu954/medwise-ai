@@ -292,11 +292,23 @@ window.MEDWISE_ENGINE = (function () {
           labAlerts.push({
             key: "lab_egfr_alendronate",
             severity: "high",
-            title: `重度肾损禁忌联动：eGFR ≈ ${egfrObj.val}（<35）叠加「阿仑膦酸钠（福善美）」`,
-            plainSummary: "eGFR 低于 35 时说明书不建议使用阿仑膦酸钠等双膦酸盐，因肾脏排泄受阻易蓄积风险，建议骨松专科评估替代治疗。",
-            mechanism: "双膦酸盐约 50% 经肾原形排泄，CrCl/eGFR < 35 mL/min 属说明书不推荐区间。",
-            doctorQuestions: ["“医生，我 eGFR 低于 35，目前吃的福善美（阿仑膦酸钠）是否需要换用其他对肾脏友好的抗骨松方案？”"],
-            source: "OpenFDA Alendronate Renal Impairment Warning"
+            title: `重度肾损禁忌联动：eGFR ≈ ${egfrObj.val}（<35）叠加「阿仑膦酸钠 / 唑来膦酸（密固达）」`,
+            plainSummary: "eGFR 低于 35 时严禁使用唑来膦酸（防急性肾小管坏死肾衰）且不建议用阿仑膦酸钠，建议骨松专科评估肾脏友好替代方案。",
+            mechanism: "双膦酸盐经肾原形排泄，CrCl/eGFR < 35 mL/min 属明确禁忌或不推荐区间。",
+            doctorQuestions: ["“医生，我 eGFR 低于 35，福善美/密固达这类双膦酸盐肾损禁忌，骨质疏松该如何调整方案？”"],
+            source: "OpenFDA Reclast & Fosamax Renal Impairment Contraindication"
+          });
+        }
+
+        if (egfrObj.val < 30 && allClasses.has("denosumab_drug")) {
+          labAlerts.push({
+            key: "lab_egfr_denosumab",
+            severity: "high",
+            title: `FDA 2024 黑框低钙红线：eGFR ≈ ${egfrObj.val}（<30）叠加「地舒单抗（普罗力）」`,
+            plainSummary: "CKD 4–5 期重度肾损患者注射地舒单抗极易诱发危及生命的严重低钙血症（手足抽搐、喉痉挛与心律失常）！注射前必须先查血钙、维生素 D、PTH 并由专科评估足量补钙！",
+            mechanism: "重度 CKD 伴肾性骨病高转换状态下强力抑制破骨吸收引发骨饥饿与血钙断崖骤降。",
+            doctorQuestions: ["“医生，我 eGFR 低于 30，打地舒单抗（普罗力）前是否必须先查血钙、维 D 和甲状旁腺激素并在注射后严密复查血钙？”"],
+            source: "FDA 2024 Prolia (Denosumab) Boxed Warning for Severe Hypocalcemia in Advanced CKD"
           });
         }
 
@@ -538,14 +550,23 @@ window.MEDWISE_ENGINE = (function () {
     selectedDrugs.forEach((d) => {
       if (d.timingSlot === "weekly_special") {
         const isWeeklyInjection = d.weeklyKind === "weekly_injection";
+        const isPeriodicInjection = d.weeklyKind === "periodic_injection";
         weeklySpecial.push({
           drug: d,
           severity: isWeeklyInjection ? "info" : "high",
-          badge: isWeeklyInjection ? "每周固定 1 天皮下注射（周制剂）" : "每周仅服 1 次（防每日误服）",
+          badge: isPeriodicInjection
+            ? d.id === "denosumab"
+              ? "每 6 个月皮下注射 1 次（严禁逾期延迟防反跳骨折）"
+              : "每年静脉滴注 1 次（非每日用药）"
+            : isWeeklyInjection
+            ? "每周固定 1 天皮下注射（周制剂）"
+            : "每周仅服 1 次（防每日误服）",
           note: d.timingNote
         });
         solverHighlights.push(
-          isWeeklyInjection
+          isPeriodicInjection
+            ? `已将长效抗骨松注射剂「${d.name}」移出每日表（${d.id === "denosumab" ? "每 6 个月严禁推迟超 7 个月防反跳椎体骨折" : "每年 1 次需先核查 eGFR ≥ 35"}）。`
+            : isWeeklyInjection
             ? `已将周制剂「${d.name}」单独归入每周固定日区（避免混入每日服药清单）。`
             : `已将「${d.name}」单独移出每日排班区：类风湿 / 银屑病方案每周仅服 1 天，严禁每天服用。`
         );
@@ -560,18 +581,18 @@ window.MEDWISE_ENGINE = (function () {
       let effectiveNote = d.timingNote;
       const badges = [];
 
-      // 约束 1：钙片 / 铁剂 / 达喜与清晨优甲乐 / 福善美 / 左氧氟沙星自动错开至午餐
-      if (d.id === "calcium_iron") {
+      // 约束 1：钙片 / 铁剂 / 达喜 / 孕期铁剂与清晨优甲乐 / 福善美 / 左氧氟沙星自动错开至午餐
+      if (d.id === "calcium_iron" || d.id === "folic_acid_iron_prenatal") {
         if (has4hGapDrug) {
           targetSlot = "lunch";
           badges.push("已自动与清晨优甲乐 / 福善美错开 ≥4 小时防螯合");
           effectiveNote = "午餐随餐或餐后服用，已确保与清晨空腹优甲乐 / 阿仑膦酸钠拉足 ≥4 小时安全间隔";
-          solverHighlights.push("约束求解生效：已将「钙片 / 铁剂 / 达喜」自动移至午餐后，确保与清晨空腹优甲乐 / 阿仑膦酸钠间隔 ≥4 小时。");
+          solverHighlights.push(`约束求解生效：已将「${d.name.split("（")[0]}」自动移至午餐后，确保与清晨空腹优甲乐 / 阿仑膦酸钠间隔 ≥4 小时。`);
         } else if (has2hGapDrug) {
           targetSlot = "lunch";
-          badges.push("已自动与早餐左氧氟沙星错开 ≥4 小时防螯合");
-          effectiveNote = "午餐随餐或餐后服用，已与早餐左氧氟沙星安全错开 ≥2–4 小时防螯合降效";
-          solverHighlights.push("约束求解生效：已将「钙片 / 铁剂 / 达喜」与早餐左氧氟沙星自动错开 ≥2–4 小时。");
+          badges.push("已自动与早餐抗菌药/左旋多巴错开 ≥2–4 小时防螯合");
+          effectiveNote = "午餐随餐或餐后服用，已与早餐药物安全错开 ≥2–4 小时防金属离子螯合降效";
+          solverHighlights.push(`约束求解生效：已将「${d.name.split("（")[0]}」与早餐药物自动错开 ≥2–4 小时。`);
         }
       }
 
@@ -632,6 +653,18 @@ window.MEDWISE_ENGINE = (function () {
       if (d.id === "apixaban_dabigatran") badges.push("达比加群胶囊严禁拆开或咀嚼");
       if (d.id === "doxycycline_minocycline") badges.push("200mL 水直立吞服 ≥30 分钟 · 避奶制品与暴晒");
       if (d.id === "bismuth_pectin") badges.push("餐前 30 分钟温水单服（大便发黑属正常反应）");
+      if (d.id === "timolol_eyedrop") badges.push("滴后按压内眼角泪囊 1–2 分钟 · 开封限用 28 天");
+      if (d.id === "latanoprost_eyedrop") {
+        targetSlot = "bedtime";
+        badges.push("锁定睡前 1 滴 · 开封室温限用 28 天");
+      }
+      if (d.id === "oxymetazoline_nasal") badges.push("连续使用严限 ≤3–7 天（防药物性鼻炎反跳）");
+      if (d.id === "progesterone_dydrogesterone") {
+        targetSlot = "bedtime";
+        badges.push("锁定睡前远离高脂餐（防眩晕跌倒）");
+      }
+      if (d.id === "topical_steroid_strong") badges.push("面部/婴幼儿皮肤勿久涂 · 严禁涂抹真菌癣");
+      if (d.id === "tacrolimus_ointment") badges.push("外用期间避饮酒与暴晒（防面部潮红灼热）");
 
       slotMap[targetSlot].items.push({
         drug: d,
@@ -1362,16 +1395,16 @@ window.MEDWISE_ENGINE = (function () {
           source: "BSG/ESGE 消化内镜抗栓指南 & ACC/AHA 围术期共识"
         });
       }
-      const bisp = byClass("bisphosphonate");
+      const bisp = byClass("antiresorptive_bone");
       if (bisp.length > 0) {
         items.push({
           key: "proc_dental_mronj",
           severity: "high",
           drugs: bisp.map((d) => d.name),
           title: `口腔拔牙/种牙专属高危盲区：${namesOf(bisp)}（警惕颌骨坏死 MRONJ）`,
-          summary: "拔牙、种植牙等涉及颌骨创伤的操作前，必须第一时间告诉牙医您正在或曾经服用阿仑膦酸钠等双膦酸盐，以防罕见但难治的药物相关性颌骨坏死！",
-          question: "“牙医，我正在吃福善美（阿仑膦酸钠）抗骨松，拔牙/种牙前需要暂停或做口腔感染预防评估吗？”",
-          source: "AAOMS 药物相关性颌骨坏死立场声明"
+          summary: "拔牙、种植牙等涉及颌骨创伤的操作前，必须第一时间告知牙医您正在使用双膦酸盐（福善美/密固达）或地舒单抗（普罗力），以防药物相关性颌骨坏死（地舒单抗切勿擅自推迟停打防反跳骨折）！",
+          question: "“牙医，我在使用福善美/普罗力/密固达抗骨松，拔牙/种牙前需要怎么评估操作窗口与口腔预防？”",
+          source: "AAOMS 2022 药物相关性颌骨坏死立场声明"
         });
       }
       const herbs = byClass("blood_activating_herb");
@@ -1481,6 +1514,18 @@ window.MEDWISE_ENGINE = (function () {
           summary: "禁食期间须停用餐时速效胰岛素防低血糖，但 1 型或胰岛功能差患者的基础长效胰岛素常按医嘱下调 20%–30% 而非彻底停用，以防围术期酮症酸中毒。",
           question: "“医生，手术前一天晚上和手术当天早上，我的基础胰岛素应该打原来的几成剂量？”",
           source: "中国围术期血糖管理专家共识"
+        });
+      }
+      const vteEst = byClass("vte_risk_drug");
+      if (vteEst.length > 0) {
+        items.push({
+          key: "proc_surg_estrogen_vte",
+          severity: "medium",
+          drugs: vteEst.map((d) => d.name),
+          title: `围术期静脉血栓（VTE）评估：${namesOf(vteEst)}`,
+          summary: "口服雌激素（补佳乐等）叠加大型择期手术或术后长期卧床会升高下肢深静脉血栓与肺栓塞风险，请提前与主刀/妇科评估术前 4 周是否需暂调或加用血栓预防。",
+          question: "“医生，我在吃戊酸雌二醇，这次大型手术前是否需要提前暂停或加强防血栓措施？”",
+          source: "ACOG & CHEST 围术期静脉血栓预防指南"
         });
       }
     } else if (scenarioId === "sick_day") {
@@ -1617,6 +1662,24 @@ window.MEDWISE_ENGINE = (function () {
             severity: "high",
             tag: "达比加群吸潮失效红线",
             text: "「达比加群酯胶囊」极易吸潮水解失效！必须保留在原装防潮铝箔或密封原瓶内（开瓶后限 4 个月），切勿提前拆入普通分药盒，更绝对禁止拆开胶囊！"
+          });
+        } else if (d.id === "timolol_eyedrop" || d.id === "latanoprost_eyedrop") {
+          stabilityCount++;
+          alerts.push({
+            drugId: d.id,
+            drugName: d.name,
+            severity: "high",
+            tag: "滴眼液开封 28 天限期红线",
+            text: `「${d.name}」开瓶启封后极易受微生物污染或药效下降！无论瓶身原始效期多长，启封超过 28 天（4 周）必须丢弃更换新瓶。`
+          });
+        } else if (d.id === "oxymetazoline_nasal") {
+          stabilityCount++;
+          alerts.push({
+            drugId: d.id,
+            drugName: d.name,
+            severity: "medium",
+            tag: "鼻喷连用 ≤7 天红线",
+            text: "「羟甲唑啉鼻喷雾剂」连续使用严禁超过 3–7 天！超期长期喷鼻极易诱发顽固反跳性鼻塞（药物性鼻炎）。"
           });
         } else if (["aspirin", "levothyroxine", "alendronate"].includes(d.id)) {
           stabilityCount++;
@@ -1983,6 +2046,21 @@ window.MEDWISE_ENGINE = (function () {
       });
     }
 
+    const boneCa = drugs.filter((d) => ["denosumab", "calcitriol_vitd"].includes(d.id));
+    if (boneCa.length > 0) {
+      plan.push({
+        key: "mon_bone_calcium",
+        priority: "high",
+        intervalDays: 90,
+        tests: "血清钙（Ca²⁺）+ 血磷 + 25-OH 维生素 D + 肾功能 eGFR",
+        frequency: hasId("denosumab")
+          ? "地舒单抗每 6 个月按时注射前必查（严禁逾期延迟 >7 个月）；骨化三醇定期查血钙防高钙"
+          : "启药后 1–3 个月查血钙血磷，稳定后每 3–6 个月随访",
+        drugs: names(boneCa),
+        reason: "地舒单抗严防 CKD 低钙血症与逾期反跳椎体骨折；骨化三醇严防高血钙与肾结石。"
+      });
+    }
+
     return plan;
   }
 
@@ -2150,13 +2228,15 @@ window.MEDWISE_ENGINE = (function () {
             "记录出血部位与频次并复诊查血常规/便潜血；支架术后抗栓药严禁自行骤停！",
             true
           );
-        } else if (d.id === "bismuth_pectin") {
+        } else if (d.id === "bismuth_pectin" || d.id === "folic_acid_iron_prenatal") {
           addCulprit(
             d,
             "info",
-            "良性铋盐黑便鉴别提示",
-            "枸橼酸铋钾/果胶铋会在肠道生成硫化铋使大便呈无光泽灰黑色及舌苔发黑，常被患者误以为胃出血！",
-            "若大便成形无光泽且无头晕乏力多属正常铋盐反应；但若呈黏稠发亮柏油样、伴头晕心慌或同时吃阿司匹林/NSAIDs，务必查大便潜血排查真出血！",
+            d.id === "bismuth_pectin" ? "良性铋盐黑便鉴别提示" : "良性补铁黑便鉴别提示",
+            d.id === "bismuth_pectin"
+              ? "枸橼酸铋钾/果胶铋会在肠道生成硫化铋使大便呈无光泽灰黑色及舌苔发黑，常被患者误以为胃出血！"
+              : "口服铁剂（琥珀酸亚铁/速力菲/含铁孕维）在肠道氧化形成硫化亚铁，令大便呈无光泽墨绿色或黑色，属常见正常现象。",
+            "若大便成形无光泽且无头晕乏力多属良性染色；但若呈黏稠发亮柏油样、伴头晕心慌或同时吃阿司匹林/NSAIDs，务必查大便潜血排查真出血！",
             false
           );
         }
@@ -2215,13 +2295,26 @@ window.MEDWISE_ENGINE = (function () {
           );
         }
       } else if (symptomId === "dizziness_fall") {
-        if (hasCls(d, "antihypertensive") || d.id === "nitrate" || d.id === "tamsulosin") {
+        if (hasCls(d, "antihypertensive") || d.id === "nitrate" || d.id === "tamsulosin" || d.id === "timolol_eyedrop") {
           addCulprit(
             d,
             "medium",
-            "血压偏低 / 体位性低血压诱因",
-            `「${d.name}」扩张血管或阻滞 α1 受体时，清晨或夜间起夜瞬间易出现脑供血一过性不足导致眼前发黑跌倒。`,
-            "立刻坐下或平躺测卧立位血压并记录数值，起身遵循“三个 30 秒”慢起原则，复诊交医生微调剂量。",
+            d.id === "timolol_eyedrop" ? "滴眼液全身吸收致心率偏慢 / 头晕" : "血压偏低 / 体位性低血压诱因",
+            d.id === "timolol_eyedrop"
+              ? "噻吗洛尔滴眼液经鼻泪管吸收入血可降心率降血压，尤其与口服降压/降心率药叠加时引发头晕乏力。"
+              : `「${d.name}」扩张血管或阻滞 α1 受体时，清晨或夜间起夜瞬间易出现脑供血一过性不足导致眼前发黑跌倒。`,
+            d.id === "timolol_eyedrop"
+              ? "立刻测静息心率与血压，每次滴眼后务必按压内眼角泪囊 1–2 分钟并请眼科评估是否换前列腺素类眼药水。"
+              : "立刻坐下或平躺测卧立位血压并记录数值，起身遵循“三个 30 秒”慢起原则，复诊交医生微调剂量。",
+            false
+          );
+        } else if (d.id === "progesterone_dydrogesterone") {
+          addCulprit(
+            d,
+            "medium",
+            "口服黄体酮代谢物镇静眩晕",
+            "口服微粒化黄体酮在肝内代谢生成镇静性产物（尤其随餐高脂同服时吸收暴增），常引起剧烈头晕、天旋地转与嗜睡。",
+            "务必调整为临睡前远离晚餐（距餐 ≥2 小时）服用，服后切勿驾车或下床行走防跌倒，或咨询产科评估地屈孕酮/阴道制剂。",
             false
           );
         } else if (d.id === "lithium") {
@@ -2340,7 +2433,7 @@ window.MEDWISE_ENGINE = (function () {
           );
         }
       } else if (symptomId === "fever_sorethroat") {
-        if (["propylthiouracil_methimazole", "methotrexate_ra", "azathioprine", "cdk46_inhibitor", "carbamazepine", "linezolid", "leflunomide"].includes(d.id)) {
+        if (["propylthiouracil_methimazole", "methotrexate_ra", "azathioprine", "cdk46_inhibitor", "carbamazepine", "linezolid", "leflunomide", "zhongganling"].includes(d.id)) {
           addCulprit(
             d,
             "high",
@@ -2394,12 +2487,14 @@ window.MEDWISE_ENGINE = (function () {
     const alcMet = uniq([...byCls("biguanide"), ...byId(["insulin_basal_rapid"])]);
     const alcHepato = byId(["isoniazid", "leflunomide"]);
     const alcMaoi = byId(["linezolid"]);
+    const alcTopical = byId(["tacrolimus_ointment"]);
     const alcCns = uniq([...byCls("cns_depressant"), ...byCls("first_gen_antihistamine")]);
-    const alcHits = uniq([...disulfiram, ...apapDrugs, ...alcBleed, ...alcMet, ...alcHepato, ...alcMaoi, ...alcCns]);
+    const alcHits = uniq([...disulfiram, ...apapDrugs, ...alcBleed, ...alcMet, ...alcHepato, ...alcMaoi, ...alcTopical, ...alcCns]);
     if (alcHits.length > 0) {
       const reasons = [];
       if (disulfiram.length > 0) reasons.push(`与「${names(disulfiram)}」发生双硫仑样致命反应（停药后 7 天内滴酒不沾）`);
       if (alcMaoi.length > 0) reasons.push("利奈唑胺具 MAOI 活性，忌红酒/啤酒/陈年奶酪/腐乳/腊肉等高酪胺食物防高血压危象");
+      if (alcTopical.length > 0) reasons.push("外涂他克莫司软膏（普特彼）期间饮酒可引发剧烈面部潮红灼热");
       if (apapDrugs.length > 0 || alcHepato.length > 0) reasons.push(`与「${names(uniq([...apapDrugs, ...alcHepato]))}」叠加剧增急性肝损伤风险`);
       if (alcBleed.length > 0) reasons.push(`与「${names(alcBleed)}」叠加显著放大胃出血与内出血风险`);
       if (alcMet.length > 0) reasons.push(`与「${names(alcMet)}」合用显著增加乳酸酸中毒或延迟性严重低血糖风险`);
@@ -2493,7 +2588,7 @@ window.MEDWISE_ENGINE = (function () {
     // 5. 牛奶 / 豆浆 / 浓茶 / 咖啡
     const gap4 = byCls("needs_4h_cation_gap");
     const gap2 = byCls("needs_2h_cation_gap");
-    const ironCation = byId(["calcium_iron"]);
+    const ironCation = byId(["calcium_iron", "folic_acid_iron_prenatal"]);
     const cafCold = uniq([...byIng("caffeine"), ...byId(["theophylline"])]);
     const levoMeal = byId(["levodopa_benserazide"]);
     const dairyHits = uniq([...gap4, ...gap2, ...ironCation, ...cafCold, ...levoMeal]);

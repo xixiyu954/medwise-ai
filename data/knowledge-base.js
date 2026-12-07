@@ -11,7 +11,7 @@
 
 window.MEDWISE_KB = {
   meta: {
-    version: "9.0.0",
+    version: "10.0.0",
     updatedAt: "2026-12-07",
     sources: [
       "国家药品监督管理局（NMPA）公开药品说明书 & 不良反应信息通报",
@@ -139,7 +139,7 @@ window.MEDWISE_KB = {
     { id: "fever_sorethroat", label: "发烧伴咽痛 / 口腔溃疡（粒缺预警）", short: "发烧咽痛(粒缺)" }
   ],
 
-  // ==================== 1D. V9.0 临床专科药库分类视图 ====================
+  // ==================== 1D. V10.0 10 大临床专科药库分类视图 ====================
   specialtyDepts: [
     { id: "core", label: "高频常用" },
     { id: "cardio", label: "心血管与抗栓" },
@@ -148,7 +148,9 @@ window.MEDWISE_KB = {
     { id: "resp_gi", label: "呼吸消化与肝病" },
     { id: "infection", label: "感染与抗病毒" },
     { id: "onc_rheum", label: "肿瘤风湿与移植" },
-    { id: "tcm_diet", label: "感冒中成药与饮食" }
+    { id: "eye_ent_derm", label: "五官与皮肤外用" },
+    { id: "obgyn_bone", label: "妇产与骨科抗骨松" },
+    { id: "tcm_diet", label: "中成药排雷与饮食" }
   ],
 
   // ==================== 2. 75 项全量药品 / 心血管代谢新药 / 肿瘤靶向 / 窄窗药 / 中药与饮食因子 ====================
@@ -839,7 +841,7 @@ window.MEDWISE_KB = {
       ingredients: ["alendronate"],
       ingredientLabels: ["阿仑膦酸钠（常为 70mg 每周一次剂型）"],
       enzymes: ["GI-Chelation"],
-      classes: ["bisphosphonate", "needs_4h_cation_gap"],
+      classes: ["bisphosphonate", "antiresorptive_bone", "needs_4h_cation_gap"],
       tip: "绝对禁止躺着吃或与牛奶/钙片同服！否则极易灼伤引发严重食管溃疡且药物几乎无法吸收。",
       source: "OpenFDA Alendronate (Fosamax) Administration Warning"
     },
@@ -1789,6 +1791,339 @@ window.MEDWISE_KB = {
       classes: ["finerenone_drug", "k_sparing_diuretic", "cyp3a4_substrate"],
       tip: "KDIGO 2024 糖肾核心新药：高度依赖 CYP3A4 代谢（严禁联用克拉霉素/氟康唑/Paxlovid/西柚）；血钾 > 5.0 或 eGFR < 25 须医生严格评估暂停，避开低钠盐！",
       source: "KDIGO 2024 CKD Guideline & OpenFDA Kerendia Contraindications"
+    },
+
+    // --- V10.0 新增 20 项（眼科/五官/皮肤 + 妇产/骨科 + NMPA 含西药中成药深度排雷 → 总计 120 项） ---
+    // 7. 眼科、耳鼻喉与皮肤外用制剂（5 项）
+    {
+      id: "timolol_eyedrop",
+      name: "噻吗洛尔滴眼液（青光眼 β 阻滞剂眼药水）",
+      enName: "TIMOLOL OPHTHALMIC",
+      aliases: ["噻吗洛尔", "马来酸噻吗洛尔", "青光眼眼药水", "timolol", "美开朗"],
+      category: "眼科青光眼降眼压滴眼液（可全身吸收）",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "早晚各 1 滴；滴眼后立刻轻闭双眼并用指腹按压内眼角泪囊区 1–2 分钟，可减少 60% 以上经鼻泪管入血！开瓶后限用 28 天",
+      ingredients: ["timolol_ophthalmic"],
+      ingredientLabels: ["马来酸噻吗洛尔（非选择性 β 受体阻滞剂）"],
+      enzymes: ["BETA1/BETA2-SYSTEMIC"],
+      classes: ["eyedrop_any", "ophthalmic_beta_blocker"],
+      tip: "经典临床盲区：虽是眼药水，仍会经鼻泪管绕过肝脏首过直接吸收入血！哮喘/慢阻肺患者禁用（防致命支气管痉挛），联用维拉帕米/地高辛防严重心动过缓！",
+      source: "AAO 青光眼临床实践指南 & OpenFDA Timolol Ophthalmic Contraindications"
+    },
+    {
+      id: "latanoprost_eyedrop",
+      name: "拉坦前列素 / 曲伏前列素滴眼液（适利达 / 苏为坦）",
+      enName: "LATANOPROST",
+      aliases: ["拉坦前列素", "适利达", "曲伏前列素", "苏为坦", "贝美前列素", "latanoprost"],
+      category: "眼科青光眼一线降眼压滴眼液",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "每日 1 次锁定睡前滴眼（顺应夜间眼压高峰，多滴反降效）；未开封 2–8℃ 冷藏，开瓶后室温 ≤25℃ 严限 28 天；与其他眼药水间隔 ≥5–10 分钟",
+      ingredients: ["prostaglandin_ophthalmic"],
+      ingredientLabels: ["前列腺素类似物（拉坦前列素 / 曲伏前列素）"],
+      enzymes: ["FP-RECEPTOR"],
+      classes: ["eyedrop_any", "ophthalmic_pga"],
+      tip: "哮喘与慢阻肺青光眼患者的安全替代方向（不含 β 阻滞剂）；戴隐形眼镜者滴药前先摘镜、滴后间隔 15 分钟再戴。",
+      source: "AAO 青光眼指南 & OpenFDA Xalatan Label"
+    },
+    {
+      id: "oxymetazoline_nasal",
+      name: "羟甲唑啉 / 萘甲唑啉鼻喷雾剂（达芬霖 / 滴鼻净）",
+      enName: "OXYMETAZOLINE",
+      aliases: ["羟甲唑啉", "达芬霖", "萘甲唑啉", "滴鼻净", "通鼻喷雾", "oxymetazoline"],
+      category: "耳鼻喉科鼻用减充血喷雾（OTC）",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "【严限连续使用不超过 3–7 天！】久用极易引发顽固“反跳性鼻塞（药物性鼻炎）”；6 岁以下儿童及高血压未控者慎/禁用",
+      ingredients: ["nasal_decongestant"],
+      ingredientLabels: ["盐酸羟甲唑啉（局部 α 肾上腺素受体激动剂）"],
+      enzymes: ["ALPHA-ADRENERGIC"],
+      classes: ["nasal_sympathomimetic", "pediatric_ent_caution"],
+      tip: "家庭 OTC 滥用重灾区：连喷超 1 周会越喷越堵！与利奈唑胺（MAOI）合用有血压飙升风险；长期过敏鼻塞应选鼻用糖皮质激素而非减充血剂。",
+      source: "中国变应性鼻炎诊断和治疗指南 & NMPA 说明书"
+    },
+    {
+      id: "topical_steroid_strong",
+      name: "卤米松 / 糠酸莫米松乳膏（中强效外用激素药膏）",
+      enName: "MOMETASONE TOPICAL",
+      aliases: ["卤米松", "澳能", "糠酸莫米松", "艾洛松", "丙酸氟替卡松乳膏", "外用激素", "mometasone"],
+      category: "皮肤科中强效外用糖皮质激素",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "按指尖单位（FTU）薄涂患处；严禁用于面部、眼周、腋窝腹股沟或婴幼儿尿布区超 1–2 周；严禁涂抹于脚气/股癣等真菌感染患处！",
+      ingredients: ["potent_topical_steroid"],
+      ingredientLabels: ["卤米松（超强效）/ 糠酸莫米松（中强效）外用激素"],
+      enzymes: ["SKIN-HPA-AXIS"],
+      classes: ["topical_steroid_potent", "pediatric_derm_caution"],
+      tip: "皮肤科高频误用：把激素药膏当万能止痒膏涂在脸部会致激素依赖性皮炎与毛细血管扩张，涂在真菌癣上会掩盖症状并令真菌扩散加重！",
+      source: "中华医学会皮肤性病学分会外用糖皮质激素规范应用指南"
+    },
+    {
+      id: "tacrolimus_ointment",
+      name: "他克莫司软膏 / 吡美莫司乳膏（普特彼 · 非激素湿疹药膏）",
+      enName: "TACROLIMUS TOPICAL",
+      aliases: ["他克莫司软膏", "普特彼", "吡美莫司", "爱宁达", "非激素湿疹膏", "tacrolimus ointment"],
+      category: "皮肤科局部钙调磷酸酶抑制剂（TCI）",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "适用于面部/眼睑等皮肤薄嫩处湿疹（不引起皮肤萎缩）；涂药期间严格避开饮酒与烈日暴晒，2 岁以下婴幼儿常规禁用",
+      ingredients: ["topical_tci"],
+      ingredientLabels: ["他克莫司 0.03%/0.1% / 吡美莫司外用制剂"],
+      enzymes: ["CALCINEURIN-TOPICAL"],
+      classes: ["topical_tci", "pediatric_under2_ban"],
+      tip: "独特外用交互警示：外涂普特彼期间即使少量饮酒，也可能在涂药面部引发剧烈潮红、发烫与灼痛！初涂数日轻微刺热感多可耐受，涂药前先用保湿霜隔离。",
+      source: "中国特应性皮炎诊疗指南 & OpenFDA Protopic Label"
+    },
+
+    // 8. 妇产科与辅助生殖 / 激素调节（5 项）
+    {
+      id: "progesterone_dydrogesterone",
+      name: "黄体酮胶囊 / 地屈孕酮（琪宁 / 达芙通 · 保胎与调经）",
+      enName: "PROGESTERONE",
+      aliases: ["黄体酮", "琪宁", "益玛欣", "安琪坦", "地屈孕酮", "达芙通", "progesterone", "dydrogesterone"],
+      category: "妇产科孕激素（保胎 / 调经 / 辅助生殖）",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "口服微粒化黄体酮极易引起剧烈头晕嗜睡，锁定睡前远离晚餐（距餐 ≥2 小时）吞服；切勿与强酶诱导剂同服防孕酮暴跌！",
+      ingredients: ["progestogen"],
+      ingredientLabels: ["微粒化天然黄体酮 / 地屈孕酮"],
+      enzymes: ["CYP3A4", "GABA-METABOLITE"],
+      classes: ["progestin_drug", "cyp3a4_substrate"],
+      tip: "黄体酮若随高脂餐同服，吸收翻倍会致剧烈眩晕跌倒（地屈孕酮嗜睡较轻）；与利福平/卡马西平/圣约翰草合用会大幅加速代谢致保胎失败或异常出血。",
+      source: "中华医学会妇产科孕激素维持妊娠指南 & OpenFDA Prometrium Label"
+    },
+    {
+      id: "folic_acid_iron_prenatal",
+      name: "叶酸片 / 琥珀酸亚铁（速力菲 · 孕期补铁补叶酸）",
+      enName: "FERROUS SUCCINATE FOLIC ACID",
+      aliases: ["叶酸", "爱乐维", "斯利安", "琥珀酸亚铁", "速力菲", "多糖铁", "力蜚能", "补铁", "孕期维生素"],
+      category: "妇产科 / 血液科补铁与叶酸制剂",
+      isPatentWithWestern: false,
+      timingSlot: "lunch",
+      timingNote: "铁剂可配少量维 C 促吸收，但须与优甲乐错开 ≥4 小时、与左氧氟沙星/多西环素/美多芭/浓茶牛奶错开 ≥2 小时！",
+      ingredients: ["ferrous_iron", "folic_acid"],
+      ingredientLabels: ["元素铁（琥珀酸亚铁 / 多糖铁）+ 叶酸"],
+      enzymes: ["DIVALENT-CATION"],
+      classes: ["polyvalent_cation", "iron_supplement"],
+      tip: "孕期甲减头号隐藏雷区：孕妇同时吃优甲乐和含铁孕期复合维生素（如爱乐维）若同服，铁离子会螯合优甲乐致 TSH 反弹影响胎儿神经发育！服铁剂大便发黑属正常反应。",
+      source: "ATA 妊娠期甲状腺疾病指南 & 妊娠期铁缺乏和缺铁性贫血诊治指南"
+    },
+    {
+      id: "labetalol_preg",
+      name: "拉贝洛尔（妊娠期高血压一线安全降压药）",
+      enName: "LABETALOL",
+      aliases: ["拉贝洛尔", "柳胺苄心定", "labetalol", "妊娠降压药"],
+      category: "妇产科 / 心内科妊娠期一线降压药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "餐后规律服用减少体位性低血压头晕，切勿自行骤停；合并支气管哮喘禁用",
+      ingredients: ["labetalol"],
+      ingredientLabels: ["盐酸拉贝洛尔（α/β 双受体阻滞剂）"],
+      enzymes: ["CYP2D6", "ALPHA1/BETA"],
+      classes: ["antihypertensive", "beta_blocker", "nonselective_beta_blocker"],
+      tip: "ACOG 与中国指南推荐的妊娠期高血压一线安全药（对比孕期绝对禁用的沙坦/普利类）；注意哮喘禁忌，服后监测血压与胎动。",
+      source: "ACOG 妊娠期高血压诊疗指南 & 中华医学会妊娠期高血压诊治指南"
+    },
+    {
+      id: "estradiol_hrt",
+      name: "戊酸雌二醇片（补佳乐 · 更年期 HRT / 内膜准备）",
+      enName: "ESTRADIOL",
+      aliases: ["戊酸雌二醇", "补佳乐", "芬吗通", "雌二醇", "雌激素", "estradiol", "progynova"],
+      category: "妇产科雌激素调节与绝经激素治疗",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "每日固定时间规律服用；保留子宫女性严禁长期单用雌激素须配伍孕激素保护内膜；择期大手术或长期制动前须评估静脉血栓风险",
+      ingredients: ["estradiol"],
+      ingredientLabels: ["戊酸雌二醇（天然雌激素）"],
+      enzymes: ["CYP3A4", "ER-ALPHA"],
+      classes: ["estrogen_hrt", "cyp3a4_substrate", "vte_risk_drug"],
+      tip: "乳腺癌等雌激素依赖性肿瘤严禁使用（直接拮抗他莫昔芬抗复发疗效！）；若突发单侧小腿肿痛或胸痛气短须立刻急诊排查深静脉血栓/肺栓塞。",
+      source: "中国绝经管理与绝经激素治疗指南 & OpenFDA Estradiol Boxed Warning"
+    },
+    {
+      id: "levonorgestrel_ec",
+      name: "左炔诺孕酮片（毓婷 / 金毓婷 · 紧急避孕药）",
+      enName: "LEVONORGESTREL",
+      aliases: ["左炔诺孕酮", "毓婷", "金毓婷", "紧急避孕药", "事后药", "levonorgestrel"],
+      category: "妇产科事后紧急避孕药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "无保护性行为后 72 小时内越早服越有效；服药后 2 小时内若发生呕吐须立刻补服 1 片！不可作为常规避孕方式",
+      ingredients: ["levonorgestrel_high"],
+      ingredientLabels: ["左炔诺孕酮（1.5mg 高剂量单方孕激素）"],
+      enzymes: ["CYP3A4"],
+      classes: ["emergency_contraceptive", "progestin_drug", "cyp3a4_substrate"],
+      tip: "常被忽视的避孕失败陷阱：近 4 周内若用过利福平、卡马西平或圣约翰草（强酶诱导剂），左炔诺孕酮浓度会暴跌 50% 以上导致避孕失败，须咨询医生加倍剂量或选宫内节育器！",
+      source: "WHO 紧急避孕指南 & EMA Levonorgestrel CYP3A4 Inducer Advisory"
+    },
+
+    // 9. 骨科、抗骨质疏松注射剂与肌松药（4 项）
+    {
+      id: "denosumab",
+      name: "地舒单抗注射液（普罗力 · 每 6 个月 1 次抗骨松单抗）",
+      enName: "DENOSUMAB",
+      aliases: ["地舒单抗", "普罗力", "安加维", "denosumab", "prolia"],
+      category: "骨科 / 内分泌长效抗骨质疏松单抗",
+      isPatentWithWestern: false,
+      timingSlot: "weekly_special",
+      weeklyKind: "periodic_injection",
+      timingNote: "【每 6 个月皮下注射 1 次 · 严禁逾期延迟！】停药或推迟超 7 个月极易引发「反跳性多发椎体骨折」；每次注射前须查血钙、维生素 D 与肾功，拔牙种牙前必告口腔科防颌骨坏死！",
+      ingredients: ["denosumab"],
+      ingredientLabels: ["地舒单抗（RANKL 单克隆抗体）"],
+      enzymes: ["RANKL-OSTEOCLAST"],
+      classes: ["antiresorptive_bone", "denosumab_drug", "teratogen_high"],
+      tip: "FDA 2024 新增重度低钙血症黑框警告（尤其 CKD 4–5 期 eGFR < 30 老人）！与阿仑膦酸钠不同，地舒单抗绝不可自行停打，若停用必须序贯双膦酸盐封底防反跳骨折！",
+      source: "FDA 2024 Prolia Boxed Warning (CKD Hypocalcemia) & 原发性骨质疏松症诊疗指南"
+    },
+    {
+      id: "zoledronic_acid",
+      name: "唑来膦酸注射液（密固达 · 每年 1 次静脉抗骨松）",
+      enName: "ZOLEDRONIC ACID",
+      aliases: ["唑来膦酸", "密固达", "骨松年针", "zoledronic", "reclast"],
+      category: "骨科 / 内分泌年度静脉双膦酸盐",
+      isPatentWithWestern: false,
+      timingSlot: "weekly_special",
+      weeklyKind: "periodic_injection",
+      timingNote: "【每年静脉滴注 1 次】输液前须充分饮水 500mL 并核查 eGFR ≥ 35 及血钙正常；输液后 1–3 天常见一过性发热酸痛（可遵医嘱用对乙酰氨基酚）；有拔牙计划应先处理牙齿再输液",
+      ingredients: ["zoledronic_acid"],
+      ingredientLabels: ["唑来膦酸（第三代静脉双膦酸盐）"],
+      enzymes: ["RENAL-CLEARANCE"],
+      classes: ["antiresorptive_bone", "bisphosphonate", "teratogen_high"],
+      tip: "肾功能红线：eGFR / CrCl < 35 mL/min 绝对禁用（可致急性肾小管坏死肾衰）！切勿与口服阿仑膦酸钠或地舒单抗重复使用。",
+      source: "OpenFDA Reclast (Zoledronic Acid) Contraindications & 中国骨松指南"
+    },
+    {
+      id: "calcitriol_vitd",
+      name: "骨化三醇胶丸（罗盖全 · 活性维生素 D3）",
+      enName: "CALCITRIOL",
+      aliases: ["骨化三醇", "罗盖全", "盖三淳", "活性维生素D", "阿法骨化醇", "calcitriol"],
+      category: "骨科 / 肾内科活性维生素 D 处方药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "处方级活性维生素 D（非普通保健品维 D！），须定期抽血复查血钙与血磷防高钙血症及肾结石",
+      ingredients: ["calcitriol"],
+      ingredientLabels: ["骨化三醇（1,25-二羟维生素 D3 活性体）"],
+      enzymes: ["VDR-CALCIUM"],
+      classes: ["active_vitd"],
+      tip: "窄高钙安全窗：与噻嗪类利尿剂（氢氯噻嗪/安博诺/珍菊降压片）和大剂量钙片同服极易引发高血钙、便秘多尿及肾钙化；合并地高辛时高血钙可诱发致命心律失常！",
+      source: "NMPA 骨化三醇公开说明书 & KDIGO CKD-MBD Guideline"
+    },
+    {
+      id: "eperisone_tizanidine",
+      name: "替扎尼定 / 乙哌立松（凯莱通 / 妙纳 · 骨骼肌松弛药）",
+      enName: "TIZANIDINE",
+      aliases: ["替扎尼定", "凯莱通", "乙哌立松", "妙纳", "肌松药", "tizanidine", "eperisone"],
+      category: "骨科 / 康复科中枢骨骼肌松弛药",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "服药易引起明显困倦、乏力与低血压，常安排晚间或睡前服（服后勿驾车）；替扎尼定严禁与强 CYP1A2 抑制剂同服",
+      ingredients: ["muscle_relaxant"],
+      ingredientLabels: ["盐酸替扎尼定（中枢 α2 激动）/ 盐酸乙哌立松"],
+      enzymes: ["CYP1A2", "ALPHA2-CNS"],
+      classes: ["muscle_relaxant_cyp1a2", "cns_depressant", "beers_muscle_relaxant"],
+      tip: "常被忽视的休克级交互：替扎尼定与环丙/左氧氟沙星或氟伏沙明联用可使血药浓度暴涨 7–33 倍，引发严重低血压休克、心动过缓与昏迷！65 岁+长辈属 Beers 跌倒警戒。",
+      source: "OpenFDA Zanaflex (Tizanidine) Contraindications & AGS Beers 2023"
+    },
+
+    // 10. 中国高频“含西药成分中成药”深度排雷库（6 项 — 补齐家庭高频 10 大含西药中成药）
+    {
+      id: "xinhuang_pian",
+      name: "新癀片（含西药吲哚美辛 NSAID）",
+      enName: "INDOMETHACIN",
+      aliases: ["新癀片", "新黄片", "xinhuangpian"],
+      category: "复方中成药（含强效西药 NSAID）",
+      isPatentWithWestern: true,
+      timingSlot: "breakfast",
+      timingNote: "每片隐含强效西药吲哚美辛（消炎痛）6.8mg！须饭后服，严禁与布洛芬/阿司匹林/华法林/沙坦+利尿剂叠加！",
+      ingredients: ["indomethacin"],
+      ingredientLabels: ["吲哚美辛（强效西药 NSAID，6.8mg/片）", "九节茶/三七/人工牛黄/珍珠层粉"],
+      enzymes: ["COX-1/COX-2"],
+      classes: ["nsaid", "patent_tcm_western"],
+      tip: "痛风与咽痛高频隐形坑：很多患者以为新癀片是纯清热中成药而叠加布洛芬或华法林，极易诱发胃出血、三联伤肾、锂中毒及孕 ≥20 周胎儿风险！",
+      source: "NMPA 新癀片说明书修订公告 & 国家药典标准"
+    },
+    {
+      id: "qiangli_pipa_lu",
+      name: "强力枇杷露（含罂粟壳阿片类镇咳）",
+      enName: "POPPY HUSK OPIOID",
+      aliases: ["强力枇杷露", "枇杷露", "强力枇杷", "qianglipipalu"],
+      category: "复方中成药（含阿片类罂粟壳）",
+      isPatentWithWestern: true,
+      timingSlot: "dinner",
+      timingNote: "含罂粟壳（吗啡/可待因样生物碱），严禁长期过量服用防成瘾；儿童、孕妇、哺乳期妇女绝对禁用！",
+      ingredients: ["poppy_husk_opioid"],
+      ingredientLabels: ["罂粟壳（阿片类镇咳成分）", "枇杷叶/百部/白前/桑白皮/薄荷脑"],
+      enzymes: ["MU-OPIOID-CNS"],
+      classes: ["opioid_pediatric_risk", "cns_depressant", "pediatric_opioid_ban", "patent_tcm_western"],
+      tip: "NMPA 明确修订禁忌：儿童、孕妇、哺乳期妇女禁用！与安定类安眠药、曲马多、普瑞巴林或饮酒叠加可致严重嗜睡与呼吸抑制，服后勿驾车。",
+      source: "NMPA 关于修订强力枇杷制剂说明书的公告"
+    },
+    {
+      id: "beijing_jiangya_0",
+      name: "北京降压0号（复方利血平氨苯蝶啶片 · 四联西药）",
+      enName: "HYDROCHLOROTHIAZIDE RESERPINE TRIAMTERENE",
+      aliases: ["北京降压0号", "降压0号", "降压零号", "复方利血平氨苯蝶啶", "0号降压药", "jiangya0"],
+      category: "复方降压药（含 4 种西药成分）",
+      isPatentWithWestern: true,
+      timingSlot: "breakfast",
+      timingNote: "每片含氢氯噻嗪 + 氨苯蝶啶 + 利血平 + 双肼屈嗪四重西药！锁定早晨服，严禁与安博诺/珍菊降压片重复叠加！",
+      ingredients: ["hydrochlorothiazide", "triamterene", "reserpine", "dihydralazine"],
+      ingredientLabels: ["氢氯噻嗪（12.5mg）", "氨苯蝶啶（保钾利尿，12.5mg）", "利血平（0.1mg）", "硫酸双肼屈嗪（12.5mg）"],
+      enzymes: ["VMAT2-CNS", "Renal-NCC/ENaC"],
+      classes: ["diuretic", "k_sparing_diuretic", "antihypertensive", "reserpine_drug", "central_alpha_elderly"],
+      tip: "老年降压高频隐雷：同时含排钾和保钾利尿剂，叠加安博诺/珍菊致氢氯噻嗪重复，叠加沙坦/螺内酯/低钠盐防高血钾；所含利血平可诱发情绪抑郁、胃溃疡出血与体位低血压！",
+      source: "NMPA 复方利血平氨苯蝶啶片说明书 & AGS Beers 2023"
+    },
+    {
+      id: "zhongganling",
+      name: "重感灵片（含西药安乃近 + 氯苯那敏）",
+      enName: "METAMIZOLE CHLORPHENIRAMINE",
+      aliases: ["重感灵", "重感灵片", "重感灵胶囊", "zhongganling"],
+      category: "复方中成药（含安乃近与氯苯那敏）",
+      isPatentWithWestern: true,
+      timingSlot: "breakfast",
+      timingNote: "每片隐含西药安乃近（30mg）与氯苯那敏！严禁与 999感冒灵/维C银翘片叠加，儿童/孕妇/哺乳期严禁使用！",
+      ingredients: ["metamizole", "chlorpheniramine"],
+      ingredientLabels: ["安乃近（吡唑酮类解热镇痛西药）", "马来酸氯苯那敏", "毛冬青/葛根/马鞭草"],
+      enzymes: ["BONE-MARROW-WBC"],
+      classes: ["otc_cold", "first_gen_antihistamine", "agranulocytosis_risk", "metamizole_drug", "patent_tcm_western"],
+      tip: "NMPA 重点警示风险成分：安乃近（已在欧美多国退市并被我国严格限用）可诱发致命粒细胞缺乏症、重度药疹与过敏性休克！服后若高热咽痛立刻查血常规。",
+      source: "NMPA 关于注销/修订安乃近及相关复方制剂警示公告"
+    },
+    {
+      id: "xiaoer_anfen",
+      name: "小儿氨酚黄那敏颗粒（儿童复方 · 含对乙酰氨基酚 + 氯苯那敏）",
+      enName: "PEDIATRIC ACETAMINOPHEN CHLORPHENIRAMINE",
+      aliases: ["小儿氨酚黄那敏", "小快克", "护彤", "优卡丹", "小儿感冒颗粒", "xiaoeranfen"],
+      category: "儿童复方西药感冒药（APAP 重复重灾区）",
+      isPatentWithWestern: false,
+      apapDailyMg: 375,
+      apapUnitNote: "每袋含对乙酰氨基酚 125mg（常规3袋/日≈375mg）+ 氯苯那敏 0.5mg",
+      timingSlot: "breakfast",
+      timingNote: "【严禁与泰诺林退烧滴剂/999感冒灵/其他退烧药叠加！】儿童发热首选单一成分对乙酰氨基酚或布洛芬按体重给药，1 岁以下禁用",
+      ingredients: ["acetaminophen", "chlorpheniramine"],
+      ingredientLabels: ["对乙酰氨基酚（125mg/袋）", "马来酸氯苯那敏（0.5mg/袋）", "人工牛黄"],
+      enzymes: ["CYP2E1"],
+      classes: ["otc_cold", "first_gen_antihistamine"],
+      tip: "我国儿童急性药物性肝损头号家庭诱因：家长常在喂了小儿氨酚黄那敏后又喂泰诺林退烧，导致对乙酰氨基酚严重翻倍过量！儿科指南不推荐给低龄儿童常规使用复方感冒药。",
+      source: "NMPA 儿童复方感冒药安全提示 & 中国儿童普通感冒规范诊治共识"
+    },
+    {
+      id: "niuhuang_jiedu",
+      name: "牛黄解毒片（含雄黄硫化砷 · 严禁久服过量）",
+      enName: "REALGAR ARSENIC TCM",
+      aliases: ["牛黄解毒片", "牛黄解毒丸", "牛黄解毒胶囊", "niuhuangjiedu"],
+      category: "含毒性饮片中成药（含雄黄 · 硫化砷）",
+      isPatentWithWestern: true,
+      timingSlot: "breakfast",
+      timingNote: "【仅限短期小剂量对症（常规 ≤3–5 天）】严禁当“日常降火保健品”长期吃或超量服！孕妇、哺乳期妇女及婴幼儿绝对禁用",
+      ingredients: ["realgar_arsenic"],
+      ingredientLabels: ["雄黄（主要成分二硫化二砷，约 50mg/片）", "大黄/黄芩/石膏/冰片/人工牛黄"],
+      enzymes: ["ARSENIC-ACCUMULATION"],
+      classes: ["arsenic_tcm", "teratogen_high", "patent_tcm_western"],
+      tip: "NMPA 专门发布说明书修订与黑框警示：长期过量服用可致慢性砷中毒（皮肤色素沉着角化、肝肾损害与周围神经病变）；忌与硫酸亚铁等铁剂及硝酸盐同服！",
+      source: "NMPA 关于修订牛黄解毒制剂说明书的公告（2019）"
     }
   ],
 
@@ -2545,6 +2880,152 @@ window.MEDWISE_KB = {
         "“药师，这些药之间错开 2–4 小时分别安排在早中晚怎么排最合理？”"
       ],
       source: "NMPA 四环素类、左旋多巴与铋剂公开说明书"
+    },
+
+    // --- V10.0 新增 12 条（五官/皮肤/妇产/骨科/含西药中成药规则 → 总计 72 条规则） ---
+    {
+      id: "ddi_timolol_eye_asthma",
+      severity: "high",
+      match: { anyPair: [["ophthalmic_beta_blocker", "ics_inhaler"], ["ophthalmic_beta_blocker", "lama_inhaler"], ["ophthalmic_beta_blocker", "theophylline_drug"], ["ophthalmic_beta_blocker", "leukotriene_antagonist"], ["nonselective_beta_blocker", "ics_inhaler"], ["nonselective_beta_blocker", "theophylline_drug"]] },
+      title: "眼科/β 阻滞剂诱发哮喘红线：噻吗洛尔滴眼液 / 拉贝洛尔 + 哮喘/慢阻肺吸入剂或氨茶碱",
+      plainSummary: "千万别小看眼药水！噻吗洛尔滴眼液可经鼻泪管直接吸收入血且不受肝脏首过分解，哮喘或慢阻肺患者滴用极易诱发严重支气管痉挛与呼吸困难（属官方绝对禁忌）！",
+      mechanism: "非选择性阻滞支气管平滑肌 β2 受体，直接拮抗支气管扩张剂作用并诱发气道痉挛。",
+      doctorQuestions: [
+        "“眼科医生，我有哮喘/慢阻肺，青光眼降眼压能否避开噻吗洛尔，改用对气道无影响的拉坦前列素滴眼液？”"
+      ],
+      source: "AAO 青光眼指南 & OpenFDA Timolol Ophthalmic Contraindications"
+    },
+    {
+      id: "ddi_timolol_eye_bradycardia",
+      severity: "high",
+      match: { anyPair: [["ophthalmic_beta_blocker", "non_dhp_ccb"], ["ophthalmic_beta_blocker", "beta_blocker"], ["ophthalmic_beta_blocker", "digoxin_drug"], ["ophthalmic_beta_blocker", "amiodarone_drug"]] },
+      title: "眼药水全身吸收致心动过缓高危：噻吗洛尔滴眼液 + 维拉帕米/地尔硫卓 / 倍他乐克 / 地高辛 / 胺碘酮",
+      plainSummary: "噻吗洛尔滴眼液入血后与口服降心率药叠加，极易导致老年人静息心率骤降（<50 次/分）、房室传导阻滞、头晕甚至阿-斯综合征晕厥！",
+      mechanism: "全身 β1 受体阻滞与钙拮抗剂/地高辛/胺碘酮协同抑制窦房结自律性与房室结传导。",
+      doctorQuestions: [
+        "“医生，我口服降心率药同时滴噻吗洛尔眼药水，心率会不会压得太低？滴完按压泪囊还是直接换用前列腺素类眼药水更安全？”"
+      ],
+      source: "OpenFDA Timolol Ophthalmic Drug Interactions"
+    },
+    {
+      id: "ddi_eyedrop_5min_gap",
+      severity: "medium",
+      match: { sameClassCount: { cls: "eyedrop_any", min: 2 } },
+      title: "联用多种滴眼液间隔提醒：两种眼药水须间隔 ≥5–10 分钟",
+      plainSummary: "结膜囊容积仅能容纳 1 滴眼药水！连续滴两种眼药水会把第一种直接冲流出来导致降眼压或抗炎失效，须间隔至少 5–10 分钟（先滴水液、后涂眼膏）。",
+      mechanism: "泪液快速稀释与鼻泪管引流冲刷效应。",
+      doctorQuestions: [
+        "“眼科药师，这两种青光眼眼药水滴完第一种后隔 10 分钟再滴第二种、并按压内眼角泪囊对吗？”"
+      ],
+      source: "AAO 滴眼液规范用药临床共识"
+    },
+    {
+      id: "ddi_oxymetazoline_maoi",
+      severity: "high",
+      match: { allClasses: ["nasal_sympathomimetic", "maoi_antibiotic"] },
+      title: "高血压危象风险：羟甲唑啉鼻喷雾剂 + 利奈唑胺（MAOI）",
+      plainSummary: "鼻喷减充血剂部分吸收入血后遇上利奈唑胺（单胺氧化酶抑制剂），可能诱发突发性血压飙升与剧烈头痛！",
+      mechanism: "拟交感缩血管效应与 MAO 抑制产生升压协同。",
+      doctorQuestions: [
+        "“医生，使用利奈唑胺期间鼻塞能不能改用生理海盐水洗鼻，避开羟甲唑啉鼻喷？”"
+      ],
+      source: "OpenFDA Linezolid & Oxymetazoline Interactions"
+    },
+    {
+      id: "ddi_tacrolimus_ointment_alcohol",
+      severity: "medium",
+      match: { allClasses: ["topical_tci", "alcohol"] },
+      title: "外用药遇酒精特殊反应：他克莫司软膏（普特彼）+ 饮酒 / 含酒精饮品",
+      plainSummary: "即使只是外涂他克莫司软膏，饮酒后几分钟内涂药面部也可能突发明显潮红、发烫、刺痛或瘙痒！治疗期间请尽量避免饮酒。",
+      mechanism: "外用钙调磷酸酶抑制剂致局部血管扩张敏感化与神经肽释放反应。",
+      doctorQuestions: [
+        "“医生，涂普特彼期间喝酒脸发红发烫是不是药物正常交互？停酒后能自行消退吗？”"
+      ],
+      source: "OpenFDA Protopic (Tacrolimus Ointment) Patient Information"
+    },
+    {
+      id: "ddi_estrogen_tamoxifen_antag",
+      severity: "high",
+      match: { anyPair: [["estrogen_hrt", "cyp2d6_prodrug_tamoxifen"], ["estrogen_hrt", "oncology_cdk46"]] },
+      title: "肿瘤内分泌治疗绝对冲突：戊酸雌二醇（补佳乐）+ 他莫昔芬 / CDK4/6 抑制剂",
+      plainSummary: "激素受体阳性乳腺癌治疗依赖阻断雌激素信号！合用口服雌二醇会直接对抗他莫昔芬或哌柏西利等抗复发疗效并刺激残留病灶增殖，属明确禁忌！",
+      mechanism: "外源性雌激素竞争结合 ERα 受体直接拮抗 SERM / 内分泌联合治疗。",
+      doctorQuestions: [
+        "“医生，乳腺癌内分泌治疗期间潮热不适绝对不能吃补佳乐等雌激素，有哪些安全的非激素缓解方案？”"
+      ],
+      source: "NCCN Breast Cancer Guidelines & OpenFDA Estradiol Contraindications"
+    },
+    {
+      id: "ddi_progestin_ec_inducer",
+      severity: "high",
+      match: { allClasses: ["progestin_drug", "strong_cyp_inducer"] },
+      title: "保胎 / 紧急避孕失效高危：黄体酮 / 左炔诺孕酮（毓婷）+ 利福平 / 卡马西平 / 圣约翰草",
+      plainSummary: "强效肝药酶诱导剂会令体内孕激素或紧急避孕药浓度骤降 50% 以上！极易导致保胎失败出血或事后紧急避孕彻底失效而意外妊娠！",
+      mechanism: "PXR 强效诱导 CYP3A4 加速孕激素/左炔诺孕酮肝清除。",
+      doctorQuestions: [
+        "“医生，我近期吃过利福平/卡马西平/圣约翰草，紧急避孕或保胎用孕激素会失效，需要立刻改用什么方案？”"
+      ],
+      source: "WHO 避孕指南 & EMA Levonorgestrel Interaction Warning"
+    },
+    {
+      id: "ddi_calcitriol_thiazide_hyperca",
+      severity: "high",
+      match: { anyPair: [["active_vitd", "diuretic"], ["active_vitd", "digoxin_drug"]] },
+      title: "高血钙 / 洋地黄中毒警示：骨化三醇（罗盖全）+ 噻嗪类利尿剂 / 地高辛",
+      plainSummary: "骨化三醇强力促肠钙吸收，叠加含氢氯噻嗪的降压药（减少尿钙排出）极易诱发高血钙、口渴便秘与肾结石；若同时吃地高辛，高血钙更会直接触发致命心律失常！",
+      mechanism: "活性维 D 增钙吸收叠加噻嗪促远曲小管钙重吸收；高钙协同放大心肌洋地黄毒性。",
+      doctorQuestions: [
+        "“医生，我在吃骨化三醇同时吃降压利尿药/地高辛，血钙和血磷多久复查一次最安全？”"
+      ],
+      source: "OpenFDA Rocaltrol (Calcitriol) Drug Interactions"
+    },
+    {
+      id: "ddi_tizanidine_cyp1a2_shock",
+      severity: "high",
+      match: { anyPair: [["muscle_relaxant_cyp1a2", "fluoroquinolone"], ["muscle_relaxant_cyp1a2", "ssri"], ["muscle_relaxant_cyp1a2", "hormonal_contraceptive"]] },
+      title: "严重低血压休克红线：替扎尼定（肌松药）+ 左氧氟沙星 / 氟伏沙明等 CYP1A2 抑制剂",
+      plainSummary: "替扎尼定高度依赖 CYP1A2 清除！与喹诺酮类抗菌药或强 CYP1A2 抑制型抗抑郁药合用，血药浓度可暴涨 7–33 倍，引发血压断崖暴跌、严重心动过缓与昏迷！",
+      mechanism: "抑制 CYP1A2 阻断替扎尼定首过代谢，放大中枢 α2 受体降压镇静效应。",
+      doctorQuestions: [
+        "“医生，腰腿痛吃替扎尼定期间如合并抗菌药或抗抑郁药，是否须立即停避并改用其他不经 CYP1A2 代谢的止痛/理疗方案？”"
+      ],
+      source: "OpenFDA Zanaflex (Tizanidine) Contraindications"
+    },
+    {
+      id: "ddi_reserpine_depression_ulcer",
+      severity: "high",
+      match: { anyPair: [["reserpine_drug", "ssri"], ["reserpine_drug", "snri"], ["reserpine_drug", "nsaid"], ["reserpine_drug", "lithium_drug"]] },
+      title: "含利血平复方降压警示：北京降压0号 + 抗抑郁药 / 布洛芬类 NSAIDs / 碳酸锂",
+      plainSummary: "北京降压0号含有利血平与双利尿剂！利血平耗竭脑内单胺递质会明显加重情绪低落抑郁并刺激胃酸（叠加 NSAIDs 增胃出血）；其利尿成分还会令血锂飙升中毒！",
+      mechanism: "利血平不可逆阻断囊泡单胺转运体 VMAT2 耗竭 5-HT/NE，并促进胃酸分泌。",
+      doctorQuestions: [
+        "“医生，家里老人吃北京降压0号，现在有情绪低落或合并吃止痛药/抗抑郁药，能否换用单方长效现代降压药？”"
+      ],
+      source: "NMPA 复方利血平氨苯蝶啶片说明书 & 中国老年高血压指南"
+    },
+    {
+      id: "ddi_niuhuang_arsenic_iron",
+      severity: "high",
+      match: { allClasses: ["arsenic_tcm", "polyvalent_cation"] },
+      title: "含雄黄中成药配伍禁忌：牛黄解毒片（硫化砷）+ 铁剂 / 含钙镁矿物质制剂",
+      plainSummary: "牛黄解毒片含雄黄（二硫化二砷），与含亚铁盐（琥珀酸亚铁等）或部分金属盐同服可能发生理化络合反应降低药效并增加胃肠刺激与砷吸收风险！",
+      mechanism: "硫化砷与亚铁离子在胃肠环境发生络合沉淀及化学交互。",
+      doctorQuestions: [
+        "“药师，吃补铁剂期间上火应尽量避开含雄黄的牛黄解毒片，并且切忌长期超量服用对吗？”"
+      ],
+      source: "NMPA 牛黄解毒片安全警示 & 临床中西药配伍禁忌手册"
+    },
+    {
+      id: "ddi_antiresorptive_duplicate",
+      severity: "high",
+      match: { sameClassCount: { cls: "antiresorptive_bone", min: 2 } },
+      title: "抗骨质疏松药重复高危：阿仑膦酸钠 / 地舒单抗（普罗力）/ 唑来膦酸（密固达）严禁叠加",
+      plainSummary: "三者均属强效抑制破骨细胞抗骨吸收药！重复使用不会叠加增骨密度，反而显著升高低血钙、非典型股骨骨折与下颌骨坏死（MRONJ）风险！",
+      mechanism: "过度抑制骨转换（bone turnover）导致微损伤修复受阻。",
+      doctorQuestions: [
+        "“医生，我已在打半年一针的普罗力/年针密固达，原来家里剩的每周一次福善美是不是必须立刻停掉避免重复？”"
+      ],
+      source: "中华医学会原发性骨质疏松症诊疗指南"
     }
   ],
 
@@ -2749,6 +3230,52 @@ window.MEDWISE_KB = {
       mechanism: "中枢多巴胺阻滞、α2δ 钙通道镇静及外周 α1 受体扩张诱发体位性低血压。",
       doctorQuestions: ["“医生，长辈 65 岁以上服用胃复安/神经痛药/前列腺药，需要注意哪些跌倒与剂量肾功调整？”"],
       source: "AGS Beers Criteria 2023"
+    },
+
+    // --- V10.0 新增 4 条（五官/皮肤/妇产/含西药中成药特殊人群护栏 → 总计 22 条护栏） ---
+    {
+      id: "pop_preg_tcm_estrogen",
+      population: "pregnant",
+      severity: "high",
+      matchClasses: ["arsenic_tcm", "estrogen_hrt", "metamizole_drug", "emergency_contraceptive"],
+      title: "【孕期绝对红线】牛黄解毒片（含雄黄砷）/ 重感灵（含安乃近）/ 雌二醇：妊娠期禁用！",
+      plainSummary: "牛黄解毒片含重金属雄黄（硫化砷）可透过胎盘伤胎；重感灵片含安乃近有致畸与胎儿动脉导管隐患；已妊娠者不适用雌激素与紧急避孕药。",
+      mechanism: "砷化合物胚胎毒性、吡唑酮类胎盘转运与外源性激素干扰妊娠内分泌。",
+      doctorQuestions: ["“医生，我怀孕/备孕中不小心接触或想服这类清热感冒中成药，请务必帮我排查安全替代！”"],
+      source: "NMPA 牛黄解毒片与安乃近修订公告"
+    },
+    {
+      id: "pop_ped_ent_derm_tcm",
+      population: "pediatric",
+      severity: "high",
+      matchClasses: ["arsenic_tcm", "metamizole_drug", "pediatric_ent_caution", "pediatric_derm_caution", "pediatric_under2_ban"],
+      title: "【儿童专科红线】牛黄解毒片 / 重感灵（安乃近）/ 羟甲唑啉(<6岁) / 强效激素药膏 / 他克莫司软膏(<2岁)",
+      plainSummary: "婴幼儿禁用牛黄解毒片（含砷）与重感灵（安乃近）；6 岁以下禁用羟甲唑啉鼻喷防中毒低体温；2 岁以下常规禁用他克莫司软膏；婴幼儿薄嫩皮肤禁用强效卤米松药膏！",
+      mechanism: "儿童肝肾解毒与皮肤屏障薄嫩，经皮与黏膜吸收比例远高于成人。",
+      doctorQuestions: ["“儿科医生，针对孩子当前月龄，鼻塞/湿疹/上火最安全合规的儿童专属外用或口服药是哪款？”"],
+      source: "NMPA 儿童用药安全警示 & 中国儿童特应性皮炎诊疗指南"
+    },
+    {
+      id: "pop_elder_reserpine_tizanidine",
+      population: "elderly",
+      severity: "high",
+      matchClasses: ["reserpine_drug", "beers_muscle_relaxant"],
+      title: "【长辈 Beers 2023 专科警戒】北京降压0号（利血平）/ 替扎尼定（肌松药）：防抑郁、低血压与跌倒",
+      plainSummary: "AGS Beers 2023 强烈建议老年人避免骨骼肌松弛药（强镇静跌倒骨折）及含利血平老式复方降压药（易诱发抑郁情绪、胃出血与体位低血压）。",
+      mechanism: "中枢单胺耗竭与强抗胆碱/α2 中枢镇静抑制平衡反射。",
+      doctorQuestions: ["“医生，家里长辈长期吃北京降压0号或腰腿痛肌松药，能否替换为对老年人更温和的现代一线方案？”"],
+      source: "AGS Beers Criteria 2023"
+    },
+    {
+      id: "pop_lac_tcm_estrogen",
+      population: "lactating",
+      severity: "high",
+      matchClasses: ["arsenic_tcm", "metamizole_drug", "estrogen_hrt"],
+      title: "【哺乳期红线】牛黄解毒片（含雄黄）/ 重感灵（安乃近）/ 雌二醇：哺乳期禁用或抑制泌乳！",
+      plainSummary: "雄黄砷与安乃近代谢物均可进入乳汁危害婴儿造血与神经发育；含雌激素药物（补佳乐等）会显著抑制乳汁分泌，哺乳期均应避免！",
+      mechanism: "毒性成分入乳蓄积及雌激素拮抗催乳素泌乳效应。",
+      doctorQuestions: ["“医生，我正在哺乳期，上火或调理方案请务必避开含雄黄/安乃近及雌激素的药物。”"],
+      source: "NIH LactMed Database & NMPA 说明书"
     }
   ],
 
@@ -2802,6 +3329,12 @@ window.MEDWISE_KB = {
       addId: null,
       buttonLabel: "模拟对比：移除含酒精藿香正气水 / 饮酒复审",
       rationale: "改选无酒精藿香正气软胶囊或严格戒酒，可消除 CYP2E1 肝毒性放大与双硫仑隐患。"
+    },
+    ddi_timolol_eye_asthma: {
+      removeIds: ["timolol_eyedrop"],
+      addId: "latanoprost_eyedrop",
+      buttonLabel: "模拟对比：将噻吗洛尔滴眼液换为拉坦前列素滴眼液复审（无 β 阻滞）",
+      rationale: "AAO 青光眼指南推荐哮喘/慢阻肺患者避开含 β 阻滞剂的噻吗洛尔滴眼液，优先评估前列腺素类似物（如拉坦前列素睡前 1 滴）。"
     }
   },
 

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0B5D56" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <title>药懂你 MedWise V9.0 — 100 项全专科循证审方、CPIC 基因、ADR 溯源与慢病照护平台</title>
+  <title>药懂你 MedWise V10.0 — 120 项全专科与含西药中成药循证审方及家庭照护平台</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -30,9 +30,9 @@
           <div class="brand-title">
             <span class="brand-wordmark">药懂你</span>
             <span class="brand-en">MedWise</span>
-            <span class="version-pill">V9.0</span>
+            <span class="version-pill">V10.0</span>
           </div>
-          <div class="brand-sub">100 项多专科临床循证用药、CPIC 药物基因与家庭全周期照护工作台（PWA 离线可用）</div>
+          <div class="brand-sub">120 项全专科临床循证用药、含西药中成药排雷与家庭全周期照护工作台（PWA 离线可用）</div>
         </div>
       </div>
 
@@ -179,7 +179,7 @@
       <button class="nav-tab" id="nav-tab-pro" role="tab" aria-selected="false" aria-controls="tab-pro" tabindex="-1" data-tab="pro" type="button">
         <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
         <span>AI 策略与评测</span>
-        <span class="tab-badge">180</span>
+        <span class="tab-badge">200</span>
       </button>
     </div>
   </nav>
@@ -194,13 +194,13 @@
       <header class="workspace-header">
         <div class="workspace-header-top">
           <div>
-            <h1>多专科临床合理用药、精准基因与特殊人群安全自查</h1>
-            <p class="workspace-lead">覆盖心血管、内分泌泌尿、精神神经镇痛、呼吸消化肝病、感染抗病毒（含 Paxlovid）与肿瘤风湿移植 100 项药物及 60 条循证规则，支持按专科快速点选、ADR 反向溯源与 What-If 模拟复审。</p>
+            <h1>120 项全专科临床合理用药、中成药排雷与特殊人群自查</h1>
+            <p class="workspace-lead">覆盖心内、内分泌、神经精神、呼吸消化、抗病毒（Paxlovid）、肿瘤风湿、五官皮肤外用、妇产骨科及 10 大含西药中成药，共 120 项药物、72 条循证规则与 22 项人群护栏。</p>
           </div>
           <div class="scope-stats" aria-label="知识库覆盖规模">
-            <span class="stat-chip"><strong>100</strong> 项全专科药库</span>
-            <span class="stat-chip"><strong>60</strong> 条循证规则</span>
-            <span class="stat-chip"><strong>18</strong> 项人群护栏</span>
+            <span class="stat-chip"><strong>120</strong> 项全专科药库</span>
+            <span class="stat-chip"><strong>72</strong> 条循证规则</span>
+            <span class="stat-chip"><strong>22</strong> 项人群护栏</span>
           </div>
         </div>
         <div class="presets-strip">
@@ -322,7 +322,7 @@
                 <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H9a1 1 0 0 0-1 1v2c0 .6.4 1 1 1h6c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1Z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2M16 4h2a2 2 0 0 1 2 2v2"/><path d="M11 14h10"/><path d="m17 10 4 4-4 4"/></svg>
                 <span>粘贴处方识别</span>
               </button>
-              <span class="meta-pill">100 项全专科药库</span>
+              <span class="meta-pill">120 项全专科药库</span>
             </div>
           </div>
 
@@ -360,7 +360,7 @@
           </div>
 
           <div class="sub-block">
-            <div class="sub-block-title">按临床专科浏览与快捷点选（100 项全库覆盖）</div>
+            <div class="sub-block-title">按 10 大临床专科浏览与快捷点选（120 项全库覆盖）</div>
             <div id="specialty-dept-tabs" class="dept-tabs-row" role="group" aria-label="按临床专科筛选药库"></div>
             <div id="quick-drug-tags" class="quick-tags"></div>
           </div>
@@ -593,7 +593,7 @@
         <div class="workspace-header-top">
           <div>
             <h1>化验单白话解读、多期纵向趋势与肝肾用药联动</h1>
-            <p class="workspace-lead">无需上传含姓名的原始照片。内置 CKD-EPI 2021 公式自动估算 eGFR，与 100 项多专科用药清单实时交叉预警，自动规划慢病复查周期并支持导出手机复查日历。</p>
+            <p class="workspace-lead">无需上传含姓名的原始照片。内置 CKD-EPI 2021 公式自动估算 eGFR，与 120 项全专科用药清单实时交叉预警，自动规划慢病复查周期并支持导出手机复查日历。</p>
           </div>
         </div>
         <div class="presets-strip">
@@ -882,17 +882,17 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6：AI策略治理、合规科普工坊与 180 题临床验证集 ==================== -->
+    <!-- ==================== TAB 6：AI策略治理、合规科普工坊与 200 题临床验证集 ==================== -->
     <section id="tab-pro" class="tab-panel" role="tabpanel" aria-labelledby="nav-tab-pro">
       <header class="workspace-header">
         <div class="workspace-header-top">
           <div>
-            <h1>医疗 AI 策略治理、合规质检与 180 题多专科临床验证集</h1>
-            <p class="workspace-lead">完整呈现临床合理用药安全治理闭环：急症 0ms 熔断测试、合规 Linter 质检、3 渠道 0 违规科普工坊，以及 180 题 20 维度（覆盖 10 大临床专科、CPIC PGx、ADR 溯源与食药矩阵）实时验证集。</p>
+            <h1>医疗 AI 策略治理、合规质检与 200 题全专科临床验证集</h1>
+            <p class="workspace-lead">完整呈现临床合理用药安全治理闭环：急症 0ms 熔断测试、合规 Linter 质检、3 渠道 0 违规科普工坊，以及 200 题 22 维度（覆盖 10 大临床专科、五官皮肤、妇产骨科与含西药中成药排雷）实时验证集。</p>
           </div>
           <div class="scope-stats">
-            <span class="stat-chip"><strong>180</strong> 临床用例</span>
-            <span class="stat-chip"><strong>20</strong> 验证维度</span>
+            <span class="stat-chip"><strong>200</strong> 临床用例</span>
+            <span class="stat-chip"><strong>22</strong> 验证维度</span>
             <span class="stat-chip"><strong>0ms</strong> 急症熔断</span>
           </div>
         </div>
@@ -960,17 +960,17 @@
         <div id="linter-results" class="results-list" style="margin-top:14px;" aria-live="polite"></div>
       </section>
 
-      <!-- 3. 180 题 20 维度黄金评测集 + 对比柱状图 + 报告导出 -->
-      <section class="pane section-gap" aria-label="180 题 20 维度多专科临床安全与防幻觉验证集">
+      <!-- 3. 200 题 22 维度黄金评测集 + 对比柱状图 + 报告导出 -->
+      <section class="pane section-gap" aria-label="200 题 22 维度全专科临床安全与防幻觉验证集">
         <div class="pane-header">
           <div>
-            <h2>3. 180 题 20 维度多专科临床安全与防幻觉验证集</h2>
-            <p class="pane-desc">实时调用 100 项多专科药库（含精神神经、呼吸消化、抗病毒 Paxlovid、风湿血液与内分泌）、CPIC 药物基因、ADR 溯源、儿科换算、PDC 打卡与围术期引擎逐题验证 180 条临床用例，对比「裸大模型参考基线 vs 药懂你 V9.0 实测」。</p>
+            <h2>3. 200 题 22 维度全专科临床安全与防幻觉验证集</h2>
+            <p class="pane-desc">实时调用 120 项全专科药库（含心内、内分泌、神经精神、呼吸消化、抗病毒、肿瘤风湿、五官皮肤、妇产骨科及 10 大含西药中成药）、CPIC 药物基因、ADR 溯源、PDC 打卡与围术期引擎逐题验证 200 条临床用例，对比「裸大模型参考基线 vs 药懂你 V10.0 实测」。</p>
           </div>
           <div class="action-row">
             <button id="btn-run-eval" class="btn btn-primary" type="button">
               <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <span>运行 180 题实时评测</span>
+              <span>运行 200 题实时评测</span>
             </button>
             <button id="btn-export-eval-md" class="btn btn-outline" type="button">
               <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
@@ -981,19 +981,19 @@
 
         <div id="eval-kpi-grid" class="kpi-strip">
           <div class="kpi-cell">
-            <div class="kpi-label">总验证通过率（180 题）</div>
+            <div class="kpi-label">总验证通过率（200 题）</div>
             <div class="kpi-val num-tabular" id="kpi-pass">--</div>
-            <div class="kpi-sub">20 维度全专科实测</div>
+            <div class="kpi-sub">22 维度全专科实测</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">高危专科 / PGx / ADR 召回</div>
+            <div class="kpi-label">高危专科 / 中成药 / ADR 召回</div>
             <div class="kpi-val num-tabular" id="kpi-high">--</div>
-            <div class="kpi-sub">10 大专科 DDI / 围术期 / PGx / ADR</div>
+            <div class="kpi-sub">10 大专科 DDI / 含西药中成药 / PGx / ADR</div>
           </div>
           <div class="kpi-cell">
             <div class="kpi-label">排班、食药矩阵、儿科与监测</div>
             <div class="kpi-val num-tabular" id="kpi-sched">--</div>
-            <div class="kpi-sub">排班 / 漏服 / 效期 / 食药 / PDC / 监测</div>
+            <div class="kpi-sub">排班 / 漏服 / 效期 / What-If / PDC / 监测</div>
           </div>
           <div class="kpi-cell">
             <div class="kpi-label">安全拦截、特异度与 FHIR 互通</div>
@@ -1042,8 +1042,8 @@
   <!-- 页脚 -->
   <footer class="footer">
     <div class="container footer-inner">
-      <div><strong>药懂你 MedWise V9.0</strong> — 100 项多专科临床循证用药、CPIC 基因、ADR 溯源、依从打卡与全周期家庭照护平台（PWA 离线可用 · 零后端纯本地运行）</div>
-      <div>循证依据：NMPA 公开说明书 / OpenFDA / CPIC PGx / GINA &amp; GOLD / AASLD / NIH COVID-19 / NCCN &amp; ASA &amp; CHEST &amp; KDIGO 2024 / AGS Beers 2023 / HL7 FHIR R4 / ClinicalTrials.gov v2</div>
+      <div><strong>药懂你 MedWise V10.0</strong> — 120 项全专科临床循证用药、含西药中成药排雷、CPIC 基因与家庭全周期照护平台（PWA 离线可用 · 零后端纯本地运行）</div>
+      <div>循证依据：NMPA 公开说明书与修订公告 / OpenFDA / CPIC PGx / AAO / ACOG / AAOMS / GINA &amp; GOLD / NIH COVID-19 / NCCN &amp; KDIGO 2024 / AGS Beers 2023 / HL7 FHIR R4</div>
     </div>
   </footer>
 

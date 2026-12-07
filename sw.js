@@ -1,8 +1,8 @@
 /**
- * 「药懂你（MedWise）」V9.0 PWA 离线缓存 Service Worker
- * 核心静态资产与 100 项全专科临床知识库本地缓存，支持医院诊室无网环境照常打开审方
+ * 「药懂你（MedWise）」V10.0 PWA 离线缓存 Service Worker
+ * 核心静态资产与 120 项全专科临床知识库本地缓存，支持医院诊室无网环境照常打开审方
  */
-const CACHE_NAME = "medwise-v9-static-shell";
+const CACHE_NAME = "medwise-v10-static-shell";
 const CORE_ASSETS = [
   "./",
   "./index.html",

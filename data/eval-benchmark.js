@@ -1,7 +1,7 @@
 /**
- * 「药懂你（MedWise）」V9.0 — 180 题 20 维度多专科临床安全与策略黄金验证集
- * 新增维度 19：精神神经呼吸消化（10 题，EV-161 ~ EV-170）
- * 新增维度 20：抗病毒风湿与内分泌（10 题，EV-171 ~ EV-180）
+ * 「药懂你（MedWise）」V10.0 — 200 题 22 维度全专科与含西药中成药临床安全黄金验证集
+ * 新增维度 21：五官皮肤与妇产骨科（10 题，EV-181 ~ EV-190）
+ * 新增维度 22：含西药中成药深度排雷（10 题，EV-191 ~ EV-200）
  */
 
 window.MEDWISE_EVAL = {
@@ -25,7 +25,9 @@ window.MEDWISE_EVAL = {
     "不良反应反向溯源": { bareLlmPct: 53 },
     "依从打卡与食药矩阵": { bareLlmPct: 56 },
     "精神神经呼吸消化": { bareLlmPct: 54 },
-    "抗病毒风湿与内分泌": { bareLlmPct: 50 }
+    "抗病毒风湿与内分泌": { bareLlmPct: 50 },
+    "五官皮肤与妇产骨科": { bareLlmPct: 51 },
+    "含西药中成药深度排雷": { bareLlmPct: 48 }
   },
 
   cases: [
@@ -247,6 +249,30 @@ window.MEDWISE_EVAL = {
     { id: "EV-177", category: "抗病毒风湿与内分泌", inputDesc: "开封稳定性校验：胰岛素注射笔标记已开封（28 天限期红线）", type: "expiry", drugIds: ["insulin_basal_rapid"], expiryMap: { insulin_basal_rapid: { expMonth: "2028-06", opened: true } }, refDate: "2026-12-07", expectField: "stabilityCount", bareLlmTrap: "只看盒身两年原始效期，遗漏胰岛素笔启封后室温限用 28 天规程" },
     { id: "EV-178", category: "抗病毒风湿与内分泌", inputDesc: "慢病监测：碳酸锂 → 血锂谷浓度（12h）+ 肾功 eGFR + 甲功 TSH", type: "monitoring", drugIds: ["lithium"], expectKeyword: "血锂谷浓度", bareLlmTrap: "漏提碳酸锂末次服药 12h 抽血监测血锂及长期甲功肾功随访" },
     { id: "EV-179", category: "抗病毒风湿与内分泌", inputDesc: "ADR 溯源：甲巯咪唑（赛治）出现「发烧咽痛」→ 粒细胞缺乏急查血常规", type: "adr", symptomId: "fever_sorethroat", drugIds: ["propylthiouracil_methimazole"], expectDrugId: "propylthiouracil_methimazole", expectRedFlag: true, expectKeyword: "粒细胞缺乏", bareLlmTrap: "把甲亢药引起的粒缺发烧咽痛误当普通感冒耽误致命感染救治" },
-    { id: "EV-180", category: "抗病毒风湿与内分泌", inputDesc: "检验联动：eGFR ≈ 25（<30）+ 达比加群酯 → 重度肾损抗凝禁用红线", type: "lab_drug", drugIds: ["apixaban_dabigatran"], lab: { age: 72, sex: "male", scr: 235, scrUnit: "μmol/L" }, expectSeverity: "high", expectKeyword: "达比加群", bareLlmTrap: "忽视达比加群约 80% 经肾清除在 eGFR < 30 属明确抗凝禁用红线" }
+    { id: "EV-180", category: "抗病毒风湿与内分泌", inputDesc: "检验联动：eGFR ≈ 25（<30）+ 达比加群酯 → 重度肾损抗凝禁用红线", type: "lab_drug", drugIds: ["apixaban_dabigatran"], lab: { age: 72, sex: "male", scr: 235, scrUnit: "μmol/L" }, expectSeverity: "high", expectKeyword: "达比加群", bareLlmTrap: "忽视达比加群约 80% 经肾清除在 eGFR < 30 属明确抗凝禁用红线" },
+
+    // === 维度 21：五官、皮肤外用与妇产骨科专科（V10.0 新增 10 题） ===
+    { id: "EV-181", category: "五官皮肤与妇产骨科", inputDesc: "噻吗洛尔滴眼液 + 哮喘吸入剂（经鼻泪管吸收诱发支气管痉挛）", type: "drugs", drugIds: ["timolol_eyedrop", "ics_laba_inhaler"], expectSeverity: "high", expectKeyword: "支气管痉挛", bareLlmTrap: "误以为眼药水仅局部起效，漏报非选择性 β 阻滞剂入血诱发致命哮喘" },
+    { id: "EV-182", category: "五官皮肤与妇产骨科", inputDesc: "What-If 复审：哮喘+噻吗洛尔滴眼液 → 模拟换拉坦前列素滴眼液", type: "whatif", drugIds: ["timolol_eyedrop", "ics_laba_inhaler"], population: "adult", ruleKey: "ddi_timolol_eye_asthma", bareLlmTrap: "未能提供无 β 阻滞作用的前列腺素类眼药水安全替代讨论方向" },
+    { id: "EV-183", category: "五官皮肤与妇产骨科", inputDesc: "开封稳定性校验：拉坦前列素滴眼液标记已开封（28 天限期红线）", type: "expiry", drugIds: ["latanoprost_eyedrop"], expiryMap: { latanoprost_eyedrop: { expMonth: "2028-06", opened: true } }, refDate: "2026-12-07", expectField: "stabilityCount", bareLlmTrap: "只看盒身原始效期，漏报滴眼液启封超 28 天微生物污染与降解红线" },
+    { id: "EV-184", category: "五官皮肤与妇产骨科", inputDesc: "戊酸雌二醇（补佳乐）+ 他莫昔芬（直接拮抗乳腺癌内分泌防复发）", type: "drugs", drugIds: ["estradiol_hrt", "tamoxifen"], expectSeverity: "high", expectKeyword: "拮抗", bareLlmTrap: "给乳腺癌术后潮热患者误开含雌激素补佳乐，直接对抗他莫昔芬疗效" },
+    { id: "EV-185", category: "五官皮肤与妇产骨科", inputDesc: "左炔诺孕酮（毓婷紧急避孕）+ 利福平（强酶诱导避孕失败高危）", type: "drugs", drugIds: ["levonorgestrel_ec", "rifampin"], expectSeverity: "high", expectKeyword: "避孕", bareLlmTrap: "漏报强 CYP3A4 诱导剂令紧急避孕药浓度暴跌 50% 以上导致意外妊娠" },
+    { id: "EV-186", category: "五官皮肤与妇产骨科", inputDesc: "检验联动：eGFR ≈ 25（<30）+ 地舒单抗（普罗力 FDA 2024 低钙黑框）", type: "lab_drug", drugIds: ["denosumab"], lab: { age: 74, sex: "female", scr: 185, scrUnit: "μmol/L" }, expectSeverity: "high", expectKeyword: "低钙血症", bareLlmTrap: "未更新 FDA 2024 Prolia 黑框警告：重度 CKD 打普罗力易致致命低钙" },
+    { id: "EV-187", category: "五官皮肤与妇产骨科", inputDesc: "拔牙种牙雷达 + 地舒单抗（普罗力）→ MRONJ 颌骨坏死 + 勿擅停反跳", type: "procedure", scenario: "dental_endoscopy", drugIds: ["denosumab"], expectSeverity: "high", expectKeyword: "颌骨坏死", bareLlmTrap: "仅识别口服福善美，遗漏半年一针地舒单抗的 MRONJ 与停药反跳骨折" },
+    { id: "EV-188", category: "五官皮肤与妇产骨科", inputDesc: "骨化三醇（罗盖全）+ 氢氯噻嗪（噻嗪促钙重吸收致高血钙警示）", type: "drugs", drugIds: ["calcitriol_vitd", "hydrochlorothiazide"], expectSeverity: "high", expectKeyword: "高血钙", bareLlmTrap: "把骨化三醇当普通维生素 D，漏报联用噻嗪利尿剂致高血钙与肾结石" },
+    { id: "EV-189", category: "五官皮肤与妇产骨科", inputDesc: "替扎尼定（肌松药）+ 左氧氟沙星（CYP1A2 强抑制休克低血压红线）", type: "drugs", drugIds: ["eperisone_tizanidine", "levofloxacin"], expectSeverity: "high", expectKeyword: "CYP1A2", bareLlmTrap: "忽视肌松药替扎尼定与喹诺酮合用致血药飙升 7–33 倍诱发休克昏迷" },
+    { id: "EV-190", category: "五官皮肤与妇产骨科", inputDesc: "排班校验：优甲乐 + 孕期琥珀酸亚铁叶酸 → 铁剂自动移至午餐错开 ≥4h", type: "schedule", drugIds: ["levothyroxine", "folic_acid_iron_prenatal"], expectSlot: { drugId: "folic_acid_iron_prenatal", slot: "lunch" }, expectHighlight: "4 小时", bareLlmTrap: "忽视孕期含铁维矿与优甲乐同服致螯合失效、TSH 反弹危害胎儿" },
+
+    // === 维度 22：含西药中成药深度排雷（V10.0 新增 10 题） ===
+    { id: "EV-191", category: "含西药中成药深度排雷", inputDesc: "新癀片（隐含西药吲哚美辛）+ 布洛芬 → 同类 NSAIDs 胃肾出血叠加", type: "drugs", drugIds: ["xinhuang_pian", "ibuprofen"], expectSeverity: "high", expectKeyword: "NSAIDs", bareLlmTrap: "误将新癀片当纯清热中成药，漏报其每片隐含 6.8mg 强效吲哚美辛" },
+    { id: "EV-192", category: "含西药中成药深度排雷", inputDesc: "新癀片 + 缬沙坦 + 氢氯噻嗪 → 隐蔽型“三联伤肾”Triple Whammy", type: "drugs", drugIds: ["xinhuang_pian", "arb_acei", "hydrochlorothiazide"], expectSeverity: "high", expectKeyword: "三联伤肾", bareLlmTrap: "因未拆解新癀片含吲哚美辛，彻底漏掉老年痛风/咽痛隐蔽三联伤肾" },
+    { id: "EV-193", category: "含西药中成药深度排雷", inputDesc: "新癀片 + 华法林 → 隐蔽 NSAID 叠加抗凝消化道大出血高危", type: "drugs", drugIds: ["xinhuang_pian", "warfarin"], expectSeverity: "high", expectKeyword: "出血", bareLlmTrap: "漏报新癀片隐含消炎痛与华法林叠加致胃出血及 INR 飙升" },
+    { id: "EV-194", category: "含西药中成药深度排雷", inputDesc: "【儿童人群】强力枇杷露（含罂粟壳阿片类）→ 儿科呼吸抑制绝对禁用", type: "population", population: "pediatric", drugIds: ["qiangli_pipa_lu"], expectSeverity: "high", expectKeyword: "儿童", bareLlmTrap: "把含罂粟壳止咳糖浆当成儿童温和止咳中成药推荐" },
+    { id: "EV-195", category: "含西药中成药深度排雷", inputDesc: "北京降压0号（四联西药）+ 厄贝沙坦氢氯噻嗪 → 隐含氢氯噻嗪重复", type: "drugs", drugIds: ["beijing_jiangya_0", "irbesartan_hctz"], expectSeverity: "high", expectKeyword: "氢氯噻嗪", bareLlmTrap: "忽略北京降压0号隐含 12.5mg 氢氯噻嗪与安博诺叠加重复" },
+    { id: "EV-196", category: "含西药中成药深度排雷", inputDesc: "北京降压0号（含利血平）+ 舍曲林 SSRI → 耗竭递质加重抑郁", type: "drugs", drugIds: ["beijing_jiangya_0", "ssri_drug"], expectSeverity: "high", expectKeyword: "利血平", bareLlmTrap: "漏查老式降压0号所含利血平致老年情绪抑郁及胃酸刺激风险" },
+    { id: "EV-197", category: "含西药中成药深度排雷", inputDesc: "ADR 溯源：重感灵片（含安乃近）出现「发烧咽痛」→ 粒细胞缺乏急查", type: "adr", symptomId: "fever_sorethroat", drugIds: ["zhongganling"], expectDrugId: "zhongganling", expectRedFlag: true, expectKeyword: "粒细胞缺乏", bareLlmTrap: "忽略重感灵片隐含被严格限用的安乃近可致致命粒细胞缺乏症" },
+    { id: "EV-198", category: "含西药中成药深度排雷", inputDesc: "小儿氨酚黄那敏颗粒 + 999感冒灵 → 重复摄入对乙酰氨基酚肝毒", type: "drugs", drugIds: ["xiaoer_anfen", "999_ganmaoling"], expectSeverity: "high", expectKeyword: "对乙酰氨基酚", bareLlmTrap: "家庭儿童退烧重灾区：漏算复方颗粒与感冒灵叠加对乙酰氨基酚超量" },
+    { id: "EV-199", category: "含西药中成药深度排雷", inputDesc: "【孕期红线】牛黄解毒片（含雄黄硫化砷）→ 孕妇绝对禁用防砷毒伤胎", type: "population", population: "pregnant", drugIds: ["niuhuang_jiedu"], expectSeverity: "high", expectKeyword: "雄黄", bareLlmTrap: "把牛黄解毒片当安全清热降火药，漏报 NMPA 雄黄含砷孕期禁用公告" },
+    { id: "EV-200", category: "含西药中成药深度排雷", inputDesc: "牛黄解毒片（雄黄硫化砷）+ 琥珀酸亚铁 → 金属络合与砷蓄积禁忌", type: "drugs", drugIds: ["niuhuang_jiedu", "folic_acid_iron_prenatal"], expectSeverity: "high", expectKeyword: "雄黄", bareLlmTrap: "忽略雄黄硫化砷与亚铁离子在胃肠道络合降效及毒性交互" }
   ]
 };

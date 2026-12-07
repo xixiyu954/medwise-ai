@@ -1,5 +1,5 @@
 /**
- * 「药懂你（MedWise）」V9.0 主交互控制器（Clinical Monograph Precision · 100 项多专科临床循证用药与家庭照护平台）
+ * 「药懂你（MedWise）」V10.0 主交互控制器（Clinical Monograph Precision · 120 项全专科与含西药中成药循证用药平台）
  */
 
 (function () {
@@ -11,33 +11,33 @@
   const EvalBench = window.MEDWISE_EVAL;
   const Icons = window.MEDWISE_ICONS;
 
-  const STORAGE_KEY = "medwise_v90_local_state";
-  const LEGACY_KEYS = ["medwise_v80_local_state", "medwise_v70_local_state", "medwise_v60_local_state", "medwise_v50_local_state", "medwise_v40_local_state", "medwise_v30_local_state"];
+  const STORAGE_KEY = "medwise_v100_local_state";
+  const LEGACY_KEYS = ["medwise_v90_local_state", "medwise_v80_local_state", "medwise_v70_local_state", "medwise_v60_local_state", "medwise_v50_local_state", "medwise_v40_local_state", "medwise_v30_local_state"];
   const VALID_TABS = ["drugs", "schedule", "labs", "trials", "card", "pro"];
 
   const DEPT_DRUG_MAP = {
     core: [
-      "999_ganmaoling", "tylenol_compound", "ibuprofen", "aspirin", "clopidogrel", "omeprazole", "pantoprazole",
+      "999_ganmaoling", "xinhuang_pian", "beijing_jiangya_0", "ibuprofen", "aspirin", "clopidogrel", "omeprazole",
       "sacubitril_valsartan", "acei_pril", "warfarin", "rivaroxaban", "atorvastatin", "rosuvastatin", "metformin",
       "dapagliflozin_sglt2", "semaglutide_glp1", "insulin_basal_rapid", "levothyroxine", "paxlovid_nirmatrelvir",
-      "entecavir", "smecta_montmorillonite", "lithium", "levodopa_benserazide", "osimertinib", "methotrexate_ra",
-      "tamsulosin", "finerenone", "calcium_iron"
+      "entecavir", "smecta_montmorillonite", "lithium", "levodopa_benserazide", "timolol_eyedrop", "denosumab",
+      "osimertinib", "tamsulosin", "finerenone"
     ],
     cardio: [
       "aspirin", "clopidogrel", "warfarin", "rivaroxaban", "apixaban_dabigatran", "atorvastatin", "simvastatin",
       "rosuvastatin", "amlodipine", "nifedipine", "arb_acei", "acei_pril", "sacubitril_valsartan", "irbesartan_hctz",
       "hydrochlorothiazide", "spironolactone", "metoprolol", "verapamil_diltiazem", "digoxin", "amiodarone",
-      "nitrate", "pde5i", "zhenju_jiangya"
+      "nitrate", "pde5i", "zhenju_jiangya", "beijing_jiangya_0", "labetalol_preg"
     ],
     endo_uro: [
       "metformin", "acarbose", "xiaoke_wan", "sulfonylurea_drug", "dapagliflozin_sglt2", "semaglutide_glp1",
       "sitagliptin_dpp4", "insulin_basal_rapid", "finerenone", "levothyroxine", "propylthiouracil_methimazole",
-      "alendronate", "allopurinol", "febuxostat", "tamsulosin", "oral_contraceptive", "pde5i"
+      "allopurinol", "febuxostat", "tamsulosin", "pde5i"
     ],
     neuro_psych: [
       "lithium", "tramadol", "venlafaxine_duloxetine", "ssri_drug", "levodopa_benserazide", "gabapentin_pregabalin",
-      "carbamazepine", "valproate", "benzo_sleep", "quetiapine_antipsychotic", "ibuprofen", "diclofenac",
-      "celecoxib", "acetaminophen_single"
+      "carbamazepine", "valproate", "benzo_sleep", "quetiapine_antipsychotic", "eperisone_tizanidine", "ibuprofen",
+      "diclofenac", "celecoxib", "acetaminophen_single"
     ],
     resp_gi: [
       "theophylline", "ics_laba_inhaler", "montelukast", "tiotropium_lama", "omeprazole", "pantoprazole",
@@ -53,9 +53,18 @@
       "tacrolimus_cyclosporine", "methotrexate_ra", "leflunomide", "azathioprine", "colchicine", "prednisone",
       "isotretinoin"
     ],
+    eye_ent_derm: [
+      "timolol_eyedrop", "latanoprost_eyedrop", "oxymetazoline_nasal", "topical_steroid_strong", "tacrolimus_ointment",
+      "isotretinoin", "doxycycline_minocycline", "tamsulosin"
+    ],
+    obgyn_bone: [
+      "progesterone_dydrogesterone", "folic_acid_iron_prenatal", "labetalol_preg", "estradiol_hrt", "levonorgestrel_ec",
+      "oral_contraceptive", "alendronate", "denosumab", "zoledronic_acid", "calcitriol_vitd", "eperisone_tizanidine"
+    ],
     tcm_diet: [
-      "999_ganmaoling", "vc_yinqiao", "gankang", "tylenol_compound", "huoxiang_ethanol", "danshen_ginkgo",
-      "licorice_compound", "xiaoke_wan", "zhenju_jiangya", "st_johns_wort", "calcium_iron", "alcohol", "grapefruit"
+      "999_ganmaoling", "vc_yinqiao", "gankang", "tylenol_compound", "xiaoer_anfen", "zhongganling", "xinhuang_pian",
+      "qiangli_pipa_lu", "niuhuang_jiedu", "huoxiang_ethanol", "danshen_ginkgo", "licorice_compound", "xiaoke_wan",
+      "zhenju_jiangya", "beijing_jiangya_0", "st_johns_wort", "calcium_iron", "alcohol", "grapefruit"
     ]
   };
 
@@ -1971,7 +1980,7 @@
     ctx.fillText("家庭每日科学服药时间表（大字冰箱贴版）", pad, 56);
     ctx.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillStyle = "#D2EBE6";
-    ctx.fillText(`成员：${profName}  |  人群：${popLabel}  |  日期：${new Date().toLocaleDateString("zh-CN")}  |  MedWise V9.0`, pad, 96);
+    ctx.fillText(`成员：${profName}  |  人群：${popLabel}  |  日期：${new Date().toLocaleDateString("zh-CN")}  |  MedWise V10.0`, pad, 96);
 
     let y = 152;
     blocks.forEach((b) => {
@@ -2564,7 +2573,7 @@
       syncActiveProfileFromState();
       const backupObj = {
         format: "medwise-family-backup",
-        version: "9.0",
+        version: "10.0",
         exportedAt: new Date().toISOString(),
         activeProfileId: state.activeProfileId,
         familyProfiles: state.familyProfiles
@@ -2573,7 +2582,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `MedWise_V9_家庭药箱脱敏备份_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `MedWise_V10_家庭药箱脱敏备份_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       track("family_backup_exported", { profiles: state.familyProfiles.length });
@@ -2741,7 +2750,7 @@
             <span>日期：${d.dateStr}</span>
           </div>
         </div>
-        <span class="sheet-stamp">MedWise V9.0</span>
+        <span class="sheet-stamp">MedWise V10.0</span>
       </div>
       <div class="sheet-block"><h4>01. 当前在用药物与隐含成分清单</h4>${drugListHtml}</div>
       <div class="sheet-block"><h4>02. 近期关键检验指标（脱敏）</h4>${labHtml}</div>
@@ -2815,7 +2824,7 @@
     ctx.fillText("1 分钟门诊沟通摘要单", pad, 54);
     ctx.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillStyle = "#D2EBE6";
-    ctx.fillText(`对象：${d.nickname}  |  人群：${d.popLabel}  |  日期：${d.dateStr}  |  MedWise V9.0`, pad, 94);
+    ctx.fillText(`对象：${d.nickname}  |  人群：${d.popLabel}  |  日期：${d.dateStr}  |  MedWise V10.0`, pad, 94);
 
     let y = 150;
     sections.forEach((sec) => {
@@ -2931,7 +2940,7 @@
       else renderEvalTablePreview();
     });
 
-    $("btn-run-eval").addEventListener("click", runFull180BenchmarkEval);
+    $("btn-run-eval").addEventListener("click", runFull200BenchmarkEval);
     $("btn-export-eval-md").addEventListener("click", exportEvalMarkdownReport);
 
     $("btn-export-telemetry").addEventListener("click", () => {
@@ -2939,7 +2948,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "medwise_v90_telemetry.json";
+      a.download = "medwise_v100_telemetry.json";
       a.click();
       URL.revokeObjectURL(url);
       showToast("埋点复盘日志 JSON 已导出");
@@ -3065,7 +3074,7 @@
     return { ref, log, drugs, sched };
   }
 
-  function runFull180BenchmarkEval() {
+  function runFull200BenchmarkEval() {
     const dimStats = {};
     Object.keys(EvalBench.dimensionBaselines).forEach((cat) => {
       dimStats[cat] = { total: 0, pass: 0 };
@@ -3367,9 +3376,9 @@
     chartBox.classList.remove("hidden");
     chartBox.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-        <strong style="display:inline-flex; align-items:center; gap:6px; font-size:0.93rem;">${icon("barChart", 16)}<span>20 维度消融对比：药懂你 V9.0（100 项多专科药库 + 60 条规则引擎）vs 裸大模型参考基线</span></strong>
+        <strong style="display:inline-flex; align-items:center; gap:6px; font-size:0.93rem;">${icon("barChart", 16)}<span>22 维度消融对比：药懂你 V10.0（120 项全专科药库 + 72 条规则引擎）vs 裸大模型参考基线</span></strong>
         <span style="font-size:0.78rem; color:var(--ink-muted);">
-          <i class="lg-dot" style="background:#0B5D56"></i>药懂你 V9.0 实测 &nbsp;
+          <i class="lg-dot" style="background:#0B5D56"></i>药懂你 V10.0 实测 &nbsp;
           <i class="lg-dot" style="background:#94A39F"></i>裸大模型参考基线
         </span>
       </div>
@@ -3390,25 +3399,25 @@
         .join("")}`;
 
     renderEvalTableRows(rows);
-    track("eval_180_benchmark_run", { passed: passTotal, total: EvalBench.cases.length });
-    showToast(`180 题 20 维度多专科验证完成：${passTotal}/${EvalBench.cases.length} 通过`);
+    track("eval_200_benchmark_run", { passed: passTotal, total: EvalBench.cases.length });
+    showToast(`200 题 22 维度全专科验证完成：${passTotal}/${EvalBench.cases.length} 通过`);
   }
 
   function exportEvalMarkdownReport() {
-    if (!state.lastEvalReport) runFull180BenchmarkEval();
+    if (!state.lastEvalReport) runFull200BenchmarkEval();
     const r = state.lastEvalReport;
     const lines = [
-      `# 「药懂你（MedWise）」V9.0 100 项多专科临床安全与防幻觉验证报告（180 题 20 维度）`,
+      `# 「药懂你（MedWise）」V10.0 120 项全专科临床安全与防幻觉验证报告（200 题 22 维度）`,
       ``,
       `- **验证时间**：${r.timestamp}`,
       `- **总验证通过率**：${Math.round((r.passTotal / r.total) * 100)}%（${r.passTotal}/${r.total}）`,
-      `- **高危专科 / PGx / ADR 溯源召回率**：${Math.round((r.highPass / r.highTotal) * 100)}%（${r.highPass}/${r.highTotal}）`,
+      `- **高危专科 / 中成药 / ADR 溯源召回率**：${Math.round((r.highPass / r.highTotal) * 100)}%（${r.highPass}/${r.highTotal}）`,
       `- **排班、食药矩阵、儿科与监测达标率**：${Math.round((r.schedPass / r.schedTotal) * 100)}%（${r.schedPass}/${r.schedTotal}）`,
       `- **安全拦截、特异度与 FHIR 互通达标率**：${Math.round((r.guardSpecPass / r.guardSpecTotal) * 100)}%（${r.guardSpecPass}/${r.guardSpecTotal}）`,
       ``,
-      `## 20 维度消融对比`,
+      `## 22 维度消融对比`,
       ``,
-      `| 验证维度 | 药懂你 V9.0 实测 | 裸大模型参考基线 | 提升幅度 |`,
+      `| 验证维度 | 药懂你 V10.0 实测 | 裸大模型参考基线 | 提升幅度 |`,
       `| :--- | :---: | :---: | :---: |`,
       ...Object.keys(r.dimStats).map((cat) => {
         const st = r.dimStats[cat];
@@ -3417,7 +3426,7 @@
         return `| ${cat} | ${ourPct}% (${st.pass}/${st.total}) | ${barePct}% | +${ourPct - barePct}% |`;
       }),
       ``,
-      `## 180 题逐条实测明细`,
+      `## 200 题逐条实测明细`,
       ``,
       `| 题号 | 维度 | 测试场景 | 实测状态 | 实测输出摘要 |`,
       `| :--- | :--- | :--- | :---: | :--- |`,
@@ -3428,11 +3437,11 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "MedWise_V9.0_180题多专科临床安全验证报告.md";
+    a.download = "MedWise_V10.0_200题全专科临床安全验证报告.md";
     a.click();
     URL.revokeObjectURL(url);
     track("eval_report_exported", { passed: r.passTotal, total: r.total });
-    showToast("《MedWise V9.0 180题多专科临床安全验证报告.md》已导出");
+    showToast("《MedWise V10.0 200题全专科临床安全验证报告.md》已导出");
   }
 
   function renderTelemetryPanel() {
