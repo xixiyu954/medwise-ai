@@ -1,14 +1,20 @@
 # 药懂你（MedWise）V1.0 — 零后端循证用药与健康科普轻应用
 
 > 专为**医药专业背景求职者（医疗产品经理 / AI 医疗策略 / 医疗运营）**打造的独立作品集项目。  
-> **零后端代码 · 免服务器部署 · 双击即可本地打开 · 零真实患者敏感数据**
+> **零后端代码 · 永久免费 HTTPS 托管 · 零真实患者敏感数据**
 
-## 一、快速打开与验收方式（无需配置任何环境）
+## 🌐 在线公网体验网址（简历可直接附链接）
 
-1. **直接本地打开**：双击本目录下的 `index.html` 即可在 Chrome / Edge 等浏览器中完整体验全部 5 大模块（无需安装 Node/Python，无跨域报错）。
-2. **1 分钟免费部署上线（放进简历链接）**：
-   * 方式 A（最简单）：打开 [Netlify Drop](https://app.netlify.com/drop)，将整个 `medwise` 文件夹拖入浏览器，30 秒获得可公开访问的 HTTPS 链接。
-   * 方式 B：将本文件夹上传至 GitHub 仓库，开启 `Settings → Pages` 或一键导入 Vercel，即可永久免费托管。
+* **主访问网址（Cloudflare 全球边缘免费域名）**：https://medwise-ai.pages.dev
+* **备用网址（GitHub Pages 永久免费域名）**：https://xixiyu954.github.io/medwise-ai/
+* **GitHub 源码与知识库仓库**：https://github.com/xixiyu954/medwise-ai
+
+> 每次向本仓库 `main` 分支提交更新后，Cloudflare Pages 与 GitHub Pages 均会自动重新构建并同步上线。
+
+## 一、本地打开与知识库维护方式（无需配置任何环境）
+
+1. **直接本地打开**：双击本目录下的 `index.html` 即可在 Chrome / Edge 等浏览器中离线完整体验全部 5 大模块（无需安装 Node/Python，无跨域报错）。
+2. **扩充医药知识库**：可直接用 Excel 或飞书多维表格编辑 `data/*.csv`，并同步维护 `data/knowledge-base.js` 后推送至 GitHub，1 分钟内全网自动生效。
 
 ## 二、项目文件结构说明
 
