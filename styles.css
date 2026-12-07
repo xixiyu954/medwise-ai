@@ -1048,7 +1048,7 @@ h1, h2, h3, h4 {
 
 .pgx-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1094,6 +1094,12 @@ h1, h2, h3, h4 {
 }
 
 .pgx-pill.active .pgx-pill-meta {
+  color: var(--danger-ink);
+}
+
+.pgx-pill.active .code-tag {
+  background: rgba(190, 18, 60, 0.08);
+  border-color: var(--danger-border);
   color: var(--danger-ink);
 }
 
@@ -3485,6 +3491,9 @@ h1, h2, h3, h4 {
 }
 
 @media (max-width: 960px) {
+  .pgx-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .split-workspace,
   .two-col-equal,
   .faers-grid,
@@ -3517,7 +3526,8 @@ h1, h2, h3, h4 {
   .presets-grid,
   .presets-grid-2,
   .schedule-grid,
-  .form-grid-2 {
+  .form-grid-2,
+  .pgx-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .inline-form-row {
