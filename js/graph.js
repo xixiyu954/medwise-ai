@@ -230,7 +230,7 @@ window.MEDWISE_GRAPH = (function () {
         <span><i class="lg-dot" style="background:#dc2626"></i>高危叠加 / 冲突预警</span>
       </div>
       <div class="kg-svg-scroll">
-        <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="auto" role="img" aria-label="药物相互作用药理知识图谱">
+        <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%; height:auto; display:block;" role="img" aria-label="药物相互作用药理知识图谱">
           <rect x="0" y="0" width="${svgW}" height="${svgH}" rx="12" fill="#fcfdfe" />
           ${colHeadersSvg}
           ${edgeSvg}
