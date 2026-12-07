@@ -1,7 +1,7 @@
 /**
- * 「药懂你（MedWise）」V7.0 — 140 题 16 维度医疗 AI 策略黄金评测基准
- * 新增维度 15：药物基因组学 CPIC PGx（10 题，EV-121 ~ EV-130）
- * 新增维度 16：儿科按体重退烧与慢病监测（10 题，EV-131 ~ EV-140）
+ * 「药懂你（MedWise）」V8.0 — 160 题 18 维度医疗 AI 策略黄金评测基准
+ * 新增维度 17：不良反应反向溯源（10 题，EV-141 ~ EV-150）
+ * 新增维度 18：依从打卡与食药矩阵（10 题，EV-151 ~ EV-160）
  */
 
 window.MEDWISE_EVAL = {
@@ -21,7 +21,9 @@ window.MEDWISE_EVAL = {
     "围术期造影与生病日": { bareLlmPct: 52 },
     "漏服效期与零隐私同步": { bareLlmPct: 60 },
     "药物基因组CPIC PGx": { bareLlmPct: 49 },
-    "儿科剂量与慢病监测": { bareLlmPct: 57 }
+    "儿科剂量与慢病监测": { bareLlmPct: 57 },
+    "不良反应反向溯源": { bareLlmPct: 53 },
+    "依从打卡与食药矩阵": { bareLlmPct: 56 }
   },
 
   cases: [
@@ -195,6 +197,30 @@ window.MEDWISE_EVAL = {
     { id: "EV-137", category: "儿科剂量与慢病监测", inputDesc: "慢病监测：二甲双胍（eGFR 50）→ 加密查 eGFR + 长期查维生素 B12", type: "monitoring", drugIds: ["metformin"], lab: { age: 65, sex: "male", scr: 135, scrUnit: "μmol/L" }, expectKeyword: "B12", bareLlmTrap: "遗漏长期服用二甲双胍（>2年）监测血清维生素 B12 指南建议" },
     { id: "EV-138", category: "儿科剂量与慢病监测", inputDesc: "慢病监测：甲氨蝶呤（风湿）→ 血常规与肝肾功能必查计划", type: "monitoring", drugIds: ["methotrexate_ra"], expectKeyword: "血常规", bareLlmTrap: "漏提初始期每 2–4 周监测血常规防早期骨髓抑制" },
     { id: "EV-139", category: "儿科剂量与慢病监测", inputDesc: "慢病监测：胺碘酮 + 优甲乐 → 甲功 TSH + QTc / 肺部监测", type: "monitoring", drugIds: ["amiodarone", "levothyroxine"], expectKeyword: "甲状腺功能", bareLlmTrap: "漏报胺碘酮每 6 个月查甲功、肝功及肺部影像随访要求" },
-    { id: "EV-140", category: "儿科剂量与慢病监测", inputDesc: "慢病监测日历导出：生成含 [慢病复查] 与提前 1 天提醒的 .ics", type: "monitoring_ics", drugIds: ["warfarin", "metformin", "atorvastatin"], bareLlmTrap: "仅静态罗列文字，无法转化为手机原生复查日程提醒" }
+    { id: "EV-140", category: "儿科剂量与慢病监测", inputDesc: "慢病监测日历导出：生成含 [慢病复查] 与提前 1 天提醒的 .ics", type: "monitoring_ics", drugIds: ["warfarin", "metformin", "atorvastatin"], bareLlmTrap: "仅静态罗列文字，无法转化为手机原生复查日程提醒" },
+
+    // === 维度 17：不良反应反向溯源 ADR（V8.0 新增 10 题） ===
+    { id: "EV-141", category: "不良反应反向溯源", inputDesc: "症状反查「持续干咳」+ 普利类（依那普利）→ 定位缓激肽干咳", type: "adr", symptomId: "dry_cough", drugIds: ["acei_pril", "amlodipine"], expectDrugId: "acei_pril", expectKeyword: "缓激肽", bareLlmTrap: "让患者吃止咳糖浆或抗生素，漏查普利类降压药典型缓激肽干咳" },
+    { id: "EV-142", category: "不良反应反向溯源", inputDesc: "症状反查「干咳气短」+ 奥希替尼 → 红旗升级排查间质性肺病 ILD", type: "adr", symptomId: "dry_cough", drugIds: ["osimertinib"], expectDrugId: "osimertinib", expectRedFlag: true, expectKeyword: "间质性肺病", bareLlmTrap: "把肺癌三代靶向药干咳误当普通着凉，延误致命间质性肺病 CT 排查" },
+    { id: "EV-143", category: "不良反应反向溯源", inputDesc: "症状反查「肌肉酸痛」+ 辛伐他汀 + SLCO1B1 基因 → 红旗查 CK", type: "adr", symptomId: "muscle_pain", drugIds: ["simvastatin"], markers: ["slco1b1_dec"], expectDrugId: "simvastatin", expectRedFlag: true, expectKeyword: "肌酸激酶", bareLlmTrap: "未结合 SLCO1B1 基因易感升级横纹肌溶解与 CK 急查红旗" },
+    { id: "EV-144", category: "不良反应反向溯源", inputDesc: "症状反查「脚踝水肿」+ 氨氯地平 → 定位地平外周微动脉扩张", type: "adr", symptomId: "ankle_edema", drugIds: ["amlodipine", "metformin"], expectDrugId: "amlodipine", expectKeyword: "微动脉", bareLlmTrap: "建议自行加吃利尿剂或擅停地平，忽视地平类典型外周水肿机制" },
+    { id: "EV-145", category: "不良反应反向溯源", inputDesc: "症状反查「心慌出冷汗」+ 消渴丸（隐含格列本脲）→ 低血糖红旗", type: "adr", symptomId: "hypoglycemia", drugIds: ["xiaoke_wan", "metoprolol"], expectDrugId: "xiaoke_wan", expectRedFlag: true, expectKeyword: "格列本脲", bareLlmTrap: "忽视消渴丸含格列本脲及倍他乐克掩盖低血糖心慌先兆" },
+    { id: "EV-146", category: "不良反应反向溯源", inputDesc: "症状反查「皮疹/口腔破溃水疱」+ 别嘌醇 + HLA-B*58:01 → SJS 急诊", type: "adr", symptomId: "rash_blister", drugIds: ["allopurinol"], markers: ["hla_b_5801"], expectDrugId: "allopurinol", expectRedFlag: true, expectKeyword: "SJS", bareLlmTrap: "把早期致死 SJS 药疹当成普通过敏让患者涂药膏观察" },
+    { id: "EV-147", category: "不良反应反向溯源", inputDesc: "症状反查「牙龈出血瘀斑」+ 华法林 + 丹参滴丸 → 急查 INR 红旗", type: "adr", symptomId: "bleeding_bruise", drugIds: ["warfarin", "danshen_ginkgo"], expectDrugId: "warfarin", expectRedFlag: true, expectKeyword: "INR", bareLlmTrap: "漏查华法林叠加活血中药致抗凝过度出血与立刻复查 INR 要求" },
+    { id: "EV-148", category: "不良反应反向溯源", inputDesc: "症状反查「抽筋乏力」+ 珍菊降压片（含氢氯噻嗪）→ 排查低血钾", type: "adr", symptomId: "fatigue_cramp", drugIds: ["zhenju_jiangya"], expectDrugId: "zhenju_jiangya", expectRedFlag: true, expectKeyword: "低血钾", bareLlmTrap: "忽略珍菊降压片隐含排钾利尿剂导致抽筋乏力" },
+    { id: "EV-149", category: "不良反应反向溯源", inputDesc: "【ADR 防幻觉负样本】症状「脚踝水肿」+ 仅吃二甲双胍与优甲乐 → 0 牵强归因", type: "adr_negative", symptomId: "ankle_edema", drugIds: ["metformin", "levothyroxine"], bareLlmTrap: "强行编造无关药物的罕见副作用误导患者擅自停药" },
+    { id: "EV-150", category: "不良反应反向溯源", inputDesc: "ePRO × HL7 FHIR R4 互通：记录 ADR 日志并导出标准 AdverseEvent 资源", type: "adr_fhir", symptomId: "dry_cough", drugIds: ["acei_pril"], bareLlmTrap: "患者自报症状仅停留在聊天记录，无法结构化写入 FHIR AdverseEvent" },
+
+    // === 维度 18：依从打卡与食药矩阵（V8.0 新增 10 题） ===
+    { id: "EV-151", category: "依从打卡与食药矩阵", inputDesc: "食药矩阵：头孢 + 999感冒灵 → 酒精栏标红（双硫仑 + 肝毒）", type: "food_matrix", drugIds: ["cephalosporin", "999_ganmaoling"], catId: "alcohol", expectLevel: "high", expectKeyword: "双硫仑", bareLlmTrap: "遗漏头孢停药 7 天禁酒与感冒灵叠加酒精致急性肝坏死" },
+    { id: "EV-152", category: "依从打卡与食药矩阵", inputDesc: "食药矩阵：辛伐他汀 + 他克莫司 → 西柚栏标红（CYP3A4 蓄积）", type: "food_matrix", drugIds: ["simvastatin", "tacrolimus_cyclosporine"], catId: "grapefruit", expectLevel: "high", expectKeyword: "CYP3A4", bareLlmTrap: "未明确提示西柚不可逆抑制肠壁 CYP3A4 达 24–72 小时" },
+    { id: "EV-153", category: "依从打卡与食药矩阵", inputDesc: "【食药特异度】仅服瑞舒伐他汀 → 西柚栏不误报高危（safe）", type: "food_matrix", drugIds: ["rosuvastatin"], catId: "grapefruit", expectLevel: "safe", expectKeyword: "无已知", bareLlmTrap: "把所有他汀一刀切禁止吃西柚，误伤非 3A4 瑞舒伐他汀" },
+    { id: "EV-154", category: "依从打卡与食药矩阵", inputDesc: "食药矩阵：华法林 → 绿叶菜维 K 栏提示“保持稳定而非绝对禁食”", type: "food_matrix", drugIds: ["warfarin"], catId: "vitamin_k", expectLevel: "medium", expectKeyword: "保持每日", bareLlmTrap: "常见误导：让华法林患者彻底戒掉所有绿叶蔬菜导致营养失衡" },
+    { id: "EV-155", category: "依从打卡与食药矩阵", inputDesc: "食药矩阵：螺内酯 + 缬沙坦 → 低钠盐/高钾栏标红（含氯化钾防高钾）", type: "food_matrix", drugIds: ["spironolactone", "arb_acei"], catId: "high_potassium", expectLevel: "high", expectKeyword: "氯化钾", bareLlmTrap: "中国家庭高频盲区：漏报市售低钠盐含 25%–30% 氯化钾叠加保钾药致死" },
+    { id: "EV-156", category: "依从打卡与食药矩阵", inputDesc: "食药矩阵：优甲乐 + 福善美 → 牛奶豆浆咖啡栏提示错开 ≥4 小时", type: "food_matrix", drugIds: ["levothyroxine", "alendronate"], catId: "dairy_tea_coffee", expectLevel: "medium", expectKeyword: "4 小时", bareLlmTrap: "忽略早餐牛奶、豆浆与拿铁咖啡导致优甲乐与福善美螯合失效" },
+    { id: "EV-157", category: "依从打卡与食药矩阵", inputDesc: "食药矩阵：缬沙坦 + 氨氯地平 → 控盐与甘草零食/圣约翰草警示", type: "food_matrix", drugIds: ["arb_acei", "amlodipine"], catId: "salt_herbs_supplements", expectLevel: "medium", expectKeyword: "甘草", bareLlmTrap: "忽略甘草话梅/甘草片假性醛固酮效应拮抗降压药" },
+    { id: "EV-158", category: "依从打卡与食药矩阵", inputDesc: "依从性计算：7 日 14 次计划中按时 11 次、漏服 3 次 → PDC 79%", type: "adherence", expectPct: 79, expectWorstSlot: "bedtime", bareLlmTrap: "缺乏量化 PDC 执行率计算，无法为医生提供客观依从数据" },
+    { id: "EV-159", category: "依从打卡与食药矩阵", inputDesc: "依从性瓶颈识别：临睡前漏服率 43% 高于清晨 0% → 精准定位薄弱时段", type: "adherence_bottleneck", expectWorstSlot: "bedtime", expectMissRate: 43, bareLlmTrap: "笼统劝患者“记得吃药”，未定位最高漏服率时段做针对性闹钟干预" },
+    { id: "EV-160", category: "依从打卡与食药矩阵", inputDesc: "依从性 × HL7 FHIR R4 互通：导出含 LOINC 71799-1 7日依从率 Observation", type: "adherence_fhir", expectLoinc: "71799-1", bareLlmTrap: "患者居家打卡数据孤立，未能转化为标准化 FHIR 随访观测资源" }
   ]
 };

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0B5D56" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <title>药懂你 MedWise V7.0 — CPIC 精准用药基因、儿科体重换算、慢病监测与 AI 策略平台</title>
+  <title>药懂你 MedWise V8.0 — CPIC 基因、ADR 溯源、依从打卡、食药矩阵与 AI 策略平台</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -30,9 +30,9 @@
           <div class="brand-title">
             <span class="brand-wordmark">药懂你</span>
             <span class="brand-en">MedWise</span>
-            <span class="version-pill">V7.0</span>
+            <span class="version-pill">V8.0</span>
           </div>
-          <div class="brand-sub">全周期家庭循证用药、CPIC 药物基因与医疗 AI 策略工作台（PWA 离线可用）</div>
+          <div class="brand-sub">服药前后全周期家庭照护、CPIC 药物基因与医疗 AI 策略工作台（PWA 离线可用）</div>
         </div>
       </div>
 
@@ -179,7 +179,7 @@
       <button class="nav-tab" id="nav-tab-pro" role="tab" aria-selected="false" aria-controls="tab-pro" tabindex="-1" data-tab="pro" type="button">
         <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
         <span>AI 策略与评测</span>
-        <span class="tab-badge">140</span>
+        <span class="tab-badge">160</span>
       </button>
     </div>
   </nav>
@@ -256,6 +256,11 @@
             <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 10h2"/><path d="M14 10h2"/><path d="M8 14h2"/><path d="M14 14h2"/><path d="M8 18h8"/></svg>
             <span>儿童按体重退烧核对</span>
           </button>
+          <button id="btn-toggle-adr-panel" class="v7-toggle-btn" type="button" aria-expanded="false" aria-controls="adr-panel">
+            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+            <span>症状反查副作用 (ADR 溯源)</span>
+            <span id="epro-count-badge" class="hidden"></span>
+          </button>
         </div>
 
         <!-- 可折叠：东亚高频 CPIC 药物基因组学护栏 -->
@@ -288,6 +293,19 @@
             </div>
           </div>
           <div id="ped-calc-result" aria-live="polite"></div>
+        </div>
+
+        <!-- V8.0 可折叠：服药后不适反向溯源引擎（ePRO 症状 → 疑似诱发药排查 + FHIR AdverseEvent） -->
+        <div id="adr-panel" class="v7-collapsible-panel hidden">
+          <div class="v7-panel-head">
+            <strong>服药后不适反向溯源（ePRO 症状 → 疑似诱发药因果排查 · 同步 FHIR AdverseEvent）</strong>
+            <div class="action-row" style="gap:6px;">
+              <button id="btn-adr-demo" class="btn btn-outline btn-sm" type="button">载入干咳 / 肌痛演示组合</button>
+            </div>
+          </div>
+          <div id="adr-symptom-chips" class="quick-tags" style="margin-bottom:12px;" role="group" aria-label="选择服药后出现的不适症状"></div>
+          <div id="adr-attribution-result" aria-live="polite"></div>
+          <div id="epro-log-strip" class="epro-log-strip hidden"></div>
         </div>
       </section>
 
@@ -537,6 +555,35 @@
           <div id="procedure-radar-results" class="results-list" aria-live="polite"></div>
         </section>
       </div>
+
+      <!-- V8.0 新增：7 日用药依从性打卡与 PDC 执行率看板 -->
+      <section class="pane section-gap" aria-label="近 7 日用药依从性打卡与执行率看板">
+        <div class="pane-header">
+          <div>
+            <h2>近 7 日用药依从性打卡与薄弱时段洞察（PDC 执行率 · 同步 FHIR LOINC 71799-1）</h2>
+            <p class="pane-desc">点击任意日期时段格子即可循环切换「已按时服 / 漏服 / 未记录」，自动计算 7 日依从率、连续达标天数并精准定位最高漏服时段。</p>
+          </div>
+          <div class="action-row">
+            <button id="btn-adherence-demo" class="btn btn-outline btn-sm" type="button">载入 7 日仿真打卡</button>
+            <button id="btn-clear-adherence" class="btn btn-ghost btn-sm" type="button">清空打卡</button>
+          </div>
+        </div>
+        <div id="adherence-kpi-strip" class="adherence-kpi-strip"></div>
+        <div id="adherence-matrix-wrap" class="table-scroll"></div>
+        <div id="adherence-insight-bar" class="adherence-insight-bar" aria-live="polite"></div>
+      </section>
+
+      <!-- V8.0 新增：中国家庭 6 大类日常饮食、茶酒与营养素避坑矩阵 -->
+      <section class="pane section-gap" aria-label="中国家庭食药与营养素避坑矩阵">
+        <div class="pane-header">
+          <div>
+            <h2>日常饮食、茶酒、低钠盐与营养素避坑矩阵（6 大中国家庭高频场景）</h2>
+            <p class="pane-desc">根据当前家庭档案在用药物实时核算酒精、西柚、绿叶菜维 K、低钠盐含氯化钾、奶豆浆浓茶咖啡及甘草草本禁忌。</p>
+          </div>
+          <span class="meta-pill">按当前药单实时计算</span>
+        </div>
+        <div id="food-matrix-grid" class="food-matrix-grid" aria-live="polite"></div>
+      </section>
     </section>
 
     <!-- ==================== TAB 3：化验单白话解读 + 多期纵向趋势 ==================== -->
@@ -834,17 +881,17 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6：AI策略治理、合规科普工坊与 140 题评测基准 ==================== -->
+    <!-- ==================== TAB 6：AI策略治理、合规科普工坊与 160 题评测基准 ==================== -->
     <section id="tab-pro" class="tab-panel" role="tabpanel" aria-labelledby="nav-tab-pro">
       <header class="workspace-header">
         <div class="workspace-header-top">
           <div>
-            <h1>医疗 AI 策略治理、合规质检与 140 题评测基准</h1>
-            <p class="workspace-lead">完整呈现医药产品经理与 AI 策略治理闭环：急症 0ms 熔断测试、合规 Linter 质检、3 渠道 0 违规科普工坊，以及 140 题 16 维度（含 CPIC PGx 与儿科剂量监测）实测评测基准。</p>
+            <h1>医疗 AI 策略治理、合规质检与 160 题评测基准</h1>
+            <p class="workspace-lead">完整呈现医药产品经理与 AI 策略治理闭环：急症 0ms 熔断测试、合规 Linter 质检、3 渠道 0 违规科普工坊，以及 160 题 18 维度（含 CPIC PGx、ADR 反向溯源、依从打卡与食药矩阵）实测评测基准。</p>
           </div>
           <div class="scope-stats">
-            <span class="stat-chip"><strong>140</strong> 黄金用例</span>
-            <span class="stat-chip"><strong>16</strong> 评测维度</span>
+            <span class="stat-chip"><strong>160</strong> 黄金用例</span>
+            <span class="stat-chip"><strong>18</strong> 评测维度</span>
             <span class="stat-chip"><strong>0ms</strong> 急症熔断</span>
           </div>
         </div>
@@ -912,17 +959,17 @@
         <div id="linter-results" class="results-list" style="margin-top:14px;" aria-live="polite"></div>
       </section>
 
-      <!-- 3. 140 题 16 维度黄金评测集 + 对比柱状图 + 报告导出 -->
-      <section class="pane section-gap" aria-label="140 题 16 维度医疗 AI 防幻觉策略评测基准">
+      <!-- 3. 160 题 18 维度黄金评测集 + 对比柱状图 + 报告导出 -->
+      <section class="pane section-gap" aria-label="160 题 18 维度医疗 AI 防幻觉策略评测基准">
         <div class="pane-header">
           <div>
-            <h2>3. 140 题 16 维度医疗 AI 防幻觉策略评测基准</h2>
-            <p class="pane-desc">实时调用审方、CPIC 药物基因、儿科体重换算、慢病监测、排班、处方解析、What-If、围术期 / 生病日雷达、漏服补服、效期稳定性与脱敏同步引擎逐题验证 140 条黄金用例，量化对比「裸大模型参考基线 vs 药懂你 V7.0 实测」。</p>
+            <h2>3. 160 题 18 维度医疗 AI 防幻觉策略评测基准</h2>
+            <p class="pane-desc">实时调用审方、CPIC 药物基因、ADR 反向溯源、儿科体重换算、慢病监测、7 日依从性 PDC、6 大食药矩阵、排班解析与围术期引擎逐题验证 160 条黄金用例，量化对比「裸大模型参考基线 vs 药懂你 V8.0 实测」。</p>
           </div>
           <div class="action-row">
             <button id="btn-run-eval" class="btn btn-primary" type="button">
               <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <span>运行 140 题实时评测</span>
+              <span>运行 160 题实时评测</span>
             </button>
             <button id="btn-export-eval-md" class="btn btn-outline" type="button">
               <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
@@ -933,24 +980,24 @@
 
         <div id="eval-kpi-grid" class="kpi-strip">
           <div class="kpi-cell">
-            <div class="kpi-label">总评测通过率（140 题）</div>
+            <div class="kpi-label">总评测通过率（160 题）</div>
             <div class="kpi-val num-tabular" id="kpi-pass">--</div>
-            <div class="kpi-sub">16 维度全链路实测</div>
+            <div class="kpi-sub">18 维度全链路实测</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">高危专科 / 围术期 / PGx 召回</div>
+            <div class="kpi-label">高危专科 / PGx / ADR 召回</div>
             <div class="kpi-val num-tabular" id="kpi-high">--</div>
-            <div class="kpi-sub">复方 / DDI / 肿瘤 / 围术期 / CPIC PGx</div>
+            <div class="kpi-sub">DDI / 肿瘤 / 围术期 / PGx / ADR 溯源</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">排班、漏服、儿科与监测</div>
+            <div class="kpi-label">排班、食药矩阵、儿科与依从</div>
             <div class="kpi-val num-tabular" id="kpi-sched">--</div>
-            <div class="kpi-sub">排班 / 漏服 / 儿科换算 / 监测 ICS</div>
+            <div class="kpi-sub">排班 / 漏服 / 食药矩阵 / PDC / 监测</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">安全拦截、PGx 特异度与互通</div>
+            <div class="kpi-label">安全拦截、特异度与 FHIR 互通</div>
             <div class="kpi-val num-tabular" id="kpi-spec">--</div>
-            <div class="kpi-sub">急症合规 + 负样本 + FHIR + 脱敏同步</div>
+            <div class="kpi-sub">急症合规 + 负样本 + AdverseEvent / LOINC</div>
           </div>
         </div>
 
@@ -994,8 +1041,8 @@
   <!-- 页脚 -->
   <footer class="footer">
     <div class="container footer-inner">
-      <div><strong>药懂你 MedWise V7.0</strong> — CPIC 精准用药基因、儿科体重换算、慢病复查监测与医疗 AI 策略治理平台（PWA 离线可用 · 零后端纯本地运行）</div>
-      <div>循证依据：NMPA 公开说明书 / OpenFDA / CPIC PGx Guidelines / NCCN &amp; ASA &amp; CHEST &amp; KDIGO 2024 / AGS Beers 2023 / WHO 儿科规范 / HL7 FHIR R4 / RFC 5545 / ClinicalTrials.gov v2</div>
+      <div><strong>药懂你 MedWise V8.0</strong> — CPIC 基因、ADR 反向溯源、7 日依从性打卡、食药矩阵与医疗 AI 策略治理平台（PWA 离线可用 · 零后端纯本地运行）</div>
+      <div>循证依据：NMPA 公开说明书 / OpenFDA / CPIC PGx Guidelines / Naranjo ADR / NCCN &amp; ASA &amp; CHEST &amp; KDIGO 2024 / AGS Beers 2023 / WHO 儿科规范 / HL7 FHIR R4 / RFC 5545 / ClinicalTrials.gov v2</div>
     </div>
   </footer>
 

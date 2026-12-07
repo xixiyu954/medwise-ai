@@ -11,11 +11,12 @@
 
 window.MEDWISE_KB = {
   meta: {
-    version: "7.0.0",
+    version: "8.0.0",
     updatedAt: "2026-12-07",
     sources: [
       "国家药品监督管理局（NMPA）公开药品说明书 & 不良反应信息通报",
       "OpenFDA Drug Labeling & FAERS 公开数据",
+      "CPIC 药物基因组学临床实施指南（PGx）",
       "AGS Beers Criteria 2023（老年潜在不适当用药准则）",
       "NCCN / CSCO 肿瘤合理用药与药物相互作用共识",
       "KDIGO 2024 CKD 指南（CKD-EPI 2021） & HL7 FHIR R4 标准数据模型",
@@ -121,6 +122,20 @@ window.MEDWISE_KB = {
       doctorQuestions: ["“医生，结合亚洲人/我的基因高敏特点，华法林起始剂量和首次复查 INR 的时间怎么安排最稳妥？”"],
       source: "CPIC Guideline for Pharmacogenetics-Guided Warfarin Dosing"
     }
+  ],
+
+  // ==================== 1C. V8.0 患者自报不适症状（ePRO）反向溯源目录 ====================
+  adrSymptoms: [
+    { id: "dry_cough", label: "持续刺激性干咳 / 气短", short: "干咳 / 气短" },
+    { id: "muscle_pain", label: "肌肉酸痛无力 / 茶色尿", short: "肌肉酸痛" },
+    { id: "ankle_edema", label: "下肢或脚踝对称水肿", short: "脚踝水肿" },
+    { id: "bleeding_bruise", label: "牙龈出血 / 瘀斑 / 黑便", short: "出血 / 瘀斑" },
+    { id: "hypoglycemia", label: "心慌手抖 / 出冷汗（低血糖）", short: "心慌低血糖" },
+    { id: "rash_blister", label: "新发皮疹 / 口腔破溃 / 水疱", short: "皮疹 / 水疱" },
+    { id: "dizziness_fall", label: "头晕 / 起身眼前发黑", short: "头晕目眩" },
+    { id: "gi_upset", label: "胃痛反酸 / 恶心腹胀", short: "胃痛 / 反酸" },
+    { id: "fatigue_cramp", label: "抽筋乏力 / 心悸（电解质）", short: "抽筋 / 心悸" },
+    { id: "drowsiness_drymouth", label: "明显嗜睡困倦 / 口干", short: "嗜睡 / 口干" }
   ],
 
   // ==================== 2. 75 项全量药品 / 心血管代谢新药 / 肿瘤靶向 / 窄窗药 / 中药与饮食因子 ====================

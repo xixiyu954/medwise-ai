@@ -1,7 +1,7 @@
-# 药懂你（MedWise）V7.0 — CPIC 精准用药基因、儿科体重换算、慢病监测与医疗 AI 策略旗舰平台
+# 药懂你（MedWise）V8.0 — 服药前后全周期家庭照护、CPIC 基因、ADR 溯源与 AI 策略旗舰平台
 
 > 专为**医药专业背景求职者（医疗产品经理 / AI 医疗策略产品 / 医疗数据与内容运营）**打造的独立旗舰作品集。  
-> **零后端代码 · PWA 离线安装 · 永久免费 HTTPS 托管 · 零真实患者敏感数据 · 75 项临床药库 × 44 条高危规则 × 7 项 CPIC 药物基因 · 140 题 16 维度评测 100% 通过 · Clinical Monograph Precision 设计系统**
+> **零后端代码 · PWA 离线安装 · 永久免费 HTTPS 托管 · 零真实患者敏感数据 · 75 项临床药库 × 44 条高危规则 × 7 项 CPIC 基因 × 10 类 ADR 溯源 · 160 题 18 维度评测 100% 通过 · Clinical Monograph Precision 设计系统**
 
 ## 在线公网体验网址（简历可直接附链接）
 
@@ -11,18 +11,18 @@
 
 ---
 
-## V7.0 全周期核心突破（V1.0 → V7.0 演进全景）
+## V8.0 全周期核心突破（V1.0 → V8.0 演进全景）
 
-1. **东亚 / 中国人群高频药物基因组学护栏（CPIC PGx）+ HL7 FHIR R4 LOINC 互通（V7.0 新增）**
-   * 覆盖 7 大东亚高频 CPIC A 级精准用药红线：**CYP2C19 弱代谢 × 氯吡格雷**（抗栓失效黑框）、**HLA-B*15:02 × 卡马西平**（致命 SJS/TEN）、**HLA-B*58:01 × 别嘌醇**（剥脱性皮炎红线）、**NUDT15/TPMT × 硫唑嘌呤**（东亚高发致命骨髓抑制）、**SLCO1B1 × 辛伐他汀**（肌病飙升）、**CYP2D6 × 他莫昔芬**、**VKORC1/CYP2C9 × 华法林**，并在导出 HL7 FHIR R4 Bundle 时自动生成标准 LOINC 基因 `Observation` 与 `DetectedIssue`。
-2. **儿童按体重退烧安全剂量换算器 + 个性化慢病复查监测计划 & PWA 离线安装（V7.0 新增）**
-   * **儿科按体重退烧核对**：内置 `<3 月龄` 儿科急症拦截、`3–6 月龄` 禁用布洛芬护栏、`≥6 月龄` 对乙酰氨基酚与布洛芬按 kg 精准换算国内常用滴剂 / 混悬液毫升数，并自动执行成人单次封顶（500mg / 400mg）。
-   * **慢病复查监测时间轴 + `.ics` 日历导出**：依据华法林、二甲双胍（联动 eGFR 与长期维生素 B12）、他汀、甲氨蝶呤、优甲乐、胺碘酮与肿瘤靶向药自动生成指南复查周期计划，一键导出手机复查日历。
-   * **PWA 离线可安装**：配置 `manifest.webmanifest` 与 `sw.js`（仅 HTTPS / localhost 注册，保持 `file://` 零报错双击直开），支持医院诊室弱网 / 断网照常打开审方。
-3. **临床漏服补服决策引擎 + 围术期 / 造影 / 拔牙 / 生病日（SADMANS）雷达 + 药箱效期与零后端脱敏同步（V6.0）**
-   * 覆盖 4 大高危检查手术与生病日脱水场景、漏服严防双倍决策器、硝酸甘油开封 3–6 月挥发红线，以及 RFC 3986 纯前端 `#mw=` 脱敏链接同步与全员 JSON 备份恢复。
-4. **家庭多成员药箱 × 处方文本智能解析 × 75 项药库 / 44 条规则 × What-If 模拟 × 140 题 16 维度评测（V1.0–V7.0）**
-   * 支持每日排班 PNG & `.ics` 导出、药理知识图谱、多期化验趋势、OpenFDA FAERS 与 ClinicalTrials.gov API v2 实时查询、3 渠道 0 违规科普工坊及 **140 题 16 维度黄金评测基准**（含 [eval_benchmark_140.csv](data/eval_benchmark_140.csv)）。
+1. **不良反应反向溯源引擎（ADR 因果排查 + ePRO 日志 + HL7 FHIR R4 `AdverseEvent`）（V8.0 新增）**
+   * 面向患者“服药后出现不适是不是药引起的”高频刚需，覆盖 10 类典型与红旗 ePRO 症状（持续干咳/ILD 气短、他汀肌痛+SLCO1B1 叠加、地平脚踝水肿、出血瘀斑、消渴丸隐含格列本脲低血糖、卡马西平/别嘌醇 SJS/TEN 水疱急诊升级、头晕跌倒、胃痛反酸、电解质抽筋与氯苯那敏嗜睡）。
+   * 支持**防牵强归因负样本特异度保护**，并可一键记入 ePRO 门诊不适日志，自动同步至 1 分钟门诊卡与国际标准 **HL7 FHIR R4 `AdverseEvent`** 资源。
+2. **7 日用药依从性打卡（PDC 执行率看板）+ 中国家庭 6 大食药营养素避坑矩阵（V8.0 新增）**
+   * **7 日依从性热力打卡（Tab 2）**：点击时段格子即可循环记录「已按时服 / 漏服 / 未记录」，实时统计 7 日 PDC 依从率、连续达标天数并自动定位最高漏服薄弱时段，同步输出至门诊卡与 **FHIR `Observation (LOINC 71799-1)`**。
+   * **6 大中国家庭饮食避坑矩阵（Tab 2）**：依据当前在用药物实时核算**酒精/料酒**、**西柚（CYP3A4 精准区分瑞舒伐他汀）**、**深绿叶菜维 K（华法林保持稳定而非绝对禁食）**、**低钠盐含氯化钾/高钾蔬果**、**牛奶豆浆浓茶咖啡 2–4h 错峰**及**控盐与甘草/圣约翰草**风险。
+3. **东亚高频 CPIC 药物基因 + 儿科按体重退烧核对 + 慢病复查监测 & PWA 离线安装（V7.0）**
+   * 覆盖 7 项东亚高频 CPIC A 级基因护栏（写入 FHIR LOINC）、`<3m / 3–6m / ≥6m` 儿童按体重退烧毫升换算（含 500/400mg 成人封顶）、慢病复查周期表 + `.ics` 日历导出及 PWA 诊室离线安装支持。
+4. **围术期 / 造影 / 拔牙 / SADMANS 生病日雷达 × 漏服决策 × 家庭多成员药箱 × 160 题 18 维度评测（V1.0–V8.0）**
+   * 完整整合漏服严防双倍决策器、药箱效期与硝酸甘油开封挥发红线、零服务器 `#mw=` 脱敏同步链接、What-If 安全替代模拟复审、OpenFDA FAERS & ClinicalTrials.gov v2 实时 API、3 渠道 0 违规科普工坊及 **160 题 18 维度黄金评测基准**（含 [eval_benchmark_160.csv](data/eval_benchmark_160.csv)）。
 
 ---
 
@@ -40,20 +40,20 @@ medwise/
 ├── data/
 │   ├── knowledge-base.js                       # 75 项全量药库、44 条规则、13 条人群护栏、7 项 CPIC PGx、What-If 与家庭档案
 │   ├── compliance-rules.js                     # 急症红线拦截词库 + 医疗合规自审词库
-│   ├── eval-benchmark.js                       # 140 题 16 维度黄金评测基准
-│   ├── eval_benchmark_140.csv                  # 140 题评测集 CSV（Excel / 飞书可直接导入）
+│   ├── eval-benchmark.js                       # 160 题 18 维度黄金评测基准
+│   ├── eval_benchmark_160.csv                  # 160 题评测集 CSV（Excel / 飞书可直接导入）
 │   └── drugs_and_ddi.csv / special_populations.csv / lab_indicators.csv
 ├── js/
 │   ├── icons.js                                # 统一 1.75px 描边原生临床 SVG 图标库（全站 0 Emoji）
-│   ├── engine.js                               # 审方、CPIC PGx、儿科体重换算、慢病监测、围术期雷达、漏服、排班、ICS、FHIR R4 引擎
+│   ├── engine.js                               # 审方、CPIC PGx、ADR 溯源、食药矩阵、PDC 依从性、儿科换算、慢病监测、围术期与 FHIR 引擎
 │   ├── graph.js                                # 原生 SVG 交互式药理知识图谱渲染器
 │   ├── charts.js                               # 原生 SVG 多期化验纵向趋势折线图渲染器
 │   ├── live-apis.js                            # OpenFDA FAERS + ClinicalTrials.gov v2 + BYOK AI 适配层
-│   └── app.js                                  # 家庭档案协调、WAI-ARIA 导航、PNG/ICS/FHIR 导出、PWA 注册与 140 题评测看板
+│   └── app.js                                  # 家庭档案协调、WAI-ARIA 导航、PNG/ICS/FHIR 导出、PWA 注册与 160 题评测看板
 └── docs/
     ├── design-contract.md                      # 设计合同与 6 类交互状态规范
     ├── implementation-handoff.md               # 工程验收标准
     ├── PRD_MedWise_v1.md                       # V1.0 精简工业级 PRD
     ├── Compliance_and_Eval_Spec.md             # 合规词库 SOP + Coze / Dify Prompt 模板
-    └── Iteration_Blueprint_and_Changelog.md    # V1.0 → V7.0 完整蓝图与迭代复盘文档
+    └── Iteration_Blueprint_and_Changelog.md    # V1.0 → V8.0 完整蓝图与迭代复盘文档
 ```

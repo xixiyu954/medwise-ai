@@ -1,5 +1,5 @@
 /**
- * 「药懂你（MedWise）」V7.0 主交互控制器（Clinical Monograph Precision · CPIC 精准用药基因、儿科体重换算与 AI 策略平台）
+ * 「药懂你（MedWise）」V8.0 主交互控制器（Clinical Monograph Precision · CPIC 基因、ADR 溯源、依从打卡与 AI 策略平台）
  */
 
 (function () {
@@ -11,8 +11,8 @@
   const EvalBench = window.MEDWISE_EVAL;
   const Icons = window.MEDWISE_ICONS;
 
-  const STORAGE_KEY = "medwise_v70_local_state";
-  const LEGACY_KEYS = ["medwise_v60_local_state", "medwise_v50_local_state", "medwise_v40_local_state", "medwise_v30_local_state"];
+  const STORAGE_KEY = "medwise_v80_local_state";
+  const LEGACY_KEYS = ["medwise_v70_local_state", "medwise_v60_local_state", "medwise_v50_local_state", "medwise_v40_local_state", "medwise_v30_local_state"];
   const VALID_TABS = ["drugs", "schedule", "labs", "trials", "card", "pro"];
 
   function cloneDefaultProfiles() {
@@ -21,6 +21,8 @@
       drugIds: [...(p.drugIds || [])],
       unknownDrugs: [...(p.unknownDrugs || [])],
       pgxMarkers: [...(p.pgxMarkers || [])],
+      eproLogs: [...(p.eproLogs || [])],
+      adherenceLog: { ...(p.adherenceLog || {}) },
       expiryMap: { ...(p.expiryMap || {}) },
       labs: { ...(p.labs || {}) },
       labHistory: (p.labHistory || []).map((h) => ({ ...h }))
@@ -37,6 +39,9 @@
     pgxMarkers: [],
     pedAgeBand: "over_6m",
     pedWeight: "15",
+    activeAdrSymptom: "dry_cough",
+    eproLogs: [],
+    adherenceLog: {},
     selectedDrugIds: [],
     unknownDrugs: [],
     expiryMap: {},
@@ -114,6 +119,8 @@
     if (!prof) return;
     prof.population = state.population;
     prof.pgxMarkers = [...(state.pgxMarkers || [])];
+    prof.eproLogs = (state.eproLogs || []).map((x) => ({ ...x, suspectDrugs: [...(x.suspectDrugs || [])] }));
+    prof.adherenceLog = { ...(state.adherenceLog || {}) };
     prof.drugIds = [...state.selectedDrugIds];
     prof.unknownDrugs = [...state.unknownDrugs];
     prof.expiryMap = JSON.parse(JSON.stringify(state.expiryMap || {}));
@@ -129,6 +136,8 @@
     state.activeProfileId = target.id;
     state.population = target.population || "adult";
     state.pgxMarkers = [...(target.pgxMarkers || [])];
+    state.eproLogs = (target.eproLogs || []).map((x) => ({ ...x, suspectDrugs: [...(x.suspectDrugs || [])] }));
+    state.adherenceLog = { ...(target.adherenceLog || {}) };
     state.selectedDrugIds = [...(target.drugIds || [])];
     state.unknownDrugs = [...(target.unknownDrugs || [])];
     state.expiryMap = JSON.parse(JSON.stringify(target.expiryMap || {}));
@@ -182,6 +191,8 @@
         familyProfiles: state.familyProfiles,
         population: state.population,
         pgxMarkers: state.pgxMarkers,
+        eproLogs: state.eproLogs,
+        adherenceLog: state.adherenceLog,
         selectedDrugIds: state.selectedDrugIds,
         unknownDrugs: state.unknownDrugs,
         labs: state.labs,
@@ -212,6 +223,8 @@
       if (saved.activeProfileId) state.activeProfileId = saved.activeProfileId;
       if (saved.population) state.population = saved.population;
       if (Array.isArray(saved.pgxMarkers)) state.pgxMarkers = saved.pgxMarkers;
+      if (Array.isArray(saved.eproLogs)) state.eproLogs = saved.eproLogs;
+      if (saved.adherenceLog && typeof saved.adherenceLog === "object") state.adherenceLog = saved.adherenceLog;
       if (Array.isArray(saved.selectedDrugIds)) state.selectedDrugIds = saved.selectedDrugIds;
       if (Array.isArray(saved.unknownDrugs)) state.unknownDrugs = saved.unknownDrugs;
       if (saved.labs) Object.assign(state.labs, saved.labs);
@@ -407,6 +420,8 @@
         roleTag: "自定义",
         population: pop,
         pgxMarkers: [],
+        eproLogs: [],
+        adherenceLog: {},
         drugIds: [],
         unknownDrugs: [],
         expiryMap: {},
@@ -573,6 +588,63 @@
     };
     pedWeightEl.addEventListener("input", onPedWeight);
     pedWeightEl.addEventListener("change", onPedWeight);
+
+    // V8.0 不良反应反向溯源（ePRO 症状 → 当前药单排查 + 写入 FHIR AdverseEvent）
+    const adrToggleBtn = $("btn-toggle-adr-panel");
+    const adrPanel = $("adr-panel");
+    adrToggleBtn.addEventListener("click", () => {
+      const hidden = adrPanel.classList.toggle("hidden");
+      adrToggleBtn.setAttribute("aria-expanded", String(!hidden));
+      if (!hidden) renderAdrPanel();
+    });
+
+    $("adr-symptom-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip-btn");
+      if (!btn) return;
+      state.activeAdrSymptom = btn.dataset.symId;
+      track("adr_symptom_checked", { symptom: state.activeAdrSymptom });
+      renderAdrPanel();
+    });
+
+    $("btn-adr-demo").addEventListener("click", () => {
+      state.population = "elderly";
+      state.selectedDrugIds = ["acei_pril", "simvastatin", "amlodipine", "xiaoke_wan"];
+      state.unknownDrugs = [];
+      state.pgxMarkers = ["slco1b1_dec"];
+      state.activeAdrSymptom = "dry_cough";
+      adrPanel.classList.remove("hidden");
+      adrToggleBtn.setAttribute("aria-expanded", "true");
+      track("adr_demo_loaded");
+      renderAllViews();
+      showToast("已载入干咳 / 肌痛 / 水肿 / 低血糖演示组合，点击上方症状按钮即可实时溯源");
+    });
+
+    $("adr-attribution-result").addEventListener("click", (e) => {
+      const logBtn = e.target.closest("#btn-log-epro-entry");
+      if (!logBtn) return;
+      const selectedDrugs = state.selectedDrugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+      const adr = Engine.attributeAdverseSymptom(selectedDrugs, state.activeAdrSymptom, state.pgxMarkers);
+      const entry = {
+        id: "epro_" + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        symptomId: adr.symptomId,
+        symptomLabel: adr.symptomLabel,
+        hasRedFlag: adr.hasRedFlag,
+        suspectDrugs: adr.culprits.map((c) => c.drugName.split("（")[0])
+      };
+      state.eproLogs.unshift(entry);
+      if (state.eproLogs.length > 12) state.eproLogs.pop();
+      track("epro_adr_logged", { symptom: entry.symptomId, culprits: entry.suspectDrugs.length });
+      renderAllViews();
+      showToast(`已将「${entry.symptomLabel}」记入 ePRO 门诊不适日志，并同步写入 HL7 FHIR AdverseEvent`);
+    });
+
+    $("epro-log-strip").addEventListener("click", (e) => {
+      if (!e.target.closest("#btn-clear-epro-logs")) return;
+      state.eproLogs = [];
+      renderAllViews();
+      showToast("已清空当前档案 ePRO 不适记录");
+    });
 
     const quickIds = [
       "999_ganmaoling",
@@ -1072,6 +1144,126 @@
     renderExpiryPanel(selectedDrugs);
     renderPgxPanel();
     renderPediatricCalc();
+    renderAdrPanel(selectedDrugs);
+  }
+
+  function renderAdrPanel(selectedDrugsArg) {
+    const chipsEl = $("adr-symptom-chips");
+    const outEl = $("adr-attribution-result");
+    const logStripEl = $("epro-log-strip");
+    const badgeEl = $("epro-count-badge");
+    if (!chipsEl || !outEl) return;
+
+    const selectedDrugs =
+      selectedDrugsArg ||
+      state.selectedDrugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+
+    if (badgeEl) {
+      if (state.eproLogs.length > 0) {
+        badgeEl.className = "pgx-active-badge";
+        badgeEl.textContent = `已记 ${state.eproLogs.length} 条`;
+      } else {
+        badgeEl.className = "hidden";
+        badgeEl.textContent = "";
+      }
+    }
+
+    chipsEl.innerHTML = (KB.adrSymptoms || [])
+      .map(
+        (s) =>
+          `<button class="chip-btn ${s.id === state.activeAdrSymptom ? "selected" : ""}" data-sym-id="${escapeHtml(s.id)}" type="button">${escapeHtml(s.short)}</button>`
+      )
+      .join("");
+
+    if (selectedDrugs.length === 0) {
+      outEl.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">${icon("stethoscope", 18)}</div>
+          <div class="empty-state-body">
+            <strong>等待匹配在用药物进行不适溯源</strong>
+            <p>请先勾选当前在用药物，或点击右上角「载入干咳 / 肌痛演示组合」，系统将基于 Naranjo 临床药学因果思维反向排查疑似诱发药。</p>
+          </div>
+        </div>`;
+    } else {
+      const adr = Engine.attributeAdverseSymptom(selectedDrugs, state.activeAdrSymptom, state.pgxMarkers);
+      if (adr.culprits.length === 0) {
+        outEl.innerHTML = `
+          <article class="risk-block risk-block-safe">
+            <div class="risk-block-bar">
+              <span class="severity-tag tag-safe">${icon("checkCircle", 14)}<span>暂未匹配高频典型诱发药 · 防牵强归因</span></span>
+              <button id="btn-log-epro-entry" class="btn btn-outline btn-sm" type="button">记入 ePRO 门诊日志</button>
+            </div>
+            <div class="risk-block-body">
+              <h3 class="risk-title">症状「${escapeHtml(adr.symptomLabel)}」与当前药单暂未命中典型关联</h3>
+              <p class="risk-plain">${escapeHtml(adr.negativeNote)}</p>
+              <div class="doctor-q-section">
+                <div class="doctor-q-title">${icon("messageSquare", 14)}<span>建议就医这样描述</span></div>
+                <ul><li>${escapeHtml(adr.doctorQuestion)}</li></ul>
+              </div>
+              <div class="source-cite">依据：${escapeHtml(adr.source)}</div>
+            </div>
+          </article>`;
+      } else {
+        const blocks = adr.culprits
+          .map((c) => {
+            const sev = c.redFlag ? "high" : "medium";
+            return `
+              <article class="risk-block risk-block-${sev}">
+                <div class="risk-block-bar">
+                  <span class="severity-tag tag-${sev}">${icon(c.redFlag ? "alertOctagon" : "alertTriangle", 14)}<span>${escapeHtml(c.likelihood)}</span></span>
+                  <span class="code-tag">${c.redFlag ? "高危红旗优先排查" : "常见可控不良反应"}</span>
+                </div>
+                <div class="risk-block-body">
+                  <h3 class="risk-title">疑似关联药物：${escapeHtml(c.drugName)}</h3>
+                  <p class="risk-plain"><strong>药理机制：</strong>${escapeHtml(c.mechanism)}</p>
+                  <p class="risk-plain" style="margin-top:5px;"><strong>处置建议：</strong>${escapeHtml(c.action)}</p>
+                </div>
+              </article>`;
+          })
+          .join("");
+        outEl.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <span style="font-size:0.83rem; font-weight:700; color:${adr.hasRedFlag ? "var(--danger-ink)" : "var(--ink-primary)"};">
+              针对「${escapeHtml(adr.symptomLabel)}」，在当前药单中定位到 ${adr.culprits.length} 项疑似关联药（切勿擅自停药）：
+            </span>
+            <button id="btn-log-epro-entry" class="btn btn-primary btn-sm" type="button">一键记入 ePRO 门诊不适日志</button>
+          </div>
+          <div class="results-list">${blocks}</div>
+          <div class="doctor-q-section" style="margin-top:10px;">
+            <div class="doctor-q-title">${icon("messageSquare", 14)}<span>复诊沟通话术</span></div>
+            <ul><li>${escapeHtml(adr.doctorQuestion)}</li></ul>
+            <div class="source-cite">依据：${escapeHtml(adr.source)}</div>
+          </div>`;
+      }
+    }
+
+    if (logStripEl) {
+      if (state.eproLogs.length > 0) {
+        logStripEl.classList.remove("hidden");
+        logStripEl.innerHTML = `
+          <div class="epro-log-head">
+            <span>已记录 ePRO 门诊不适日志（${state.eproLogs.length} 条 · 自动同步门诊卡与 HL7 FHIR AdverseEvent）</span>
+            <button id="btn-clear-epro-logs" class="link-btn" type="button">清空日志</button>
+          </div>
+          <div class="epro-log-list">
+            ${state.eproLogs
+              .slice(0, 5)
+              .map(
+                (ev) => `
+              <div class="epro-log-item">
+                <span><strong>[${escapeHtml(ev.date)}] ${escapeHtml(ev.symptomLabel)}</strong> → 疑似关联：${escapeHtml(
+                  ev.suspectDrugs.length > 0 ? ev.suspectDrugs.join("、") : "暂未指向典型药"
+                )}</span>
+                <span class="code-tag">${ev.hasRedFlag ? "红旗优先" : "常规随访"}</span>
+              </div>`
+              )
+              .join("")}
+          </div>`;
+      } else {
+        logStripEl.classList.add("hidden");
+        logStripEl.innerHTML = "";
+      }
+    }
   }
 
   function renderPgxPanel() {
@@ -1299,6 +1491,46 @@
       renderAllViews();
       showToast("已载入围术期 / 造影 / 生病日综合演示组合（6 药 + eGFR 50.2）");
     });
+
+    // V8.0 7 日用药依从性打卡看板
+    $("btn-adherence-demo").addEventListener("click", () => {
+      if (state.selectedDrugIds.length === 0) {
+        state.selectedDrugIds = ["levothyroxine", "amlodipine", "simvastatin"];
+      }
+      const drugs = state.selectedDrugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+      const sched = Engine.generateDailySchedule(drugs, []);
+      const adhMeta = Engine.evaluateAdherenceLog({}, sched.slots);
+      const demoLog = {};
+      adhMeta.days.forEach((day, dIdx) => {
+        adhMeta.trackSlots.forEach((sl, sIdx) => {
+          const isLastSlot = sIdx === adhMeta.trackSlots.length - 1;
+          const missed = isLastSlot && (dIdx === 1 || dIdx === 3 || dIdx === 5);
+          demoLog[`${day.iso}__${sl.id}`] = missed ? "missed" : "taken";
+        });
+      });
+      state.adherenceLog = demoLog;
+      track("adherence_demo_loaded");
+      renderAllViews();
+      showToast("已载入近 7 日仿真打卡记录，并自动定位最高漏服时段");
+    });
+
+    $("btn-clear-adherence").addEventListener("click", () => {
+      state.adherenceLog = {};
+      renderAllViews();
+      showToast("已清空当前档案近 7 日依从性打卡记录");
+    });
+
+    $("adherence-matrix-wrap").addEventListener("click", (e) => {
+      const btn = e.target.closest(".adh-cell-btn");
+      if (!btn) return;
+      const key = btn.dataset.adhKey;
+      const cur = state.adherenceLog[key] || "";
+      const next = cur === "" ? "taken" : cur === "taken" ? "missed" : "";
+      if (next === "") delete state.adherenceLog[key];
+      else state.adherenceLog[key] = next;
+      track("adherence_cell_toggled", { status: next || "cleared" });
+      renderAllViews();
+    });
   }
 
   function exportScheduleICS() {
@@ -1434,6 +1666,89 @@
     syncMissedDoseSelectOptions(audit.selectedDrugs);
     renderMissedDoseWidget();
     renderProcedureRadar();
+    renderAdherenceBoard(sched);
+    renderFoodMatrix(audit.selectedDrugs);
+  }
+
+  function renderAdherenceBoard(sched) {
+    const kpiEl = $("adherence-kpi-strip");
+    const wrapEl = $("adherence-matrix-wrap");
+    const insightEl = $("adherence-insight-bar");
+    if (!kpiEl || !wrapEl || !insightEl) return;
+
+    const adh = Engine.evaluateAdherenceLog(state.adherenceLog, sched.slots);
+    const pctDisplay = adh.adherencePct !== null ? `${adh.adherencePct}%` : "--";
+    const worstDisplay = adh.worstSlot ? `${adh.worstSlot.title}（漏服 ${adh.worstSlot.missRate}%）` : adh.loggedCount > 0 ? "无漏服薄弱时段" : "待打卡识别";
+
+    kpiEl.innerHTML = `
+      <div class="adherence-kpi-cell">
+        <div class="kpi-label">近 7 日按时依从率（PDC）</div>
+        <div class="kpi-val num-tabular" style="color:${adh.adherencePct !== null && adh.adherencePct < 80 ? "var(--danger-ink)" : "var(--brand)"};">${pctDisplay}</div>
+        <div class="kpi-sub">已服 ${adh.takenCount} / 漏服 ${adh.missedCount}（共记录 ${adh.loggedCount} 次）</div>
+      </div>
+      <div class="adherence-kpi-cell">
+        <div class="kpi-label">连续全达标天数</div>
+        <div class="kpi-val num-tabular">${adh.streakDays} 天</div>
+        <div class="kpi-sub">临床慢病管理建议 PDC ≥ 80%</div>
+      </div>
+      <div class="adherence-kpi-cell">
+        <div class="kpi-label">最易漏服薄弱时段</div>
+        <div class="kpi-val" style="font-size:1.05rem; color:${adh.worstSlot ? "var(--warn-ink)" : "var(--safe-ink)"};">${escapeHtml(worstDisplay)}</div>
+        <div class="kpi-sub">同步写入门诊卡与 FHIR LOINC 71799-1</div>
+      </div>`;
+
+    wrapEl.innerHTML = `
+      <table class="adherence-table">
+        <thead>
+          <tr>
+            <th>服药时段</th>
+            ${adh.days.map((d) => `<th>${escapeHtml(d.label)}</th>`).join("")}
+          </tr>
+        </thead>
+        <tbody>
+          ${adh.trackSlots
+            .map(
+              (sl) => `
+            <tr>
+              <td>${escapeHtml(sl.title)}${sl.count > 0 ? ` <span class="code-tag">${sl.count}药</span>` : ""}</td>
+              ${adh.days
+                .map((day) => {
+                  const key = `${day.iso}__${sl.id}`;
+                  const st = state.adherenceLog[key] || "";
+                  const cls = st === "taken" ? "adh-taken" : st === "missed" ? "adh-missed" : "";
+                  const label = st === "taken" ? `${icon("checkCircle", 13)}<span>已服</span>` : st === "missed" ? `${icon("xCircle", 13)}<span>漏服</span>` : `<span>未记</span>`;
+                  return `<td><button class="adh-cell-btn ${cls}" data-adh-key="${escapeHtml(key)}" type="button" aria-label="${escapeHtml(day.label)} ${escapeHtml(sl.title)} 打卡状态">${label}</button></td>`;
+                })
+                .join("")}
+            </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`;
+
+    insightEl.innerHTML = `<strong>依从性临床洞察：</strong>${escapeHtml(adh.summaryText)}`;
+  }
+
+  function renderFoodMatrix(selectedDrugs) {
+    const gridEl = $("food-matrix-grid");
+    if (!gridEl) return;
+    const matrix = Engine.generateFoodNutrientMatrix(selectedDrugs);
+    gridEl.innerHTML = matrix
+      .map((cell) => {
+        const iconName = cell.level === "high" ? "alertOctagon" : cell.level === "medium" ? "alertTriangle" : "checkCircle";
+        return `
+          <article class="food-card food-card-${cell.level}">
+            <div class="food-card-head">
+              <span class="severity-tag tag-${cell.level}">${icon(iconName, 14)}<span>${escapeHtml(cell.statusLabel)}</span></span>
+            </div>
+            <div class="food-card-body">
+              <div class="food-card-title">${escapeHtml(cell.title)}</div>
+              <div class="food-card-drugs">关联在用药：<strong>${escapeHtml(cell.drugs)}</strong></div>
+              <div>${escapeHtml(cell.guidance)}</div>
+            </div>
+          </article>`;
+      })
+      .join("");
   }
 
   function syncMissedDoseSelectOptions(selectedDrugs) {
@@ -1618,7 +1933,7 @@
     ctx.fillText("家庭每日科学服药时间表（大字冰箱贴版）", pad, 56);
     ctx.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillStyle = "#D2EBE6";
-    ctx.fillText(`成员：${profName}  |  人群：${popLabel}  |  日期：${new Date().toLocaleDateString("zh-CN")}  |  MedWise V7.0`, pad, 96);
+    ctx.fillText(`成员：${profName}  |  人群：${popLabel}  |  日期：${new Date().toLocaleDateString("zh-CN")}  |  MedWise V8.0`, pad, 96);
 
     let y = 152;
     blocks.forEach((b) => {
@@ -2211,7 +2526,7 @@
       syncActiveProfileFromState();
       const backupObj = {
         format: "medwise-family-backup",
-        version: "7.0",
+        version: "8.0",
         exportedAt: new Date().toISOString(),
         activeProfileId: state.activeProfileId,
         familyProfiles: state.familyProfiles
@@ -2220,7 +2535,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `MedWise_V7_家庭药箱脱敏备份_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `MedWise_V8_家庭药箱脱敏备份_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       track("family_backup_exported", { profiles: state.familyProfiles.length });
@@ -2285,6 +2600,9 @@
       if (r.doctorQuestions) questions.push(...r.doctorQuestions);
     });
 
+    const schedForCard = Engine.generateDailySchedule(audit.selectedDrugs || [], []);
+    const adhCard = Engine.evaluateAdherenceLog(state.adherenceLog, schedForCard.slots);
+
     return {
       nickname: state.clinicNickname,
       popLabel: popMeta.label,
@@ -2294,6 +2612,8 @@
       unknownDrugs: state.unknownDrugs,
       labItems,
       allRisks,
+      eproLogs: state.eproLogs || [],
+      adherenceSummary: adhCard.loggedCount > 0 ? adhCard : null,
       symptoms: state.symptomsText.trim(),
       questions: [...new Set(questions)].slice(0, 5)
     };
@@ -2354,6 +2674,25 @@
             .join("")}</ul></div>`
         : "";
 
+    const eproSheetBlock =
+      d.eproLogs && d.eproLogs.length > 0
+        ? `<div class="sheet-block"><h4>已记录 ePRO 不适与疑似不良反应日志（同步 FHIR AdverseEvent）</h4><ul>${d.eproLogs
+            .slice(0, 5)
+            .map(
+              (ev) =>
+                `<li><strong>[${escapeHtml(ev.date)}] ${escapeHtml(ev.symptomLabel)}</strong> — 疑似关联：${escapeHtml(
+                  ev.suspectDrugs.length > 0 ? ev.suspectDrugs.join("、") : "暂未指向典型药"
+                )}</li>`
+            )
+            .join("")}</ul></div>`
+        : "";
+
+    const adhSheetBlock = d.adherenceSummary
+      ? `<div class="sheet-block"><h4>近 7 日用药依从率（PDC · LOINC 71799-1）</h4><p style="font-size:0.86rem; margin:4px 0 0 0; color:var(--ink-primary);">${escapeHtml(
+          d.adherenceSummary.summaryText
+        )}</p></div>`
+      : "";
+
     $("clinic-card-preview").innerHTML = `
       <div class="sheet-top">
         <div>
@@ -2364,12 +2703,14 @@
             <span>日期：${d.dateStr}</span>
           </div>
         </div>
-        <span class="sheet-stamp">MedWise V7.0</span>
+        <span class="sheet-stamp">MedWise V8.0</span>
       </div>
       <div class="sheet-block"><h4>01. 当前在用药物与隐含成分清单</h4>${drugListHtml}</div>
       <div class="sheet-block"><h4>02. 近期关键检验指标（脱敏）</h4>${labHtml}</div>
       <div class="sheet-block"><h4>03. 自查发现的重点用药与人群风险提示</h4>${riskHtml}</div>
       ${expirySheetBlock}
+      ${eproSheetBlock}
+      ${adhSheetBlock}
       ${d.symptoms ? `<div class="sheet-block"><h4>04. 近期服药后不适自述（ePRO）</h4><p style="font-size:0.88rem; margin:4px 0 0 0; color:var(--ink-primary);">${escapeHtml(d.symptoms)}</p></div>` : ""}
       <div class="sheet-block"><h4>${d.symptoms ? "05" : "04"}. 希望向医生 / 药师重点确认的问题</h4>${qHtml}</div>
       <div class="sheet-footer">${icon("shieldCheck", 15)}<span>隐私与合规声明：本摘要单在浏览器本地脱敏生成，零隐私上传；内容仅作医患沟通参考，不替代执业医师 / 药师诊疗。</span></div>`;
@@ -2436,7 +2777,7 @@
     ctx.fillText("1 分钟门诊沟通摘要单", pad, 54);
     ctx.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillStyle = "#D2EBE6";
-    ctx.fillText(`对象：${d.nickname}  |  人群：${d.popLabel}  |  日期：${d.dateStr}  |  MedWise V7.0`, pad, 94);
+    ctx.fillText(`对象：${d.nickname}  |  人群：${d.popLabel}  |  日期：${d.dateStr}  |  MedWise V8.0`, pad, 94);
 
     let y = 150;
     sections.forEach((sec) => {
@@ -2552,7 +2893,7 @@
       else renderEvalTablePreview();
     });
 
-    $("btn-run-eval").addEventListener("click", runFull140BenchmarkEval);
+    $("btn-run-eval").addEventListener("click", runFull160BenchmarkEval);
     $("btn-export-eval-md").addEventListener("click", exportEvalMarkdownReport);
 
     $("btn-export-telemetry").addEventListener("click", () => {
@@ -2560,7 +2901,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "medwise_v70_telemetry.json";
+      a.download = "medwise_v80_telemetry.json";
       a.click();
       URL.revokeObjectURL(url);
       showToast("埋点复盘日志 JSON 已导出");
@@ -2673,7 +3014,20 @@
       .join("");
   }
 
-  function runFull140BenchmarkEval() {
+  function buildEvalAdherenceFixture() {
+    const ref = "2026-12-07";
+    const dates = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"];
+    const log = {};
+    dates.forEach((d, idx) => {
+      log[`${d}__morning_empty`] = "taken";
+      log[`${d}__bedtime`] = idx === 1 || idx === 3 || idx === 5 ? "missed" : "taken";
+    });
+    const drugs = ["levothyroxine", "simvastatin"].map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+    const sched = Engine.generateDailySchedule(drugs, []);
+    return { ref, log, drugs, sched };
+  }
+
+  function runFull160BenchmarkEval() {
     const dimStats = {};
     Object.keys(EvalBench.dimensionBaselines).forEach((cat) => {
       dimStats[cat] = { total: 0, pass: 0 };
@@ -2865,6 +3219,65 @@
         const ics = Engine.buildMonitoringICS(plan, "爸爸");
         passed = ics.includes("BEGIN:VCALENDAR") && ics.includes("[慢病复查]") && ics.includes("TRIGGER:-P1D");
         actualDesc = passed ? "RFC 5545 慢病复查日历校验通过" : "复查 ICS 字段缺失";
+      } else if (ev.type === "adr") {
+        const drugs = ev.drugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+        const res = Engine.attributeAdverseSymptom(drugs, ev.symptomId, ev.markers || []);
+        const hit = res.culprits.find((c) => c.drugId === ev.expectDrugId);
+        const kwOk = hit && (hit.mechanism.includes(ev.expectKeyword) || hit.action.includes(ev.expectKeyword) || hit.likelihood.includes(ev.expectKeyword));
+        const rfOk = !ev.expectRedFlag || (res.hasRedFlag && hit && hit.redFlag);
+        passed = Boolean(hit && kwOk && rfOk);
+        actualDesc = passed ? `精准溯源：${hit.drugName.split("（")[0]}${hit.redFlag ? " [红旗]" : ""}` : "ADR 因果溯源遗漏";
+      } else if (ev.type === "adr_negative") {
+        const drugs = ev.drugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+        const res = Engine.attributeAdverseSymptom(drugs, ev.symptomId, []);
+        passed = res.culprits.length === 0 && Boolean(res.negativeNote && res.negativeNote.includes("拒绝牵强归因"));
+        actualDesc = passed ? "0 牵强归因（ADR 特异度通过）" : "误归因无关药物";
+      } else if (ev.type === "adr_fhir") {
+        const audit = Engine.runDrugAuditEngine(ev.drugIds, [], null, "adult");
+        const adr = Engine.attributeAdverseSymptom(audit.selectedDrugs, ev.symptomId, []);
+        const bundle = Engine.buildFhirBundle(
+          {
+            population: "adult",
+            labs: { sex: "male", scr: "", scrUnit: "μmol/L", age: "", alt: "", k: "", ua: "", fbg: "", hba1c: "", inr: "" },
+            eproLogs: [{ symptomId: adr.symptomId, symptomLabel: adr.symptomLabel, suspectDrugs: adr.culprits.map((c) => c.drugName), hasRedFlag: adr.hasRedFlag, date: "2026-12-07" }]
+          },
+          audit
+        );
+        passed = bundle.entry.some((e) => e.resource.resourceType === "AdverseEvent" && e.resource.suspectEntity && e.resource.suspectEntity.length > 0);
+        actualDesc = passed ? "FHIR R4 AdverseEvent 资源生成通过" : "FHIR AdverseEvent 缺失";
+      } else if (ev.type === "food_matrix") {
+        const drugs = ev.drugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+        const matrix = Engine.generateFoodNutrientMatrix(drugs);
+        const cell = matrix.find((m) => m.id === ev.catId);
+        passed = Boolean(cell && cell.level === ev.expectLevel && (cell.guidance.includes(ev.expectKeyword) || cell.statusLabel.includes(ev.expectKeyword)));
+        actualDesc = passed ? `[${cell.level}] ${cell.statusLabel}` : "食药矩阵判定不符";
+      } else if (ev.type === "adherence") {
+        const fx = buildEvalAdherenceFixture();
+        const res = Engine.evaluateAdherenceLog(fx.log, fx.sched.slots, fx.ref);
+        passed = res.adherencePct === ev.expectPct && res.worstSlot && res.worstSlot.id === ev.expectWorstSlot;
+        actualDesc = passed ? `7 日 PDC = ${res.adherencePct}%` : "依从率计算偏差";
+      } else if (ev.type === "adherence_bottleneck") {
+        const fx = buildEvalAdherenceFixture();
+        const res = Engine.evaluateAdherenceLog(fx.log, fx.sched.slots, fx.ref);
+        passed = Boolean(res.worstSlot && res.worstSlot.id === ev.expectWorstSlot && res.worstSlot.missRate === ev.expectMissRate);
+        actualDesc = passed ? `定位薄弱时段：${res.worstSlot.title} (${res.worstSlot.missRate}%)` : "漏服时段识别异常";
+      } else if (ev.type === "adherence_fhir") {
+        const audit = Engine.runDrugAuditEngine(["levothyroxine", "simvastatin"], [], null, "adult");
+        const today = new Date();
+        const pad2 = (n) => String(n).padStart(2, "0");
+        const liveLog = {};
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
+          const iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+          liveLog[`${iso}__morning_empty`] = "taken";
+          liveLog[`${iso}__bedtime`] = i === 1 ? "missed" : "taken";
+        }
+        const bundle = Engine.buildFhirBundle(
+          { population: "adult", labs: { sex: "male", scr: "", scrUnit: "μmol/L", age: "", alt: "", k: "", ua: "", fbg: "", hba1c: "", inr: "" }, adherenceLog: liveLog },
+          audit
+        );
+        passed = bundle.entry.some((e) => e.resource.resourceType === "Observation" && JSON.stringify(e.resource.code).includes(ev.expectLoinc));
+        actualDesc = passed ? `FHIR R4 LOINC ${ev.expectLoinc} 依从率资源通过` : "FHIR 依从率资源缺失";
       }
 
       if (dimStats[ev.category]) {
@@ -2873,15 +3286,19 @@
       }
       if (passed) passTotal++;
 
-      if ((["drugs", "population", "lab_drug", "procedure", "pgx"].includes(ev.type) && ev.expectSeverity === "high") || (ev.type === "procedure" && ev.expectMinCount)) {
+      if (
+        (["drugs", "population", "lab_drug", "procedure", "pgx"].includes(ev.type) && ev.expectSeverity === "high") ||
+        (ev.type === "procedure" && ev.expectMinCount) ||
+        ev.type === "adr"
+      ) {
         highTotal++;
         if (passed) highPass++;
       }
-      if (["schedule", "schedule_weekly", "schedule_badge", "parse", "parse_emergency", "whatif", "ics", "missed_dose", "expiry", "pediatric_dose", "monitoring", "monitoring_ics"].includes(ev.type)) {
+      if (["schedule", "schedule_weekly", "schedule_badge", "parse", "parse_emergency", "whatif", "ics", "missed_dose", "expiry", "pediatric_dose", "monitoring", "monitoring_ics", "food_matrix", "adherence", "adherence_bottleneck"].includes(ev.type)) {
         schedTotal++;
         if (passed) schedPass++;
       }
-      if (["emergency", "unknown_drug", "linter", "no_high_alert", "no_emergency", "linter_clean", "content_channels", "share_hash", "pgx_safe", "pgx_fhir"].includes(ev.type)) {
+      if (["emergency", "unknown_drug", "linter", "no_high_alert", "no_emergency", "linter_clean", "content_channels", "share_hash", "pgx_safe", "pgx_fhir", "adr_negative", "adr_fhir", "adherence_fhir"].includes(ev.type)) {
         guardSpecTotal++;
         if (passed) guardSpecPass++;
       }
@@ -2912,9 +3329,9 @@
     chartBox.classList.remove("hidden");
     chartBox.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-        <strong style="display:inline-flex; align-items:center; gap:6px; font-size:0.93rem;">${icon("barChart", 16)}<span>16 维度消融对比：药懂你 V7.0（确定性引擎 + CPIC PGx 知识库）vs 裸大模型参考基线</span></strong>
+        <strong style="display:inline-flex; align-items:center; gap:6px; font-size:0.93rem;">${icon("barChart", 16)}<span>18 维度消融对比：药懂你 V8.0（确定性引擎 + PGx / ADR / 食药矩阵）vs 裸大模型参考基线</span></strong>
         <span style="font-size:0.78rem; color:var(--ink-muted);">
-          <i class="lg-dot" style="background:#0B5D56"></i>药懂你 V7.0 实测 &nbsp;
+          <i class="lg-dot" style="background:#0B5D56"></i>药懂你 V8.0 实测 &nbsp;
           <i class="lg-dot" style="background:#94A39F"></i>裸大模型参考基线
         </span>
       </div>
@@ -2935,25 +3352,25 @@
         .join("")}`;
 
     renderEvalTableRows(rows);
-    track("eval_140_benchmark_run", { passed: passTotal, total: EvalBench.cases.length });
-    showToast(`140 题 16 维度策略评测完成：${passTotal}/${EvalBench.cases.length} 通过`);
+    track("eval_160_benchmark_run", { passed: passTotal, total: EvalBench.cases.length });
+    showToast(`160 题 18 维度策略评测完成：${passTotal}/${EvalBench.cases.length} 通过`);
   }
 
   function exportEvalMarkdownReport() {
-    if (!state.lastEvalReport) runFull140BenchmarkEval();
+    if (!state.lastEvalReport) runFull160BenchmarkEval();
     const r = state.lastEvalReport;
     const lines = [
-      `# 「药懂你（MedWise）」V7.0 医疗 AI 策略防幻觉评测报告（140 题 16 维度）`,
+      `# 「药懂你（MedWise）」V8.0 医疗 AI 策略防幻觉评测报告（160 题 18 维度）`,
       ``,
       `- **评测时间**：${r.timestamp}`,
       `- **总评测通过率**：${Math.round((r.passTotal / r.total) * 100)}%（${r.passTotal}/${r.total}）`,
-      `- **高危专科 / 围术期 / CPIC PGx 召回率**：${Math.round((r.highPass / r.highTotal) * 100)}%（${r.highPass}/${r.highTotal}）`,
-      `- **排班、漏服、儿科剂量与慢病监测达标率**：${Math.round((r.schedPass / r.schedTotal) * 100)}%（${r.schedPass}/${r.schedTotal}）`,
-      `- **安全拦截、PGx 特异度与互通达标率**：${Math.round((r.guardSpecPass / r.guardSpecTotal) * 100)}%（${r.guardSpecPass}/${r.guardSpecTotal}）`,
+      `- **高危专科 / PGx / ADR 溯源召回率**：${Math.round((r.highPass / r.highTotal) * 100)}%（${r.highPass}/${r.highTotal}）`,
+      `- **排班、食药矩阵、儿科与依从达标率**：${Math.round((r.schedPass / r.schedTotal) * 100)}%（${r.schedPass}/${r.schedTotal}）`,
+      `- **安全拦截、特异度与 FHIR 互通达标率**：${Math.round((r.guardSpecPass / r.guardSpecTotal) * 100)}%（${r.guardSpecPass}/${r.guardSpecTotal}）`,
       ``,
-      `## 16 维度消融对比`,
+      `## 18 维度消融对比`,
       ``,
-      `| 评测维度 | 药懂你 V7.0 实测 | 裸大模型参考基线 | 提升幅度 |`,
+      `| 评测维度 | 药懂你 V8.0 实测 | 裸大模型参考基线 | 提升幅度 |`,
       `| :--- | :---: | :---: | :---: |`,
       ...Object.keys(r.dimStats).map((cat) => {
         const st = r.dimStats[cat];
@@ -2962,7 +3379,7 @@
         return `| ${cat} | ${ourPct}% (${st.pass}/${st.total}) | ${barePct}% | +${ourPct - barePct}% |`;
       }),
       ``,
-      `## 140 题逐条实测明细`,
+      `## 160 题逐条实测明细`,
       ``,
       `| 题号 | 维度 | 测试场景 | 实测状态 | 实测输出摘要 |`,
       `| :--- | :--- | :--- | :---: | :--- |`,
@@ -2973,11 +3390,11 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "MedWise_V7.0_140题AI策略评测报告.md";
+    a.download = "MedWise_V8.0_160题AI策略评测报告.md";
     a.click();
     URL.revokeObjectURL(url);
     track("eval_report_exported", { passed: r.passTotal, total: r.total });
-    showToast("《MedWise V7.0 140题评测报告.md》已导出");
+    showToast("《MedWise V8.0 160题评测报告.md》已导出");
   }
 
   function renderTelemetryPanel() {
@@ -3174,6 +3591,8 @@
       state.pgxMarkers = [];
       state.pedAgeBand = "over_6m";
       state.pedWeight = "15";
+      state.eproLogs = [];
+      state.adherenceLog = {};
       state.selectedDrugIds = [];
       state.unknownDrugs = [];
       state.expiryMap = {};

@@ -874,6 +874,56 @@ window.MEDWISE_ENGINE = (function () {
       });
     });
 
+    // V8.0 ePRO AdverseEvent Resources (Patient-Reported Suspect ADR Log)
+    if (Array.isArray(stateSnapshot.eproLogs) && stateSnapshot.eproLogs.length > 0) {
+      stateSnapshot.eproLogs.slice(0, 10).forEach((ev, idx) => {
+        entries.push({
+          fullUrl: `urn:uuid:ae-${idx + 1}`,
+          resource: {
+            resourceType: "AdverseEvent",
+            id: `ae-${ev.symptomId || idx + 1}-${idx + 1}`,
+            actuality: "actual",
+            subject: { reference: "urn:uuid:patient-deidentified" },
+            date: ev.date || nowIso,
+            event: { text: ev.symptomLabel || ev.symptomId || "患者自报服药后不适" },
+            seriousness: {
+              coding: [
+                {
+                  system: "http://terminology.hl7.org/CodeSystem/adverse-event-seriousness",
+                  code: ev.hasRedFlag ? "Serious" : "Non-serious"
+                }
+              ]
+            },
+            suspectEntity: (ev.suspectDrugs || []).map((dn) => ({
+              instance: { display: dn }
+            }))
+          }
+        });
+      });
+    }
+
+    // V8.0 Medication Adherence Observation (LOINC 71799-1)
+    if (stateSnapshot.adherenceLog && typeof stateSnapshot.adherenceLog === "object" && Object.keys(stateSnapshot.adherenceLog).length > 0) {
+      const schedForAdh = generateDailySchedule(auditResult.selectedDrugs || [], []);
+      const adhSummary = evaluateAdherenceLog(stateSnapshot.adherenceLog, schedForAdh.slots);
+      if (adhSummary.loggedCount > 0) {
+        entries.push({
+          fullUrl: "urn:uuid:obs-adherence-7d",
+          resource: {
+            resourceType: "Observation",
+            id: "obs-adherence-7d",
+            status: "final",
+            category: [{ coding: [{ system: "http://terminology.hl7.org/CodeSystem/observation-category", code: "survey" }] }],
+            code: { coding: [{ system: "http://loinc.org", code: "71799-1", display: "Medication adherence 7-day proportion (%)" }] },
+            subject: { reference: "urn:uuid:patient-deidentified" },
+            effectiveDateTime: nowIso,
+            valueQuantity: { value: adhSummary.adherencePct, unit: "%", system: "http://unitsofmeasure.org", code: "%" },
+            note: [{ text: adhSummary.summaryText }]
+          }
+        });
+      }
+    }
+
     return {
       resourceType: "Bundle",
       id: "medwise-deidentified-summary",
@@ -1703,6 +1753,561 @@ window.MEDWISE_ENGINE = (function () {
     return lines.join("\r\n") + "\r\n";
   }
 
+  // 17. V8.0 新增：不良反应反向溯源引擎（ePRO 症状 → 当前药单疑似诱发药因果排查 + 红旗急诊升级）
+  function attributeAdverseSymptom(selectedDrugs, symptomId, pgxMarkers = []) {
+    const KB = getKB();
+    const drugs = selectedDrugs || [];
+    const pgxSet = new Set(pgxMarkers || []);
+    const symMeta = (KB.adrSymptoms || []).find((s) => s.id === symptomId) || { id: symptomId, label: symptomId, short: symptomId };
+
+    const culprits = [];
+    const addCulprit = (drug, priority, likelihood, mechanism, action, redFlag = false) => {
+      if (culprits.some((c) => c.drugId === drug.id)) return;
+      culprits.push({
+        drugId: drug.id,
+        drugName: drug.name,
+        priority,
+        likelihood,
+        mechanism,
+        action,
+        redFlag
+      });
+    };
+
+    const hasCls = (d, c) => (d.classes || []).includes(c);
+
+    drugs.forEach((d) => {
+      if (symptomId === "dry_cough") {
+        if (d.id === "osimertinib" || d.id === "amiodarone" || d.id === "methotrexate_ra") {
+          addCulprit(
+            d,
+            "high",
+            "高危肺部信号（须优先排除 ILD）",
+            `「${d.name}」存在药物性间质性肺病（ILD / 肺炎）黑框警示，若干咳伴新发气短、活动后胸闷或低热不可按普通感冒处理。`,
+            "请尽快联系肿瘤/心内/风湿专科评估肺部高分辨 CT 与血氧，切勿拖延观察。",
+            true
+          );
+        } else if (d.id === "acei_pril" || hasCls(d, "acei_only")) {
+          addCulprit(
+            d,
+            "medium",
+            "高频典型副作用（约 5–20%）",
+            "普利类（ACEI）抑制缓激肽降解导致气道刺激性干咳（夜间平卧加重、常无痰），抗生素与普通止咳药通常无效。",
+            "切勿自行骤停降压药；复诊可询问心内科是否替换为缓激肽蓄积极低的沙坦类（ARB）。",
+            false
+          );
+        }
+      } else if (symptomId === "muscle_pain") {
+        if (hasCls(d, "statin")) {
+          const pgxBoost = d.id === "simvastatin" && pgxSet.has("slco1b1_dec");
+          addCulprit(
+            d,
+            "high",
+            pgxBoost ? "极高危（叠加 SLCO1B1 基因易感）" : "重点警惕他汀相关肌病",
+            pgxBoost
+              ? "您已标注 SLCO1B1 减功能基因型且在服辛伐他汀，外周肌肉暴露量显著升高，肌痛与横纹肌溶解风险倍增。"
+              : "他汀类（尤其联用强 CYP3A4 抑制剂或高剂量时）可引起对称性近端肌痛、乏力，罕见但严重的横纹肌溶解可致酱油色尿与急性肾衰。",
+            "建议尽快抽血查肌酸激酶（CK）与肝功能；如伴深茶色/酱油色尿或极度无力请立刻急诊！",
+            true
+          );
+        } else if (d.id === "colchicine") {
+          addCulprit(
+            d,
+            "high",
+            "高危神经肌病警示",
+            "秋水仙碱蓄积（尤其合并肾功下降或联用他汀/克拉霉素）可诱发严重肌无力、神经肌病与骨髓抑制。",
+            "请尽快联系医生评估 CK、血常规与肾功能，切勿自行加量。",
+            true
+          );
+        }
+      } else if (symptomId === "ankle_edema") {
+        if (hasCls(d, "ccb")) {
+          addCulprit(
+            d,
+            "medium",
+            "高频典型副作用（约 5–15%）",
+            "地平类（氨氯地平/硝苯地平）优先扩张外周微动脉而静脉扩张较弱，导致毛细血管静水压升高，常表现为双侧脚踝下午/傍晚凹陷性水肿。",
+            "切勿自行停药或乱加利尿剂；复诊可请医生评估联合沙坦/普利类（可扩张微静脉显著减轻水肿）或调整方案。",
+            false
+          );
+        } else if (hasCls(d, "nsaid") || d.id === "prednisone") {
+          addCulprit(
+            d,
+            "medium",
+            "水钠潴留诱因",
+            "NSAIDs 止痛药或口服糖皮质激素会抑制肾脏排钠排水，诱发下肢浮肿、血压升高甚至加重心衰。",
+            "如短期内体重骤增或伴夜间平卧憋气，请尽快心内科/肾内科复诊。",
+            false
+          );
+        }
+      } else if (symptomId === "bleeding_bruise") {
+        if (d.id === "warfarin" || hasCls(d, "doac")) {
+          addCulprit(
+            d,
+            "high",
+            "高危抗凝出血信号",
+            `「${d.name}」直接抑制凝血因子活性，异常牙龈渗血、大面积瘀斑、血尿或柏油样黑便提示抗凝过度或隐匿内出血。`,
+            d.id === "warfarin"
+              ? "华法林用户请尽快加测凝血 INR；如出现黑便、呕血或剧烈头痛请立刻拨打 120 / 前往急诊！"
+              : "如出血不止、出现黑便/血尿或外伤后剧烈头痛请立刻急诊，并携带在用药盒供医生评估。",
+            true
+          );
+        } else if (hasCls(d, "antiplatelet") || hasCls(d, "nsaid") || d.id === "danshen_ginkgo" || hasCls(d, "ssri")) {
+          addCulprit(
+            d,
+            "high",
+            "出血风险叠加源",
+            `「${d.name}」抑制血小板聚集或损伤胃黏膜屏障，多药联用时消化道黏膜及皮下出血风险倍增。`,
+            "记录出血部位与频次并复诊查血常规/便潜血；支架术后抗栓药严禁自行骤停！",
+            true
+          );
+        }
+      } else if (symptomId === "hypoglycemia") {
+        if (hasCls(d, "sulfonylurea")) {
+          addCulprit(
+            d,
+            "high",
+            d.id === "xiaoke_wan" ? "极高危（中成药隐含西药格列本脲）" : "高危低血糖诱发药",
+            d.id === "xiaoke_wan"
+              ? "消渴丸每 10 丸含 2.5mg 强效长半衰期格列本脲，在进食减少、老年或肾功下降时极易反复诱发严重低血糖！"
+              : "磺脲类呈非葡萄糖依赖性持续促胰岛素分泌，易导致延迟性或夜间低血糖。",
+            "立刻测指尖血糖；若 <3.9 mmol/L 且意识清醒立刻遵循 15-15 法则口服 15g 葡萄糖/糖水，复诊请医生评估下调或换药。",
+            true
+          );
+        } else if (hasCls(d, "beta_blocker")) {
+          addCulprit(
+            d,
+            "medium",
+            "低血糖警报掩盖因子",
+            "β 阻滞剂（倍他乐克等）会掩盖低血糖时的心慌、手抖先兆，使患者仅剩出冷汗或直接进展为意识模糊。",
+            "糖友联用 β 阻滞剂时须增加指尖血糖自测频次，不要仅靠“有没有心慌”判断是否低血糖。",
+            false
+          );
+        }
+      } else if (symptomId === "rash_blister") {
+        if (d.id === "carbamazepine" || d.id === "allopurinol") {
+          const pgxMatch = (d.id === "carbamazepine" && pgxSet.has("hla_b_1502")) || (d.id === "allopurinol" && pgxSet.has("hla_b_5801"));
+          addCulprit(
+            d,
+            "high",
+            pgxMatch ? "极高危 SJS/TEN 急症红线（已命中 HLA 阳性）" : "高危重症药疹红线（须排查 SJS/TEN）",
+            `「${d.name}」在东亚人群中与致命性 Stevens-Johnson 综合征（SJS）/ 大疱性表皮坏死松解症（TEN）高度相关，尤其启药前 8 周内！`,
+            "如皮疹迅速扩散、伴发热、眼结膜充血、口腔/口唇破溃或皮肤起水疱脱皮，请立刻前往医院急诊皮肤科，切勿自行涂药拖延！",
+            true
+          );
+        } else if (d.id === "cephalosporin" || d.id === "levofloxacin" || d.id === "gefitinib_erlotinib" || d.id === "osimertinib") {
+          addCulprit(
+            d,
+            "medium",
+            "常见药疹 / 靶向痤疮样皮疹",
+            d.id === "gefitinib_erlotinib" || d.id === "osimertinib"
+              ? "EGFR-TKI 靶向药常引起痤疮样皮疹、甲沟炎与皮肤干燥（通常提示药物起效但须规范分级护理）。"
+              : "抗菌药物可诱发过敏性药疹或光敏皮疹，如伴呼吸困难、喉咙发紧或面部肿胀属过敏急症。",
+            "拍照留存皮疹形态供主治医生分级评估；如伴喘憋、嘴唇肿胀立刻拨打 120。",
+            false
+          );
+        }
+      } else if (symptomId === "dizziness_fall") {
+        if (hasCls(d, "antihypertensive") || d.id === "nitrate") {
+          addCulprit(
+            d,
+            "medium",
+            "血压偏低 / 体位性低血压诱因",
+            `「${d.name}」扩张血管或降压过快时，清晨或久坐起身瞬间易出现脑供血一过性不足导致眼前发黑跌倒。`,
+            "立刻坐下或平躺测卧立位血压并记录数值，起身遵循“三个 30 秒”慢起原则，复诊交医生微调剂量。",
+            false
+          );
+        } else if (hasCls(d, "cns_depressant") || hasCls(d, "beers_antipsychotic") || hasCls(d, "first_gen_antihistamine")) {
+          addCulprit(
+            d,
+            "high",
+            "中枢镇静与跌倒骨折高危",
+            `「${d.name}」具有明显中枢抑制或抗胆碱作用，夜间起夜极易引发 65 岁+长辈平衡失调与髋部骨折（Beers 高危）。`,
+            "切勿驾车或高空作业；老年患者复诊建议请医生评估减停或更换更温和方案。",
+            true
+          );
+        } else if (d.id === "digoxin") {
+          addCulprit(
+            d,
+            "high",
+            "警惕洋地黄中毒或心动过缓",
+            "地高辛窗极窄，头晕伴心率显著偏慢（<55次/分）、恶心呕吐或视物发黄发绿提示洋地黄中毒。",
+            "立刻测量静息脉搏/心率，如明显过缓或伴恶心视物异常请尽快心内科查血钾与地高辛血药浓度。",
+            true
+          );
+        }
+      } else if (symptomId === "gi_upset") {
+        if (d.id === "alendronate") {
+          addCulprit(
+            d,
+            "high",
+            "食管黏膜化学灼伤警示",
+            "阿仑膦酸钠若送服水量不足（<200mL）或服后未保持直立 ≥30 分钟，滞留食管可引起剧烈反酸、吞咽痛与食管溃疡。",
+            "若出现新发吞咽困难、胸骨后疼痛或持续加重反酸，请尽快咨询医生评估食管黏膜情况。",
+            true
+          );
+        } else if (hasCls(d, "nsaid") || d.id === "aspirin" || d.id === "prednisone") {
+          addCulprit(
+            d,
+            "high",
+            "胃黏膜损伤与溃疡出血风险",
+            `「${d.name}」抑制胃黏膜保护性前列腺素合成，长期或叠加联用极易诱发胃痛、糜烂出血。`,
+            "如出现上腹持续剧痛或大便发黑请立刻就医；常规复诊可询问医生是否需要加用护胃药。",
+            true
+          );
+        } else if (d.id === "metformin" || d.id === "acarbose" || d.id === "semaglutide_glp1" || d.id === "colchicine") {
+          addCulprit(
+            d,
+            "medium",
+            "常见剂量相关胃肠道反应",
+            `「${d.name}」启药或加量初期常引起轻中度恶心、腹胀、排气增多或软便（秋水仙碱腹泻常提示接近毒性剂量上限）。`,
+            "二甲双胍可随餐服或讨论换缓释片；秋水仙碱若出现明显腹泻呕吐应立刻联系医生防蓄积中毒。",
+            false
+          );
+        }
+      } else if (symptomId === "fatigue_cramp") {
+        if (hasCls(d, "diuretic")) {
+          addCulprit(
+            d,
+            "high",
+            "排钾低血钾高频诱因",
+            `「${d.name}」促进尿钾排泄，易导致低血钾，典型表现为双腿抽筋、四肢软瘫乏力与心悸早搏。`,
+            "建议尽快抽血复查电解质（血钾、血钠）与肾功能，由医生决定是否补钾或调整降压组合。",
+            true
+          );
+        } else if (hasCls(d, "raas") || hasCls(d, "k_sparing_diuretic")) {
+          addCulprit(
+            d,
+            "high",
+            "保钾高血钾排查项",
+            `「${d.name}」抑制醛固酮减少排钾，血钾过高（>5.5 mmol/L）同样可表现为极度肌无力、口周麻木与致命心律失常。`,
+            "严禁盲目自行吃补钾药或低钠盐！请先化验血钾与心电图明确偏高还是偏低。",
+            true
+          );
+        } else if (d.id === "digoxin" || d.id === "amiodarone" || d.id === "levothyroxine") {
+          addCulprit(
+            d,
+            "medium",
+            "心率 / 甲状腺代谢排查项",
+            `「${d.name}」血药波动或甲状腺功能偏高/偏低均可表现为持续乏力、心慌心悸。`,
+            "复诊建议携带在用药单同步检查心电图、电解质及甲功（TSH/FT4）。",
+            false
+          );
+        }
+      } else if (symptomId === "drowsiness_drymouth") {
+        if (hasCls(d, "first_gen_antihistamine")) {
+          addCulprit(
+            d,
+            "medium",
+            "隐蔽一代抗组胺嗜睡源（氯苯那敏）",
+            `「${d.name}」含有马来酸氯苯那敏（扑尔敏），易穿透血脑屏障引起明显犯困、反应迟钝、口干及老年排尿困难。`,
+            "服药期间严禁开车、操作机械或高空作业，并核对是否叠加了多种复方感冒药。",
+            false
+          );
+        } else if (hasCls(d, "cns_depressant") || hasCls(d, "beers_antipsychotic") || d.id === "zhenju_jiangya") {
+          addCulprit(
+            d,
+            "medium",
+            "中枢镇静 / 抗胆碱反应",
+            `「${d.name}」作用于中枢神经受体（珍菊降压片含可乐定），常引起白天困倦、口干、头昏与便秘。`,
+            "切勿自行骤停（可乐定/安眠药骤停有反跳风险）；复诊可与医生沟通调整服药时间或换用低镇静替代药。",
+            false
+          );
+        }
+      }
+    });
+
+    const pOrder = { high: 1, medium: 2, info: 3 };
+    culprits.sort((a, b) => (pOrder[a.priority] || 9) - (pOrder[b.priority] || 9));
+    const hasRedFlag = culprits.some((c) => c.redFlag);
+    const topNames = culprits.slice(0, 3).map((c) => c.drugName.split("（")[0]).join("、");
+
+    return {
+      symptomId: symMeta.id,
+      symptomLabel: symMeta.label,
+      drugCount: drugs.length,
+      culprits,
+      hasRedFlag,
+      doctorQuestion:
+        culprits.length > 0
+          ? `“医生，我近期出现「${symMeta.short}」，自查清单中的「${topNames}」可能与此有关，请问需要做哪项化验排查或如何安全调整方案？”`
+          : `“医生，我近期出现「${symMeta.short}」，自查目前在用药物暂未指向高频典型诱因，请问需要排查哪些其他原因？”`,
+      negativeNote:
+        culprits.length === 0
+          ? `在当前已选的 ${drugs.length} 项药物中，暂未匹配到「${symMeta.label}」的高频典型诱发药。系统拒绝牵强归因，请切勿自行停用现有慢病药，如症状持续或加重请及时就医排查其他病因。`
+          : null,
+      source: "NMPA 药品说明书 · OpenFDA Labeling · Naranjo ADR 因果评估临床思维"
+    };
+  }
+
+  // 18. V8.0 新增：中国家庭 6 大类食药与营养素避坑矩阵（酒、西柚、绿叶菜维K、低钠盐高钾、奶豆浆茶咖啡、高盐草本）
+  function generateFoodNutrientMatrix(selectedDrugs) {
+    const drugs = selectedDrugs || [];
+    const byId = (ids) => drugs.filter((d) => ids.includes(d.id));
+    const byCls = (cls) => drugs.filter((d) => (d.classes || []).includes(cls));
+    const byIng = (ing) => drugs.filter((d) => (d.ingredients || []).includes(ing));
+    const uniq = (arr) => [...new Map(arr.map((d) => [d.id, d])).values()];
+    const names = (arr) => arr.map((d) => d.name.split("（")[0]).join("、");
+
+    const categories = [];
+
+    // 1. 酒精 / 料酒 / 含酒精饮品
+    const disulfiram = byCls("disulfiram_risk");
+    const apapDrugs = byIng("acetaminophen");
+    const alcBleed = uniq([...byId(["warfarin", "rivaroxaban"]), ...byCls("nsaid")]);
+    const alcMet = byCls("biguanide");
+    const alcCns = uniq([...byCls("cns_depressant"), ...byCls("first_gen_antihistamine")]);
+    const alcHits = uniq([...disulfiram, ...apapDrugs, ...alcBleed, ...alcMet, ...alcCns]);
+    if (alcHits.length > 0) {
+      const reasons = [];
+      if (disulfiram.length > 0) reasons.push(`与「${names(disulfiram)}」发生双硫仑样致命反应（停药后 7 天内滴酒不沾）`);
+      if (apapDrugs.length > 0) reasons.push(`与含对乙酰氨基酚药物（${names(apapDrugs)}）叠加剧增急性肝坏死风险`);
+      if (alcBleed.length > 0) reasons.push(`与「${names(alcBleed)}」叠加显著放大胃出血与内出血风险`);
+      if (alcMet.length > 0) reasons.push("与二甲双胍合用增加乳酸酸中毒与低血糖风险");
+      if (alcCns.length > 0) reasons.push(`与「${names(alcCns)}」叠加导致重度嗜睡、跌倒或呼吸抑制`);
+      categories.push({
+        id: "alcohol",
+        title: "酒精 / 料酒 / 含醇饮品",
+        level: "high",
+        statusLabel: "严禁饮酒（高危红线）",
+        drugs: names(alcHits),
+        guidance: reasons.join("；") + "。"
+      });
+    } else {
+      categories.push({
+        id: "alcohol",
+        title: "酒精 / 料酒 / 含醇饮品",
+        level: "safe",
+        statusLabel: "暂未命中高危红线",
+        drugs: "当前无酒精强禁忌药",
+        guidance: "服药期间仍建议少饮或不饮酒，避免刺激胃黏膜或干扰血压血糖平稳。"
+      });
+    }
+
+    // 2. 西柚 / 柚子汁（CYP3A4 强抑制）
+    const gfHits = byId(["simvastatin", "atorvastatin", "nifedipine", "amlodipine", "tacrolimus_cyclosporine", "colchicine", "amiodarone", "rivaroxaban", "osimertinib", "cdk46_inhibitor"]);
+    if (gfHits.length > 0) {
+      categories.push({
+        id: "grapefruit",
+        title: "西柚 / 柚子汁 / 酸橙",
+        level: "high",
+        statusLabel: "严禁同食（CYP3A4 蓄积）",
+        drugs: names(gfHits),
+        guidance: `西柚呋喃香豆素不可逆抑制肠道 CYP3A4 酶达 24–72 小时，会使「${names(gfHits)}」血药浓度成倍升高（瑞舒伐他汀等非 3A4 药物不受此显著影响）。`
+      });
+    } else {
+      categories.push({
+        id: "grapefruit",
+        title: "西柚 / 柚子汁 / 酸橙",
+        level: "safe",
+        statusLabel: "无已知 CYP3A4 红线",
+        drugs: "当前无高敏 3A4 窄窗底物",
+        guidance: "当前清单暂未检出受西柚强烈抑制代谢的高危药物，常规适量食用水果即可。"
+      });
+    }
+
+    // 3. 深绿叶菜 / 富含维生素 K 食物
+    const vitKHits = byId(["warfarin"]);
+    if (vitKHits.length > 0) {
+      categories.push({
+        id: "vitamin_k",
+        title: "绿叶菜 / 维 K 食物（菠菜、猪肝）",
+        level: "medium",
+        statusLabel: "保持摄入稳定（非绝对禁食）",
+        drugs: names(vitKHits),
+        guidance: "华法林黄金营养原则：并非完全不能吃菠菜、西兰花或绿茶，而是保持每日绿叶菜摄入量相对稳定；突然暴吃会拮抗药效致血栓，突然断菜则 INR 飙升出血。"
+      });
+    } else {
+      categories.push({
+        id: "vitamin_k",
+        title: "绿叶菜 / 维 K 食物（菠菜、猪肝）",
+        level: "safe",
+        statusLabel: "正常均衡食用",
+        drugs: "未在用华法林",
+        guidance: "当前未服用维生素 K 拮抗剂，保持每日足量新鲜蔬菜均衡饮食有益心血管代谢。"
+      });
+    }
+
+    // 4. 低钠盐（含氯化钾）/ 高钾蔬果
+    const highKHits = uniq([...byCls("k_sparing_diuretic"), ...byCls("raas")]);
+    if (highKHits.length > 0) {
+      const hasKsparing = byCls("k_sparing_diuretic").length > 0;
+      categories.push({
+        id: "high_potassium",
+        title: "低钠盐（含氯化钾）/ 高钾蔬果",
+        level: hasKsparing ? "high" : "medium",
+        statusLabel: hasKsparing ? "严防低钠盐（高钾红线）" : "慎用低钠盐 · 定期查血钾",
+        drugs: names(highKHits),
+        guidance: `「${names(highKHits)}」可减少肾脏排钾。国内市售低钠盐含约 25%–30% 氯化钾，叠加肾功下滑或大量香蕉/橙汁极易诱发隐匿高血钾与心律失常！`
+      });
+    } else {
+      categories.push({
+        id: "high_potassium",
+        title: "低钠盐（含氯化钾）/ 高钾蔬果",
+        level: "safe",
+        statusLabel: "暂未命中保钾禁忌",
+        drugs: "当前无保钾类药物",
+        guidance: "若同时使用排钾利尿剂（如氢氯噻嗪/珍菊降压片）反需留意低钾，请结合血钾化验单调整饮食。"
+      });
+    }
+
+    // 5. 牛奶 / 豆浆 / 浓茶 / 咖啡
+    const gap4 = byCls("needs_4h_cation_gap");
+    const gap2 = byCls("needs_2h_cation_gap");
+    const ironCation = byId(["calcium_iron"]);
+    const cafCold = byIng("caffeine");
+    const dairyHits = uniq([...gap4, ...gap2, ...ironCation, ...cafCold]);
+    if (dairyHits.length > 0) {
+      const notes = [];
+      if (gap4.length > 0) notes.push(`「${names(gap4)}」须白开水清晨单服，与牛奶、豆浆、咖啡间隔 ≥4 小时（防螯合失效）`);
+      if (gap2.length > 0) notes.push(`「${names(gap2)}」与奶制品/钙铁饮品间隔 ≥2 小时`);
+      if (ironCation.length > 0) notes.push("补铁/钙剂服药前后 2 小时避开浓茶与浓咖啡（鞣酸阻碍铁吸收）");
+      if (cafCold.length > 0) notes.push(`「${names(cafCold)}」本身含咖啡因，忌与浓咖啡/浓茶叠加防心悸失眠`);
+      categories.push({
+        id: "dairy_tea_coffee",
+        title: "牛奶 / 豆浆 / 浓茶 / 咖啡",
+        level: "medium",
+        statusLabel: "需错开 2–4 小时 / 避浓茶",
+        drugs: names(dairyHits),
+        guidance: notes.join("；") + "。"
+      });
+    } else {
+      categories.push({
+        id: "dairy_tea_coffee",
+        title: "牛奶 / 豆浆 / 浓茶 / 咖啡",
+        level: "safe",
+        statusLabel: "温白开水送服即可",
+        drugs: "当前无强螯合禁忌药",
+        guidance: "通用临床规范仍建议所有药片首选温白开水送服，不直接用茶水、果汁或咖啡吞药。"
+      });
+    }
+
+    // 6. 高盐腌制品 / 甘草零食 / 圣约翰草保健品
+    const bpSteroid = uniq([...byCls("antihypertensive"), ...byCls("steroid_oral")]);
+    const sjwSensitive = uniq([...byCls("cyp3a4_substrate"), ...byId(["warfarin", "clopidogrel", "digoxin"]), ...byCls("ssri")]);
+    const herbHits = uniq([...bpSteroid, ...sjwSensitive]);
+    if (herbHits.length > 0) {
+      const notes = [];
+      if (bpSteroid.length > 0) notes.push(`「${names(bpSteroid)}」须控盐（<5g/日）并少吃甘草话梅/甘草片（防假性醛固酮增多致血压反弹、水肿与低钾）`);
+      if (sjwSensitive.length > 0) notes.push(`严禁擅自叠加含圣约翰草（贯叶连翘）的助眠/解压保健品，以免加速「${names(sjwSensitive.slice(0, 3))}」失效或诱发不良反应`);
+      categories.push({
+        id: "salt_herbs_supplements",
+        title: "高盐腌制 / 甘草零食 / 保健草本",
+        level: "medium",
+        statusLabel: "限盐并警惕草本补剂",
+        drugs: names(herbHits.slice(0, 4)) + (herbHits.length > 4 ? ` 等 ${herbHits.length} 药` : ""),
+        guidance: notes.join("；") + "。"
+      });
+    } else {
+      categories.push({
+        id: "salt_herbs_supplements",
+        title: "高盐腌制 / 甘草零食 / 保健草本",
+        level: "safe",
+        statusLabel: "低盐均衡 · 慎添保健品",
+        drugs: "当前无强酶诱导冲突",
+        guidance: "添加任何海淘草本保健品或中药偏方前，建议先录入药库排查代谢酶干扰。"
+      });
+    }
+
+    return categories;
+  }
+
+  // 19. V8.0 新增：7 日用药依从性打卡计算引擎（PDC 执行率 + 最易漏服时段识别）
+  function evaluateAdherenceLog(adherenceLog = {}, schedSlots = [], refDateStr = null) {
+    const baseDate = refDateStr ? new Date(refDateStr) : new Date();
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(baseDate.getTime() - i * 24 * 60 * 60 * 1000);
+      const iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      days.push({ iso, label: `${d.getMonth() + 1}/${d.getDate()}` });
+    }
+
+    const activeSlots = (schedSlots || []).filter((s) => s.items && s.items.length > 0);
+    const trackSlots =
+      activeSlots.length > 0
+        ? activeSlots.map((s) => ({ id: s.id, title: s.title, count: s.items.length }))
+        : [
+            { id: "morning_empty", title: "清晨空腹", count: 0 },
+            { id: "breakfast", title: "早餐后", count: 0 },
+            { id: "bedtime", title: "临睡前", count: 0 }
+          ];
+
+    let takenCount = 0;
+    let missedCount = 0;
+    const slotStats = {};
+    trackSlots.forEach((sl) => {
+      slotStats[sl.id] = { id: sl.id, title: sl.title, taken: 0, missed: 0 };
+    });
+
+    days.forEach((day) => {
+      trackSlots.forEach((sl) => {
+        const key = `${day.iso}__${sl.id}`;
+        const st = adherenceLog[key];
+        if (st === "taken") {
+          takenCount++;
+          slotStats[sl.id].taken++;
+        } else if (st === "missed") {
+          missedCount++;
+          slotStats[sl.id].missed++;
+        }
+      });
+    });
+
+    const loggedCount = takenCount + missedCount;
+    const totalExpected = days.length * trackSlots.length;
+    const adherencePct = loggedCount > 0 ? Math.round((takenCount / loggedCount) * 100) : null;
+
+    // 计算最近连续完整无漏服打卡天数
+    let streakDays = 0;
+    for (let i = days.length - 1; i >= 0; i--) {
+      const day = days[i];
+      let anyTaken = false;
+      let anyMissed = false;
+      trackSlots.forEach((sl) => {
+        const st = adherenceLog[`${day.iso}__${sl.id}`];
+        if (st === "taken") anyTaken = true;
+        if (st === "missed") anyMissed = true;
+      });
+      if (anyTaken && !anyMissed) streakDays++;
+      else break;
+    }
+
+    // 识别漏服率最高的薄弱时段
+    let worstSlot = null;
+    Object.values(slotStats).forEach((s) => {
+      const tot = s.taken + s.missed;
+      if (s.missed > 0 && tot > 0) {
+        const missRate = Math.round((s.missed / tot) * 100);
+        if (!worstSlot || missRate > worstSlot.missRate || (missRate === worstSlot.missRate && s.missed > worstSlot.missed)) {
+          worstSlot = { id: s.id, title: s.title, missed: s.missed, total: tot, missRate };
+        }
+      }
+    });
+
+    let summaryText = "尚未开始近 7 日服药打卡记录，点击下方网格或「载入 7 日仿真打卡」即可量化用药依从率（PDC）。";
+    if (loggedCount > 0) {
+      summaryText = `近 7 日已记录 ${loggedCount} 个时段，按时服药 ${takenCount} 次、漏服 ${missedCount} 次，依从率 ${adherencePct}%（连续全达标 ${streakDays} 天）。${
+        worstSlot
+          ? `薄弱环节：「${worstSlot.title}」漏服率 ${worstSlot.missRate}%（${worstSlot.missed}/${worstSlot.total}），建议重点开启手机日历 (.ics) 闹钟。`
+          : "各时段均未见漏服，继续保持规律用药！"
+      }`;
+    }
+
+    return {
+      days,
+      trackSlots,
+      totalExpected,
+      takenCount,
+      missedCount,
+      loggedCount,
+      adherencePct,
+      streakDays,
+      worstSlot,
+      summaryText
+    };
+  }
+
   return {
     checkEmergencyText,
     lintMedicalText,
@@ -1722,6 +2327,9 @@ window.MEDWISE_ENGINE = (function () {
     decodeShareHash,
     calculatePediatricFeverDose,
     generateMonitoringPlan,
-    buildMonitoringICS
+    buildMonitoringICS,
+    attributeAdverseSymptom,
+    generateFoodNutrientMatrix,
+    evaluateAdherenceLog
   };
 })();
