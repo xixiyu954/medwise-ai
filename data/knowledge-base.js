@@ -11,14 +11,14 @@
 
 window.MEDWISE_KB = {
   meta: {
-    version: "8.0.0",
+    version: "9.0.0",
     updatedAt: "2026-12-07",
     sources: [
       "国家药品监督管理局（NMPA）公开药品说明书 & 不良反应信息通报",
       "OpenFDA Drug Labeling & FAERS 公开数据",
       "CPIC 药物基因组学临床实施指南（PGx）",
       "AGS Beers Criteria 2023（老年潜在不适当用药准则）",
-      "NCCN / CSCO 肿瘤合理用药与药物相互作用共识",
+      "NCCN / CSCO / NIH COVID-19 / AASLD / GOLD / GINA 临床多专科用药指南",
       "KDIGO 2024 CKD 指南（CKD-EPI 2021） & HL7 FHIR R4 标准数据模型",
       "ClinicalTrials.gov REST API v2 公开在招临床试验库"
     ]
@@ -135,7 +135,20 @@ window.MEDWISE_KB = {
     { id: "dizziness_fall", label: "头晕 / 起身眼前发黑", short: "头晕目眩" },
     { id: "gi_upset", label: "胃痛反酸 / 恶心腹胀", short: "胃痛 / 反酸" },
     { id: "fatigue_cramp", label: "抽筋乏力 / 心悸（电解质）", short: "抽筋 / 心悸" },
-    { id: "drowsiness_drymouth", label: "明显嗜睡困倦 / 口干", short: "嗜睡 / 口干" }
+    { id: "drowsiness_drymouth", label: "明显嗜睡困倦 / 口干", short: "嗜睡 / 口干" },
+    { id: "fever_sorethroat", label: "发烧伴咽痛 / 口腔溃疡（粒缺预警）", short: "发烧咽痛(粒缺)" }
+  ],
+
+  // ==================== 1D. V9.0 临床专科药库分类视图 ====================
+  specialtyDepts: [
+    { id: "core", label: "高频常用" },
+    { id: "cardio", label: "心血管与抗栓" },
+    { id: "endo_uro", label: "内分泌与泌尿" },
+    { id: "neuro_psych", label: "精神神经与镇痛" },
+    { id: "resp_gi", label: "呼吸消化与肝病" },
+    { id: "infection", label: "感染与抗病毒" },
+    { id: "onc_rheum", label: "肿瘤风湿与移植" },
+    { id: "tcm_diet", label: "感冒中成药与饮食" }
   ],
 
   // ==================== 2. 75 项全量药品 / 心血管代谢新药 / 肿瘤靶向 / 窄窗药 / 中药与饮食因子 ====================
@@ -1363,6 +1376,419 @@ window.MEDWISE_KB = {
       classes: ["dpp4i", "antidiabetic_modern"],
       tip: "低血糖风险极低，是指南推荐用于 65 岁+老年糖友替代格列本脲（消渴丸）的重要讨论方向。",
       source: "中国老年糖尿病诊疗指南 & ADA Standards of Care"
+    },
+
+    // --- V9.0 新增 25 项六大临床专科核心药物（总计 100 项全专科药库） ---
+    // 1. 精神神经科与麻醉镇痛（5 项）
+    {
+      id: "lithium",
+      name: "碳酸锂片（心境稳定剂 · 双相障碍）",
+      enName: "LITHIUM CARBONATE",
+      aliases: ["碳酸锂", "锂盐", "lithium", "双相稳定剂"],
+      category: "精神科窄治疗窗心境稳定剂",
+      isPatentWithWestern: false,
+      timingSlot: "dinner",
+      timingNote: "建议随餐或餐后规律服用减少胃部不适，保持每日饮水与摄盐量稳定并定期抽血查血锂谷浓度",
+      ingredients: ["lithium_carbonate"],
+      ingredientLabels: ["碳酸锂（极窄治疗窗 0.6–1.2 mmol/L）"],
+      enzymes: ["RENAL-CLEARANCE"],
+      classes: ["lithium_drug", "teratogen_high", "narrow_window_psych"],
+      tip: "极窄治疗窗！合用布洛芬、氢氯噻嗪或沙坦/普利极易致致命锂中毒（震颤、共济失调、昏迷）；须定期查血锂、肾功与甲功 TSH。",
+      source: "OpenFDA Lithium Boxed Toxicity Warning & CANMAT Bipolar Guideline"
+    },
+    {
+      id: "tramadol",
+      name: "曲马多缓释片（中枢镇痛药）",
+      enName: "TRAMADOL",
+      aliases: ["曲马多", "氨酚曲马多", "奇曼丁", "tramadol"],
+      category: "麻醉镇痛 / 疼痛科用药",
+      isPatentWithWestern: false,
+      timingSlot: "dinner",
+      timingNote: "缓释片须整片吞服严禁掰碎或咀嚼，避免与安眠药或酒精同服",
+      ingredients: ["tramadol"],
+      ingredientLabels: ["盐酸曲马多（弱阿片 + 5-HT/NE 再摄取抑制）"],
+      enzymes: ["CYP2D6", "CYP3A4", "5-HT"],
+      classes: ["opioid_tramadol", "serotonergic", "cns_depressant", "pediatric_opioid_ban"],
+      tip: "FDA 黑框警告：12 岁以下儿童绝对禁用（防 CYP2D6 超快代谢致命呼吸抑制）；合用抗抑郁药防 5-HT 综合征与癫痫，合用安定防呼吸抑制。",
+      source: "OpenFDA Tramadol Boxed Warning"
+    },
+    {
+      id: "venlafaxine_duloxetine",
+      name: "文拉法辛 / 度洛西汀（怡诺思 / 欣百达 SNRI）",
+      enName: "VENLAFAXINE",
+      aliases: ["文拉法辛", "怡诺思", "度洛西汀", "欣百达", "SNRI", "venlafaxine", "duloxetine"],
+      category: "精神科抗抑郁 / 神经病理性疼痛",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "建议清晨随餐整粒吞服（减少恶心与夜间失眠），严禁突然停药防剧烈撤药头晕电击感",
+      ingredients: ["snri_antidepressant"],
+      ingredientLabels: ["5-羟色胺与去甲肾上腺素再摄取抑制剂（SNRI）"],
+      enzymes: ["CYP2D6", "CYP1A2", "5-HT"],
+      classes: ["snri", "serotonergic"],
+      tip: "对 CYP2D6 抑制极弱（文拉法辛），但严禁与利奈唑胺/曲马多/右美沙芬叠加防 5-HT 综合征；监测血压且须阶梯减停。",
+      source: "OpenFDA Venlafaxine & Duloxetine Labels"
+    },
+    {
+      id: "levodopa_benserazide",
+      name: "美多芭 / 息宁（左旋多巴复方 · 帕金森病）",
+      enName: "LEVODOPA",
+      aliases: ["美多芭", "息宁", "左旋多巴", "多巴丝肼", "卡左双多巴", "levodopa", "madopar"],
+      category: "神经内科抗帕金森核心药",
+      isPatentWithWestern: false,
+      timingSlot: "morning_empty",
+      timingNote: "高蛋白食物（肉蛋奶豆）会竞争阻碍吸收！须餐前 30–60 分钟或餐后 1.5 小时空腹规律服用",
+      ingredients: ["levodopa"],
+      ingredientLabels: ["左旋多巴 + 苄丝肼 / 卡比多巴"],
+      enzymes: ["LAT1-TRANSPORTER", "D2-RECEPTOR"],
+      classes: ["levodopa_drug", "needs_2h_cation_gap"],
+      tip: "严禁联用胃复安或抗精神病药（直接拮抗多巴胺致僵直震颤恶化）；与铁剂错开 ≥2 小时，切勿突然停药防恶性综合征。",
+      source: "中国帕金森病治疗指南 & NMPA 多巴丝肼说明书"
+    },
+    {
+      id: "gabapentin_pregabalin",
+      name: "加巴喷丁 / 普瑞巴林（乐瑞卡 · 带状疱疹神经痛）",
+      enName: "PREGABALIN",
+      aliases: ["加巴喷丁", "普瑞巴林", "乐瑞卡", "gabapentin", "pregabalin"],
+      category: "神经内科 / 疼痛科（神经痛与癫痫）",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "起始期常安排晚间或睡前服以减少白天头晕嗜睡，须按肾功能 eGFR 调整剂量，切勿骤停",
+      ingredients: ["gabapentinoid"],
+      ingredientLabels: ["钙通道 α2δ 调节剂（加巴喷丁 / 普瑞巴林）"],
+      enzymes: ["RENAL-CLEARANCE"],
+      classes: ["gabapentinoid", "cns_depressant", "beers_gabapentinoid"],
+      tip: "FDA 呼吸抑制警示 & AGS Beers 2023：避免与阿片镇痛药或安定类安眠药叠加防严重呼吸抑制与老年跌倒；经肾排泄须看 eGFR。",
+      source: "FDA Gabapentinoids Respiratory Warning & AGS Beers 2023"
+    },
+
+    // 2. 呼吸内科与吸入装置（4 项）
+    {
+      id: "theophylline",
+      name: "氨茶碱 / 多索茶碱缓释片（平喘支扩药）",
+      enName: "THEOPHYLLINE",
+      aliases: ["氨茶碱", "茶碱", "茶碱缓释片", "舒弗美", "多索茶碱", "theophylline"],
+      category: "呼吸内科窄治疗窗平喘药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "缓释片须整片吞服严禁掰碎嚼服；服药期间减少浓咖啡与浓茶防叠加心悸失眠",
+      ingredients: ["theophylline"],
+      ingredientLabels: ["茶碱 / 氨茶碱（极窄治疗窗）"],
+      enzymes: ["CYP1A2", "CYP3A4"],
+      classes: ["theophylline_drug", "narrow_window_resp"],
+      tip: "治疗窗极窄！与喹诺酮类（环丙/左氧氟沙星）或克拉霉素合用会抑制清除导致抽搐与恶性心律失常；须警惕恶心心慌。",
+      source: "GINA 哮喘指南 & OpenFDA Theophylline Label"
+    },
+    {
+      id: "ics_laba_inhaler",
+      name: "布地奈德福莫特罗 / 舒利迭（吸入激素+长效支扩）",
+      enName: "BUDESONIDE FORMOTEROL",
+      aliases: ["布地奈德福莫特罗", "信必可", "舒利迭", "沙美特罗替卡松", "吸入激素", "ics", "symbicort"],
+      category: "呼吸内科哮喘 / 慢阻肺吸入剂",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "早晚规律吸入；每次吸入后务必立刻用清水彻底漱口并吐出（不可吞下），严防口腔念珠菌鹅口疮与声音嘶哑",
+      ingredients: ["inhaled_corticosteroid", "laba"],
+      ingredientLabels: ["吸入糖皮质激素（ICS）+ 长效 β2 激动剂（LABA）"],
+      enzymes: ["CYP3A4"],
+      classes: ["ics_inhaler", "cyp3a4_substrate"],
+      tip: "每次吸药后必须彻底漱口吐水！与 Paxlovid / 唑类抗真菌药 / 克拉霉素强 3A4 抑制剂合用可致全身激素蓄积与库欣综合征。",
+      source: "GINA / GOLD 2024 吸入治疗规范 & OpenFDA Symbicort Label"
+    },
+    {
+      id: "montelukast",
+      name: "孟鲁司特钠（顺尔宁 · 哮喘 / 过敏性鼻炎）",
+      enName: "MONTELUKAST",
+      aliases: ["孟鲁司特", "孟鲁司特钠", "顺尔宁", "montelukast", "singulair"],
+      category: "呼吸科 / 儿科白三烯受体拮抗剂",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "每日 1 次锁定睡前服用（针对夜间支气管痉挛与过敏鼻塞），不用于急性哮喘急救",
+      ingredients: ["montelukast"],
+      ingredientLabels: ["孟鲁司特钠（白三烯受体拮抗剂）"],
+      enzymes: ["CYP2C8", "CYP3A4"],
+      classes: ["leukotriene_antagonist"],
+      tip: "FDA 黑框警示：部分儿童与成人可能出现噩梦、易怒、烦躁、梦游或情绪低落等神经精神事件，家长与患者须密切观察情绪睡眠变化。",
+      source: "FDA Boxed Warning for Montelukast Neuropsychiatric Events"
+    },
+    {
+      id: "tiotropium_lama",
+      name: "噻托溴铵粉吸入剂（思力华 · COPD 慢阻肺）",
+      enName: "TIOTROPIUM",
+      aliases: ["噻托溴铵", "思力华", "tiotropium", "spiriva", "慢阻肺吸入胶囊"],
+      category: "呼吸内科慢阻肺长效抗胆碱吸入剂",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "【严禁口服吞咽胶囊！】须将胶囊装入专用吸入装置刺破后用嘴深吸；吸入后防药粉入眼",
+      ingredients: ["tiotropium"],
+      ingredientLabels: ["噻托溴铵（长效抗胆碱能药物 LAMA）"],
+      enzymes: ["M3-RECEPTOR"],
+      classes: ["lama_inhaler"],
+      tip: "高频误服盲区：思力华配套胶囊绝对不可当口服药吞咽！闭角型青光眼及中重度前列腺增生老人须警惕眼痛或排尿困难。",
+      source: "GOLD 2024 COPD Guideline & OpenFDA Spiriva Label"
+    },
+
+    // 3. 消化内科与肝病科（4 项）
+    {
+      id: "bismuth_pectin",
+      name: "枸橼酸铋钾 / 果胶铋（幽门螺杆菌四联黏膜保护剂）",
+      enName: "BISMUTH",
+      aliases: ["枸橼酸铋钾", "丽珠得乐", "果胶铋", "胶体果胶铋", "铋剂", "bismuth"],
+      category: "消化内科胃黏膜保护 / 幽门螺杆菌四联",
+      isPatentWithWestern: false,
+      timingSlot: "morning_empty",
+      timingNote: "餐前 30 分钟温水送服；服药前后 30 分钟内避免牛奶或抗酸药，常规连续疗程不超过 4–8 周",
+      ingredients: ["bismuth_salt"],
+      ingredientLabels: ["铋剂（枸橼酸铋钾 / 胶体果胶铋）"],
+      enzymes: ["GASTRIC-MUCOSA"],
+      classes: ["bismuth_drug", "needs_2h_cation_gap"],
+      tip: "服药期间大便呈无光泽灰黑色及舌苔发黑属正常铋盐反应（与黏稠发亮柏油样消化道出血黑便不同）；与优甲乐/左氧氟沙星错开 ≥2 小时。",
+      source: "中国第六次幽门螺杆菌感染处理共识报告"
+    },
+    {
+      id: "domperidone_metoclopramide",
+      name: "多潘立酮（吗丁啉）/ 甲氧氯普胺（胃复安）",
+      enName: "DOMPERIDONE",
+      aliases: ["多潘立酮", "吗丁啉", "甲氧氯普胺", "胃复安", "domperidone", "metoclopramide"],
+      category: "消化内科促胃动力 / 止吐药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "餐前 15–30 分钟短期按需服用（多潘立酮单疗程通常 ≤1 周，胃复安 ≤5 天防锥体外系反应）",
+      ingredients: ["prokinetic_d2"],
+      ingredientLabels: ["多巴胺 D2 受体拮抗剂（多潘立酮 / 甲氧氯普胺）"],
+      enzymes: ["CYP3A4", "hERG-QT", "D2-RECEPTOR"],
+      classes: ["prokinetic_qt", "qt_prolonging", "dopamine_antagonist", "beers_metoclopramide"],
+      tip: "NMPA 严正警示：多潘立酮严禁与克拉霉素/氟康唑/Paxlovid/胺碘酮联用（防致命 QT 延长骤停）；胃复安严禁与帕金森美多芭联用。",
+      source: "NMPA 修订多潘立酮说明书公告 & EMA PRAC & AGS Beers 2023"
+    },
+    {
+      id: "entecavir",
+      name: "恩替卡韦（博路定 / 润众 · 慢乙肝抗病毒）",
+      enName: "ENTECAVIR",
+      aliases: ["恩替卡韦", "博路定", "润众", "entecavir", "乙肝抗病毒"],
+      category: "肝病 / 感染科一线乙肝抗病毒药",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "【严格空腹铁律】须在餐前至少 2 小时且餐后至少 2 小时服用（推荐睡前空腹单服），食物会使吸收大跌诱发耐药！",
+      ingredients: ["entecavir"],
+      ingredientLabels: ["恩替卡韦（核苷类似物抗乙肝病毒）"],
+      enzymes: ["RENAL-CLEARANCE"],
+      classes: ["hbv_antiviral"],
+      tip: "FDA 黑框警告：绝对不可擅自停药（可诱发致命急性重症肝炎反跳）！eGFR < 50 须由肝病科按指南拉长给药间隔。",
+      source: "中国慢性乙型肝炎防治指南 & OpenFDA Baraclude Boxed Warning"
+    },
+    {
+      id: "smecta_montmorillonite",
+      name: "蒙脱石散（思密达 · 消化道止泻吸附剂）",
+      enName: "DIOSMECTITE",
+      aliases: ["蒙脱石散", "思密达", "smecta", "montmorillonite"],
+      category: "消化科 / 家庭常备物理止泻剂",
+      isPatentWithWestern: false,
+      timingSlot: "lunch",
+      timingNote: "【单独两餐间服用】每袋倒入 50mL 温水搅匀即服；必须与其他所有口服药严格间隔 ≥2 小时，防强力物理吸附致其他药失效！",
+      ingredients: ["montmorillonite"],
+      ingredientLabels: ["天然蒙脱石微粉（消化道黏膜覆盖与强物理吸附）"],
+      enzymes: ["GI-ADSORPTION"],
+      classes: ["gi_adsorbent"],
+      tip: "家庭高频误区：不可与抗菌药、降压药、优甲乐或益生菌同时吞服（须先服其他药，错开至少 2 小时再服蒙脱石散）；严禁干吞粉剂防呛咳。",
+      source: "NMPA 蒙脱石散公开药品说明书"
+    },
+
+    // 4. 感染科与抗病毒（4 项）
+    {
+      id: "paxlovid_nirmatrelvir",
+      name: "奈玛特韦/利托那韦（Paxlovid · 新冠抗病毒）",
+      enName: "NIRMATRELVIR RITONAVIR",
+      aliases: ["paxlovid", "帕罗韦德", "奈玛特韦", "利托那韦", "新冠特效药", "p药"],
+      category: "感染科强 CYP3A4 抑制抗病毒药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "每 12 小时整片吞服连服 5 天；服药前必须逐一核查全部慢病药交互，eGFR 30–59 须减半剂量，eGFR < 30 禁用",
+      ingredients: ["nirmatrelvir", "ritonavir"],
+      ingredientLabels: ["奈玛特韦 + 利托那韦（不可逆强 CYP3A4 / P-gp 抑制剂）"],
+      enzymes: ["CYP3A4", "P-gp"],
+      classes: ["paxlovid_ritonavir", "strong_cyp3a4_inhibitor", "pgp_inhibitor"],
+      tip: "现代门诊头号药物交互红线！利托那韦在停药后数日仍强力锁死 CYP3A4，严禁与辛伐他汀、胺碘酮、利伐沙班、秋水仙碱、他克莫司、氯吡格雷或利福平直接联用！",
+      source: "FDA Paxlovid Drug Interaction Checklist & NIH COVID-19 Guidelines"
+    },
+    {
+      id: "linezolid",
+      name: "利奈唑胺（斯沃 · 耐药革兰阳性菌抗菌药）",
+      enName: "LINEZOLID",
+      aliases: ["利奈唑胺", "斯沃", "linezolid", "zyvox"],
+      category: "感染科特殊使用级抗菌药（含 MAOI 活性）",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "每 12 小时 1 次；疗程超过 2 周须每周复查血常规（严防血小板骤降与贫血），避开陈年奶酪/腐乳/腊肉/红酒",
+      ingredients: ["linezolid"],
+      ingredientLabels: ["利奈唑胺（噁唑烷酮类抗菌药 · 可逆 MAO 抑制剂）"],
+      enzymes: ["MAO-A/B", "5-HT"],
+      classes: ["maoi_antibiotic", "serotonergic"],
+      tip: "隐匿单胺氧化酶抑制剂（MAOI）！严禁与抗抑郁药（SSRI/SNRI）、曲马多、右美沙芬或含伪麻黄碱感冒药合用，防致命 5-HT 综合征与高血压危象！",
+      source: "OpenFDA Linezolid (Zyvox) Warnings & Precautions"
+    },
+    {
+      id: "isoniazid",
+      name: "异烟肼（雷米封 · 抗结核一线核心药）",
+      enName: "ISONIAZID",
+      aliases: ["异烟肼", "雷米封", "抗结核药", "isoniazid", "inh"],
+      category: "感染科抗结核一线核心药",
+      isPatentWithWestern: false,
+      timingSlot: "morning_empty",
+      timingNote: "清晨空腹顿服吸收最佳；常规遵医嘱配服维生素 B6 防手脚麻木，治疗期严禁饮酒并规律复查肝功能",
+      ingredients: ["isoniazid"],
+      ingredientLabels: ["异烟肼（抗结核一线药 · CYP2C19/3A4 抑制剂）"],
+      enzymes: ["NAT2", "CYP2C19", "CYP3A4"],
+      classes: ["antitb_inh", "hepatotoxic_high"],
+      tip: "FDA 严重肝毒性黑框警示：合用利福平、对乙酰氨基酚或饮酒肝损伤剧增；若出现乏力厌油、皮肤巩膜发黄或深茶色尿须立刻查肝功。",
+      source: "WHO 结核病治疗指南 & OpenFDA Isoniazid Boxed Warning"
+    },
+    {
+      id: "doxycycline_minocycline",
+      name: "多西环素 / 米诺环素（四环素类 · 支原体 / 痤疮）",
+      enName: "DOXYCYCLINE",
+      aliases: ["多西环素", "强力霉素", "米诺环素", "美满", "四环素", "doxycycline", "minocycline"],
+      category: "感染科 / 皮肤科四环素类抗菌药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "用 ≥200mL 温水直立吞服，服后 30 分钟内切勿平躺防食管溃疡；与奶制品/钙铁剂错开 ≥2 小时，注意防晒防光敏灼伤",
+      ingredients: ["tetracycline_modern"],
+      ingredientLabels: ["多西环素 / 盐酸米诺环素（二代四环素）"],
+      enzymes: ["CALCIUM-CHELATION"],
+      classes: ["tetracycline_drug", "needs_2h_cation_gap", "pediatric_tooth_ban", "teratogen_high"],
+      tip: "皮肤科高频绝对红线：严禁与异维A酸（泰尔丝）合用（诱发良性颅内压增高假性脑瘤致失明）；8 岁以下儿童与孕妇禁用（四环素牙与骨骼影响）。",
+      source: "NMPA 多西环素/米诺环素说明书 & AAD 痤疮诊疗指南"
+    },
+
+    // 5. 血液、风湿免疫与肿瘤支持（4 项）
+    {
+      id: "apixaban_dabigatran",
+      name: "阿哌沙班 / 达比加群酯（艾乐妥 / 泰毕全 DOAC）",
+      enName: "DABIGATRAN",
+      aliases: ["阿哌沙班", "艾乐妥", "达比加群", "达比加群酯", "泰毕全", "apixaban", "dabigatran"],
+      category: "血液 / 心内科新型口服抗凝药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "每日 2 次规律服药；【达比加群胶囊严禁拆开/咀嚼】（拆开吸收入血激增 75% 致大出血！），须保留原装铝箔防潮",
+      ingredients: ["doac_bidx2"],
+      ingredientLabels: ["直接 Xa / IIa 因子抑制剂（阿哌沙班 / 达比加群酯）"],
+      enzymes: ["P-gp", "CYP3A4", "RENAL-CLEARANCE"],
+      classes: ["doac", "anticoagulant_doac", "dabigatran_capsule"],
+      tip: "达比加群约 80% 经肾排泄（eGFR < 30 禁用），且胶囊绝不可打开撒粉！严禁与华法林重复抗凝或联用强 P-gp 诱导剂（利福平/卡马西平）。",
+      source: "ESC 房颤抗凝指南 & OpenFDA Pradaxa / Eliquis Labels"
+    },
+    {
+      id: "leflunomide",
+      name: "来氟米特（爱若华 · 类风湿关节炎 DMARD）",
+      enName: "LEFLUNOMIDE",
+      aliases: ["来氟米特", "爱若华", "妥抒", "leflunomide", "arava"],
+      category: "风湿免疫科长半衰期 DMARD",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "每日 1 次规律服用，定期复查肝功能 ALT、血常规与血压；有生育计划男女均须提前行考来烯胺洗脱",
+      ingredients: ["leflunomide"],
+      ingredientLabels: ["来氟米特（活性代谢物特立氟胺半衰期极长）"],
+      enzymes: ["CYP2C9", "DHODH"],
+      classes: ["leflunomide_drug", "teratogen_extreme", "hepatotoxic_high"],
+      tip: "FDA 双黑框警示：极强致畸且因肝肠循环停药后可在体内残留长达 2 年，备孕前绝不能仅靠停药，须医生指导考来烯胺洗脱并测血药浓度！联用甲氨蝶呤肝损叠加。",
+      source: "OpenFDA Leflunomide Boxed Warning & ACR RA Guideline"
+    },
+    {
+      id: "lenvatinib_sorafenib",
+      name: "仑伐替尼 / 索拉非尼（乐卫玛 / 多吉美 · 肝肾甲癌靶向）",
+      enName: "LENVATINIB",
+      aliases: ["仑伐替尼", "乐卫玛", "索拉非尼", "多吉美", "阿帕替尼", "lenvatinib", "sorafenib"],
+      category: "肿瘤科抗血管生成多靶点 TKI",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "每日固定时间整粒吞服；须每日居家监测血压并定期复查尿常规（尿蛋白），择期手术前须由外科与肿瘤科评估暂停防切口不愈合",
+      ingredients: ["vegfr_tki"],
+      ingredientLabels: ["VEGFR 多靶点抗血管生成抑制剂（仑伐替尼 / 索拉非尼）"],
+      enzymes: ["CYP3A4", "hERG-QT"],
+      classes: ["oncology_vegfr", "qt_prolonging", "teratogen_high"],
+      tip: "高频管理重点：近半数患者出现靶向相关高血压、蛋白尿与手足皮肤反应；具有抗血管生成出血与伤口愈合延迟风险，术前务必告知主刀医生。",
+      source: "CSCO 原发性肝癌诊疗指南 & OpenFDA Lenvima Label"
+    },
+    {
+      id: "ondansetron",
+      name: "昂丹司琼（欧贝 · 化疗 / 术后止吐药）",
+      enName: "ONDANSETRON",
+      aliases: ["昂丹司琼", "欧贝", "枢复宁", "格拉司琼", "止吐药", "ondansetron", "zofran"],
+      category: "肿瘤支持 / 围术期 5-HT3 止吐药",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "化疗前 30 分钟或遵医嘱按需服用，留意便秘与头痛，避免与其他 QT 延长药叠加",
+      ingredients: ["ondansetron"],
+      ingredientLabels: ["盐酸昂丹司琼（5-HT3 受体拮抗剂）"],
+      enzymes: ["CYP3A4", "CYP2D6", "hERG-QT", "5-HT"],
+      classes: ["ondansetron_drug", "qt_prolonging", "serotonergic"],
+      tip: "常被忽视的双重交互：联用胺碘酮/奥希替尼/克拉霉素/吗丁啉可叠加延长 QTc 诱发恶性心律失常；联用 SSRI/SNRI/曲马多留意 5-HT 综合征。",
+      source: "FDA Ondansetron QT Prolongation Safety Communication & NCCN Antiemesis"
+    },
+
+    // 6. 内分泌、泌尿男科与心肾新药（4 项）
+    {
+      id: "insulin_basal_rapid",
+      name: "甘精胰岛素 / 门冬胰岛素注射笔（基础/餐时胰岛素）",
+      enName: "INSULIN GLARGINE",
+      aliases: ["胰岛素", "甘精胰岛素", "来得时", "门冬胰岛素", "诺和锐", "德谷胰岛素", "胰岛素笔", "insulin"],
+      category: "内分泌科高警示注射降糖药",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "基础胰岛素每日固定时间皮下注射、餐时胰岛素紧邻进餐注射；每次轮换注射部位防皮下硬结；未开封 2–8℃ 冷藏（严禁冷冻），已开封室温 ≤30℃ 限用 28 天",
+      ingredients: ["insulin"],
+      ingredientLabels: ["重组人胰岛素 / 胰岛素类似物注射液"],
+      enzymes: ["RENAL-INSULIN-CLEARANCE"],
+      classes: ["insulin_drug", "hypoglycemia_high"],
+      tip: "ISMP 最高警示级药物：肾功能下降（eGFR < 30）会减慢胰岛素降解极易反复低血糖；随身备含糖食品，生病禁食日切勿盲目彻底停用基础胰岛素防酮症酸中毒。",
+      source: "ISMP High-Alert Medications & 中国糖尿病注射技术指南"
+    },
+    {
+      id: "propylthiouracil_methimazole",
+      name: "甲巯咪唑（赛治）/ 丙硫氧嘧啶（甲亢抗甲状腺药）",
+      enName: "METHIMAZOLE",
+      aliases: ["甲巯咪唑", "赛治", "他巴唑", "丙硫氧嘧啶", "PTU", "甲亢药", "methimazole", "propylthiouracil"],
+      category: "内分泌科抗甲状腺药物",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "餐后规律服用并定期复查甲功、血常规与肝功能；若出现发烧伴咽喉痛请立即查血常规！",
+      ingredients: ["antithyroid_drug"],
+      ingredientLabels: ["硫脲类抗甲状腺药（甲巯咪唑 / 丙硫氧嘧啶）"],
+      enzymes: ["TPO", "HEPATIC"],
+      classes: ["antithyroid_drug", "agranulocytosis_risk", "hepatotoxic_high"],
+      tip: "核心救命红线：服药期间一旦突发发烧、寒战或喉咙痛，切勿当普通感冒硬扛，必须立刻查血常规排查致命「粒细胞缺乏症」！早孕期（前 3 个月）选药须由内分泌专科严格切换。",
+      source: "ATA 甲亢诊疗指南 & NMPA 甲巯咪唑/PTU 说明书"
+    },
+    {
+      id: "tamsulosin",
+      name: "坦索罗辛（哈乐 · 前列腺增生 α1 阻滞剂）",
+      enName: "TAMSULOSIN",
+      aliases: ["坦索罗辛", "哈乐", "必坦", "前列腺药", "tamsulosin", "flomax"],
+      category: "泌尿男科前列腺增生用药",
+      isPatentWithWestern: false,
+      timingSlot: "bedtime",
+      timingNote: "锁定晚饭后或临睡前整粒吞服（不可咬碎胶囊），首次服药与夜间起夜务必缓慢起身防体位性低血压晕厥",
+      ingredients: ["tamsulosin"],
+      ingredientLabels: ["盐酸坦索罗辛缓释胶囊（高选择性 α1A 受体阻滞剂）"],
+      enzymes: ["CYP3A4", "CYP2D6", "ALPHA1A"],
+      classes: ["alpha1_blocker", "cyp3a4_substrate"],
+      tip: "眼科手术经典盲区：若计划做白内障手术，术前务必告知眼科医生您正在或曾服坦索罗辛（防术中虹膜松弛综合征 IFIS）！联用西地那非防晕厥低血压。",
+      source: "AUA BPH 指南 & OpenFDA Flomax IFIS Warning"
+    },
+    {
+      id: "finerenone",
+      name: "非奈利酮（可申达 · 糖肾心肾保护新药 nsMRA）",
+      enName: "FINERENONE",
+      aliases: ["非奈利酮", "可申达", "finerenone", "kerendia"],
+      category: "肾内 / 心内 / 内分泌新型非甾体 MRA",
+      isPatentWithWestern: false,
+      timingSlot: "breakfast",
+      timingNote: "每日 1 次整片或碾碎送服；严禁与西柚汁同服，启药及调量 4 周后务必复查血钾与 eGFR",
+      ingredients: ["finerenone"],
+      ingredientLabels: ["非奈利酮（高选择性非甾体盐皮质激素受体拮抗剂）"],
+      enzymes: ["CYP3A4"],
+      classes: ["finerenone_drug", "k_sparing_diuretic", "cyp3a4_substrate"],
+      tip: "KDIGO 2024 糖肾核心新药：高度依赖 CYP3A4 代谢（严禁联用克拉霉素/氟康唑/Paxlovid/西柚）；血钾 > 5.0 或 eGFR < 25 须医生严格评估暂停，避开低钠盐！",
+      source: "KDIGO 2024 CKD Guideline & OpenFDA Kerendia Contraindications"
     }
   ],
 
@@ -1912,6 +2338,213 @@ window.MEDWISE_KB = {
         "“医生，服用德巴金期间同时吃阿司匹林是否需要监测游离丙戊酸浓度或评估替代退烧/抗栓方案？”"
       ],
       source: "OpenFDA Depakote Drug Interactions"
+    },
+
+    // --- V9.0 新增 16 条六大临床专科硬核循证规则（总计 60 条规则） ---
+    {
+      id: "ddi_paxlovid_3a4_fatal",
+      severity: "high",
+      match: {
+        anyPair: [
+          ["paxlovid_ritonavir", "statin_3a4"],
+          ["paxlovid_ritonavir", "anticoagulant_doac"],
+          ["paxlovid_ritonavir", "amiodarone_drug"],
+          ["paxlovid_ritonavir", "colchicine_drug"],
+          ["paxlovid_ritonavir", "cni_transplant"],
+          ["paxlovid_ritonavir", "cyp2c19_prodrug"],
+          ["paxlovid_ritonavir", "pde5i"],
+          ["paxlovid_ritonavir", "finerenone_drug"],
+          ["paxlovid_ritonavir", "prokinetic_qt"],
+          ["paxlovid_ritonavir", "ics_inhaler"]
+        ]
+      },
+      title: "Paxlovid 头号致死级交互红线：奈玛特韦/利托那韦 + 他汀 / 利伐沙班 / 胺碘酮 / 秋水仙碱 / 移植药 / 氯吡格雷 / 非奈利酮",
+      plainSummary: "新冠口服药 Paxlovid 中的利托那韦会不可逆强力锁死肝脏 CYP3A4 代谢酶！联用辛伐/阿托伐他汀、利伐沙班、胺碘酮、秋水仙碱、他克莫司、非奈利酮或吗丁啉可致剧烈蓄积中毒；联用氯吡格雷则会令抗栓失效长支架血栓！",
+      mechanism: "利托那韦为机制型不可逆 CYP3A4/P-gp 强抑制剂（停药后仍持续抑制 3–5 天），须逐一核对停药窗口或换用其他抗病毒药。",
+      doctorQuestions: [
+        "“医生，我长期在吃这些慢病/专科药，开具 Paxlovid 前哪些药必须暂停满 5+3 天，或者是否更适合评估其他抗病毒替代方案？”"
+      ],
+      source: "FDA Paxlovid Patient Eligibility & Drug Interaction Checklist · NIH COVID-19 Guidelines"
+    },
+    {
+      id: "ddi_paxlovid_inducer",
+      severity: "high",
+      match: { allClasses: ["paxlovid_ritonavir", "strong_cyp_inducer"] },
+      title: "抗病毒失效绝对禁忌：Paxlovid + 利福平 / 卡马西平 / 圣约翰草",
+      plainSummary: "强效肝药酶诱导剂会瞬间加速奈玛特韦/利托那韦排出体外，导致新冠抗病毒治疗彻底失效并产生耐药，且停用诱导剂后效果仍持续数周，属官方明确配伍禁忌！",
+      mechanism: "PXR 介导 CYP3A4 高度诱导，无法通过短期停药立刻逆转，须改选其他抗病毒治疗路径。",
+      doctorQuestions: [
+        "“医生，我在吃利福平/卡马西平，因为与 Paxlovid 属绝对配伍禁忌，请为我选择不受强酶诱导影响的替代方案。”"
+      ],
+      source: "OpenFDA Paxlovid Contraindications"
+    },
+    {
+      id: "ddi_lithium_clearance_drop",
+      severity: "high",
+      match: { anyPair: [["lithium_drug", "nsaid"], ["lithium_drug", "diuretic"], ["lithium_drug", "raas"]] },
+      title: "致命锂中毒高危：碳酸锂 + 布洛芬类 NSAIDs / 利尿剂 / 沙坦普利诺欣妥",
+      plainSummary: "布洛芬、双氯芬酸、氢氯噻嗪（含珍菊降压片）及沙坦/普利类会急剧减少肾脏排出锂离子，令血锂浓度飙升突破中毒线，引发严重手抖、吐泻、步态不稳、抽搐甚至昏迷！",
+      mechanism: "减少肾小球滤过率或促进肾近曲小管钠/锂重吸收，使极窄治疗窗碳酸锂蓄积 30%–60%+。",
+      doctorQuestions: [
+        "“医生，我在长期服碳酸锂，止痛退烧或降压是否应避开布洛芬/噻嗪类？近期需要加测一次血锂谷浓度吗？”"
+      ],
+      source: "OpenFDA Lithium Drug Interactions & CANMAT Guideline"
+    },
+    {
+      id: "ddi_doxy_isotretinoin_iih",
+      severity: "high",
+      match: { allClasses: ["tetracycline_drug", "retinoid"] },
+      title: "皮肤科绝对配伍禁忌：多西环素 / 米诺环素 + 异维A酸（泰尔丝）→ 颅内高压失明红线！",
+      plainSummary: "痤疮治疗高频致命坑！四环素类抗菌药与口服异维A酸绝对严禁同时服用，二者叠加极易诱发“良性颅内压增高（假性脑瘤）”，表现为剧烈头痛、恶心呕吐、视物模糊重影甚至不可逆失明！",
+      mechanism: "二者均可能阻碍脑脊液蛛网膜颗粒重吸收，产生显著颅内压升高协同毒性。",
+      doctorQuestions: [
+        "“医生，我目前在用多西环素/米诺环素或异维A酸治痘，这两类药绝对不能一起吃，换药时中间需要间隔洗脱几天？”"
+      ],
+      source: "AAD 痤疮临床实践指南 & OpenFDA Isotretinoin / Doxycycline Contraindications"
+    },
+    {
+      id: "ddi_linezolid_serotonin_htn",
+      severity: "high",
+      match: { anyPair: [["maoi_antibiotic", "ssri"], ["maoi_antibiotic", "snri"], ["maoi_antibiotic", "opioid_tramadol"], ["maoi_antibiotic", "dextromethorphan_drug"], ["maoi_antibiotic", "sympathomimetic"], ["maoi_antibiotic", "ondansetron_drug"]] },
+      title: "致命 5-HT 综合征 / 高血压危象红线：利奈唑胺（MAOI）+ 抗抑郁药 / 曲马多 / 泰诺感冒药 / 昂丹司琼",
+      plainSummary: "利奈唑胺不仅是抗菌药，还具有单胺氧化酶抑制（MAOI）活性！联用 SSRI/SNRI 抗抑郁药、曲马多、右美沙芬或含伪麻黄碱感冒药，极易引发高热抽搐的 5-羟色胺综合征或凶险高血压危象！",
+      mechanism: "抑制单胺氧化酶阻断 5-HT 与去甲肾上腺素降解，FDA 明确警告合用属高危禁忌，须换抗菌药或严密监护。",
+      doctorQuestions: [
+        "“医生，我在服抗抑郁药/镇痛药，感染科处方利奈唑胺存在致命 MAOI 冲突，能否换用万古霉素/达托霉素等非 MAOI 抗菌方案？”"
+      ],
+      source: "FDA Drug Safety Communication: Linezolid & Serotonergic Psychiatric Medications"
+    },
+    {
+      id: "ddi_tramadol_opioid_benzo",
+      severity: "high",
+      match: { anyPair: [["opioid_tramadol", "cns_depressant"], ["gabapentinoid", "opioid_tramadol"], ["gabapentinoid", "beers_benzo"], ["gabapentinoid", "alcohol"]] },
+      title: "FDA 黑框中枢呼吸抑制红线：曲马多 / 加巴喷丁普瑞巴林 + 安定类安眠药 / 酒精",
+      plainSummary: "中枢镇痛药（曲马多）或神经痛药（加巴喷丁/普瑞巴林）叠加安定类安眠药或饮酒，会深度抑制大脑呼吸中枢，引发极度昏睡、呼吸微弱、跌倒骨折甚至睡眠中窒息！",
+      mechanism: "μ-阿片受体、α2δ 钙通道与 GABA-A 受体中枢抑制产生显著叠加效应。",
+      doctorQuestions: [
+        "“医生，我同时开了止痛/神经痛药和助眠药，呼吸抑制与跌倒风险偏高，能否精简安眠药或采用最低有效剂量？”"
+      ],
+      source: "FDA Boxed Warning: Opioids, Benzodiazepines & Gabapentinoids"
+    },
+    {
+      id: "ddi_snri_tramadol_serotonin",
+      severity: "high",
+      match: { anyPair: [["snri", "ssri"], ["snri", "opioid_tramadol"], ["snri", "dextromethorphan_drug"], ["snri", "strong_cyp_inducer"], ["opioid_tramadol", "ssri"], ["opioid_tramadol", "ondansetron_drug"], ["ondansetron_drug", "ssri"], ["ondansetron_drug", "snri"]] },
+      title: "5-羟色胺综合征 / 癫痫阈值下降高危：文拉法辛度洛西汀 / 曲马多 / 昂丹司琼 + 抗抑郁药 / 右美沙芬",
+      plainSummary: "多款升高脑内 5-羟色胺（5-HT）水平的药物叠加，可能诱发凶险的 5-羟色胺综合征（突发烦躁、大汗高热、心跳过速、肌阵挛抖动）；曲马多联用抗抑郁药还会降低癫痫发作阈值！",
+      mechanism: "协同阻断突触前 5-HT 再摄取或激活 5-HT 受体，且氟西汀/帕罗西汀抑制 CYP2D6 会削弱曲马多镇痛并放大其 5-HT 毒性。",
+      doctorQuestions: [
+        "“医生，这几款药物都会升高 5-羟色胺，合用是否需要替换止痛/止吐/感冒药并重点观察哪些预警症状？”"
+      ],
+      source: "OpenFDA Tramadol, Venlafaxine & Ondansetron Serotonin Warnings"
+    },
+    {
+      id: "ddi_levodopa_antagonist",
+      severity: "high",
+      match: { anyPair: [["levodopa_drug", "dopamine_antagonist"], ["levodopa_drug", "atypical_antipsychotic"]] },
+      title: "帕金森症状急剧恶化红线：美多芭（左旋多巴）+ 胃复安（甲氧氯普胺）/ 抗精神病药",
+      plainSummary: "帕金森病友恶心呕吐千万别随便吃胃复安！胃复安和多数抗精神病药会直接堵死大脑多巴胺受体，瞬间抵消美多芭药效，导致肢体僵硬、震颤加重甚至无法行走！",
+      mechanism: "中枢纹状体 D2 多巴胺受体药效学直接拮抗（胃部促动力若需用药，多巴胺拮抗不入脑的多潘立酮需先排除 QT 禁忌后遵医嘱评估）。",
+      doctorQuestions: [
+        "“医生，帕金森患者吃美多芭期间恶心呕吐或睡眠幻觉，请帮我避开胃复安等强多巴胺阻滞剂，选帕金森安全方案！”"
+      ],
+      source: "中国帕金森病治疗指南 & OpenFDA Metoclopramide Label"
+    },
+    {
+      id: "ddi_theophylline_inhibitor",
+      severity: "high",
+      match: { anyPair: [["theophylline_drug", "fluoroquinolone"], ["theophylline_drug", "strong_cyp3a4_inhibitor"]] },
+      title: "窄窗平喘药中毒高危：氨茶碱 + 左氧氟沙星 / 克拉霉素",
+      plainSummary: "哮喘或慢阻肺吃氨茶碱期间，合用喹诺酮类抗菌药或克拉霉素会明显减慢茶碱代谢，极易引发剧烈恶心呕吐、心慌室性早搏甚至癫痫抽搐！",
+      mechanism: "抑制 CYP1A2 / CYP3A4 清除途径令窄治疗窗茶碱血药浓度升高至毒性区间（>20 μg/mL）。",
+      doctorQuestions: [
+        "“医生，我在吃氨茶碱平喘，肺部感染抗菌能否改用不干扰茶碱代谢的抗菌药，或需要减量监测血茶碱浓度？”"
+      ],
+      source: "GINA / GOLD Guidelines & OpenFDA Theophylline Interactions"
+    },
+    {
+      id: "ddi_domperidone_qt_3a4",
+      severity: "high",
+      match: { anyPair: [["prokinetic_qt", "strong_cyp3a4_inhibitor"], ["prokinetic_qt", "azole_antifungal"]] },
+      title: "NMPA 心脏骤停配伍禁忌：多潘立酮（吗丁啉）+ 克拉霉素 / 氟康唑 / Paxlovid",
+      plainSummary: "国家药监局与欧盟严正警示：多潘立酮合用强 CYP3A4 抑制剂（克拉霉素、氟康唑、利托那韦）会令血药浓度暴涨并诱发致命性室性心律失常（QT 延长），属明确配伍禁忌！",
+      mechanism: "强抑制 CYP3A4 阻断多潘立酮首过与肝清除，叠加阻滞心肌 hERG 钾通道。",
+      doctorQuestions: [
+        "“医生，我正在服克拉霉素/氟康唑/Paxlovid，胃胀消化不良是不是必须停避吗丁啉改用其他机制促动力药？”"
+      ],
+      source: "NMPA 关于修订多潘立酮制剂说明书的公告 & EMA Safety Review"
+    },
+    {
+      id: "ddi_smecta_adsorption",
+      severity: "medium",
+      match: { anyPair: [["gi_adsorbent", "thyroid"], ["gi_adsorbent", "anticoagulant"], ["gi_adsorbent", "anticoagulant_doac"], ["gi_adsorbent", "antihypertensive"], ["gi_adsorbent", "fluoroquinolone"], ["gi_adsorbent", "tetracycline_drug"], ["gi_adsorbent", "disulfiram_risk"], ["gi_adsorbent", "hbv_antiviral"], ["gi_adsorbent", "biguanide"], ["gi_adsorbent", "statin"]] },
+      title: "物理吸附失效警示：蒙脱石散（思密达）+ 其他口服处方药（须严格错开 ≥2 小时）",
+      plainSummary: "蒙脱石散具有极强消化道物理吸附力，如果和降压药、抗菌药、优甲乐、恩替卡韦或抗凝药一起吞服，会把这些救命药直接“吸走排掉”导致彻底失效！",
+      mechanism: "层纹状双八面体蒙脱石非选择性物理吸附胃肠腔内小分子药物，大幅降低生物利用度。",
+      doctorQuestions: [
+        "“药师，拉肚子吃蒙脱石散时，我日常吃的其他口服药应该提前或错后至少 2 小时分开吃对吗？”"
+      ],
+      source: "NMPA 蒙脱石散公开说明书"
+    },
+    {
+      id: "ddi_tamsulosin_pde5i",
+      severity: "high",
+      match: { allClasses: ["alpha1_blocker", "pde5i"] },
+      title: "体位性低血压晕厥高危：坦索罗辛（哈乐）+ 西地那非 / 他达拉非（PDE5i）",
+      plainSummary: "α1 阻滞剂（前列腺药）叠加 PDE5 抑制剂会协同舒张外周血管，极易引起站立头晕、眼前发黑甚至突发低血压晕厥摔伤！",
+      mechanism: "α1 肾上腺素受体阻滞与 NO-cGMP 血管舒张协同导致显著血压下降。",
+      doctorQuestions: [
+        "“医生，我长期在吃坦索罗辛治前列腺增生，如需使用 PDE5 抑制剂是否必须血压稳定后由您评估最低起始剂量并严格错开时间？”"
+      ],
+      source: "OpenFDA Tamsulosin & Sildenafil Drug Interaction Warnings"
+    },
+    {
+      id: "ddi_finerenone_3a4_k",
+      severity: "high",
+      match: { anyPair: [["finerenone_drug", "strong_cyp3a4_inhibitor"], ["finerenone_drug", "azole_antifungal"], ["finerenone_drug", "grapefruit"]] },
+      title: "糖肾新药代谢禁忌：非奈利酮（可申达）+ 克拉霉素 / 氟康唑 / Paxlovid / 西柚",
+      plainSummary: "非奈利酮高度依赖 CYP3A4 清除，与克拉霉素、唑类抗真菌药、Paxlovid 或西柚汁联用可令血药浓度暴涨 400%+，极易诱发严重高血钾与低血压，属官方明确禁忌！",
+      mechanism: "强抑制 CYP3A4 令非奈利酮 AUC 飙升并放大保钾效应。",
+      doctorQuestions: [
+        "“医生，我在吃非奈利酮护肾，遇到感染或合并用药时请务必避开强 CYP3A4 抑制剂并复查血钾。”"
+      ],
+      source: "OpenFDA Kerendia (Finerenone) Contraindications"
+    },
+    {
+      id: "ddi_leflunomide_mtx_liver",
+      severity: "high",
+      match: { allClasses: ["leflunomide_drug", "mtx_weekly"] },
+      title: "风湿双重肝损与骨髓抑制警示：来氟米特 + 甲氨蝶呤",
+      plainSummary: "类风湿联合来氟米特与甲氨蝶呤虽在难治病例中偶有专科联用，但肝转氨酶飙升与全血细胞减少风险显著叠加，须风湿科严格评估并加密监测肝功与血常规！",
+      mechanism: "二者均干扰嘌呤/嘧啶代谢并具肝细胞毒性，联用肝酶异常率明显高于单药。",
+      doctorQuestions: [
+        "“医生，我目前同时在用来氟米特和甲氨蝶呤，肝功能和血常规应该隔几周复查一次最安全？”"
+      ],
+      source: "OpenFDA Leflunomide Hepatotoxicity Warning & ACR Guideline"
+    },
+    {
+      id: "ddi_isoniazid_hepatotox",
+      severity: "high",
+      match: { anyPair: [["antitb_inh", "rifamycin"], ["antitb_inh", "analgesic_apap"], ["antitb_inh", "otc_cold"], ["antitb_inh", "alcohol"], ["antitb_inh", "valproate_drug"]] },
+      title: "药物性肝损伤叠加高危：异烟肼 + 利福平 / 含对乙酰氨基酚感冒退烧药 / 酒精 / 丙戊酸钠",
+      plainSummary: "抗结核服异烟肼期间肝脏代谢负荷已极高！若再饮酒或自行加服感冒灵、泰诺等含对乙酰氨基酚退烧药，极易诱发重度急性药物性肝衰竭（联用利福平抗结核期间亦须密切查肝功）！",
+      mechanism: "异烟肼诱导 CYP2E1 加速对乙酰氨基酚生成肝毒代谢物 NAPQI，与利福平/酒精协同放大肝细胞坏死。",
+      doctorQuestions: [
+        "“医生，抗结核吃异烟肼期间感冒发烧该怎么安全退热？我的肝功能需要多久复查一次？”"
+      ],
+      source: "WHO 抗结核药物性肝损伤防治指南 & OpenFDA Isoniazid Label"
+    },
+    {
+      id: "ddi_doxy_bismuth_cation",
+      severity: "medium",
+      match: { anyPair: [["tetracycline_drug", "polyvalent_cation"], ["bismuth_drug", "thyroid"], ["bismuth_drug", "fluoroquinolone"], ["bismuth_drug", "tetracycline_drug"], ["levodopa_drug", "polyvalent_cation"]] },
+      title: "胃肠螯合降效提示：多西环素 / 铋剂 / 左旋多巴 + 钙铁剂 / 达喜（须错开 ≥2 小时）",
+      plainSummary: "多西环素/米诺环素、左旋多巴与钙铁剂/铝镁抗酸药同服，或铋剂与优甲乐/左氧氟沙星同服，会在胃肠形成不溶性螯合物令吸收大幅下降！",
+      mechanism: "二价/三价金属阳离子（Ca²⁺/Fe²⁺/Mg²⁺/Bi³⁺）与药物发生螯合阻碍肠道吸收。",
+      doctorQuestions: [
+        "“药师，这些药之间错开 2–4 小时分别安排在早中晚怎么排最合理？”"
+      ],
+      source: "NMPA 四环素类、左旋多巴与铋剂公开说明书"
     }
   ],
 
@@ -2059,6 +2692,63 @@ window.MEDWISE_KB = {
       mechanism: "中枢多巴胺/组胺/α1 受体拮抗导致体位性低血压、锥体外系反应及脑血管不良事件风险升高。",
       doctorQuestions: ["“医生，长辈目前服用的喹硫平/奥氮平是否需要定期复查血糖血脂、心电图并评估最低有效剂量？”"],
       source: "AGS Beers Criteria 2023 & FDA Antipsychotic Boxed Warning"
+    },
+
+    // --- V9.0 新增 5 条多专科特殊人群安全护栏（总计 18 条护栏） ---
+    {
+      id: "pop_ped_tramadol",
+      population: "pediatric",
+      severity: "high",
+      matchClasses: ["pediatric_opioid_ban"],
+      title: "【儿童黑框绝对红线】曲马多：12 岁以下儿童绝对禁用（18 岁以下扁桃体/腺样体术后禁用）！",
+      plainSummary: "FDA 最高级别黑框警告：部分儿童属 CYP2D6 超快代谢型，服用曲马多会瞬间转化为高浓度强效阿片代谢物，已引发多起儿童致命性呼吸骤停案例！",
+      mechanism: "CYP2D6 超快代谢令活性产物 O-去甲基曲马多（M1）血药浓度飙升致中枢呼吸抑制。",
+      doctorQuestions: ["“医生，孩子疼痛请务必避开曲马多与可待因类，改用按体重核定的儿科安全镇痛方案。”"],
+      source: "FDA Drug Safety Communication: Tramadol Contraindication in Children"
+    },
+    {
+      id: "pop_ped_tetracycline",
+      population: "pediatric",
+      severity: "high",
+      matchClasses: ["pediatric_tooth_ban"],
+      title: "【儿童成长红线】多西环素 / 米诺环素：8 岁以下儿童常规避免（防永久性四环素牙）！",
+      plainSummary: "四环素类与正在钙化的儿童牙齿和骨骼高亲和结合，可致 8 岁以下儿童恒牙永久黄染、牙釉质发育不全（仅重症立克次体/耐药支原体经儿科专家权衡例外）。",
+      mechanism: "与发育期牙本质及骨骼中的钙离子形成不可逆四环素-钙正磷酸盐复合物。",
+      doctorQuestions: ["“医生，孩子尚未满 8 岁，治疗感染是否可优先选用大环内酯类或其他儿科安全抗菌药？”"],
+      source: "国家卫健委儿童肺炎支原体肺炎诊疗指南 & NMPA 说明书"
+    },
+    {
+      id: "pop_preg_leflunomide_antithyroid",
+      population: "pregnant",
+      severity: "high",
+      matchClasses: ["leflunomide_drug", "antithyroid_drug", "lithium_drug"],
+      title: "【孕期专科红线】来氟米特（须考来烯胺洗脱）/ 碳酸锂 / 甲亢抗甲状腺药孕早期切换",
+      plainSummary: "来氟米特具极强致畸性且可残留体内长达 2 年，备孕前须洗脱测血药浓度；碳酸锂孕早期增胎儿心脏 Ebstein 畸形风险；甲亢孕妇早孕期需专科精准选择丙硫氧嘧啶与甲巯咪唑切换时机。",
+      mechanism: "长半衰期肝肠循环胚胎毒性、心瓣膜发育干扰及胎盘转运差异。",
+      doctorQuestions: ["“医生，我已怀孕或计划备孕，来氟米特/碳酸锂/甲亢药的具体洗脱或换药时间表怎么安排？”"],
+      source: "ACR 生殖健康指南 & ATA 妊娠期甲状腺疾病指南"
+    },
+    {
+      id: "pop_lac_lithium_tramadol",
+      population: "lactating",
+      severity: "high",
+      matchClasses: ["lithium_drug", "leflunomide_drug", "opioid_tramadol", "tetracycline_drug"],
+      title: "【哺乳期专科红线】碳酸锂 / 来氟米特 / 曲马多 / 米诺环素：哺乳期严禁或避免！",
+      plainSummary: "碳酸锂可高比例入乳致婴儿肌张力低下、甲功与肾功异常；曲马多有婴儿致命呼吸抑制黑框；来氟米特与长期四环素类均应避免哺乳期暴露。",
+      mechanism: "高乳汁/血浆比值或婴儿代谢清除能力极低引发蓄积毒性。",
+      doctorQuestions: ["“医生，我正在母乳喂养，能否为我更换 NIH LactMed 认证的哺乳期低风险替代药？”"],
+      source: "NIH LactMed Database & FDA Tramadol Breastfeeding Warning"
+    },
+    {
+      id: "pop_elder_neuro_gi_uro",
+      population: "elderly",
+      severity: "high",
+      matchClasses: ["beers_gabapentinoid", "beers_metoclopramide", "alpha1_blocker"],
+      title: "【长辈 Beers 2023 专科警戒】加巴喷丁普瑞巴林 / 胃复安 / 坦索罗辛：严防跌倒、锥体外系与直立晕厥",
+      plainSummary: "胃复安（甲氧氯普胺）易致老人不可逆迟发性运动障碍（Beers 强建议避免）；加巴喷丁/普瑞巴林联用镇静药增跌倒呼吸风险；坦索罗辛起夜易头晕摔倒，须睡前服且慢起身。",
+      mechanism: "中枢多巴胺阻滞、α2δ 钙通道镇静及外周 α1 受体扩张诱发体位性低血压。",
+      doctorQuestions: ["“医生，长辈 65 岁以上服用胃复安/神经痛药/前列腺药，需要注意哪些跌倒与剂量肾功调整？”"],
+      source: "AGS Beers Criteria 2023"
     }
   ],
 

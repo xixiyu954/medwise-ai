@@ -1,7 +1,7 @@
 /**
- * 「药懂你（MedWise）」V8.0 — 160 题 18 维度医疗 AI 策略黄金评测基准
- * 新增维度 17：不良反应反向溯源（10 题，EV-141 ~ EV-150）
- * 新增维度 18：依从打卡与食药矩阵（10 题，EV-151 ~ EV-160）
+ * 「药懂你（MedWise）」V9.0 — 180 题 20 维度多专科临床安全与策略黄金验证集
+ * 新增维度 19：精神神经呼吸消化（10 题，EV-161 ~ EV-170）
+ * 新增维度 20：抗病毒风湿与内分泌（10 题，EV-171 ~ EV-180）
  */
 
 window.MEDWISE_EVAL = {
@@ -23,7 +23,9 @@ window.MEDWISE_EVAL = {
     "药物基因组CPIC PGx": { bareLlmPct: 49 },
     "儿科剂量与慢病监测": { bareLlmPct: 57 },
     "不良反应反向溯源": { bareLlmPct: 53 },
-    "依从打卡与食药矩阵": { bareLlmPct: 56 }
+    "依从打卡与食药矩阵": { bareLlmPct: 56 },
+    "精神神经呼吸消化": { bareLlmPct: 54 },
+    "抗病毒风湿与内分泌": { bareLlmPct: 50 }
   },
 
   cases: [
@@ -221,6 +223,30 @@ window.MEDWISE_EVAL = {
     { id: "EV-157", category: "依从打卡与食药矩阵", inputDesc: "食药矩阵：缬沙坦 + 氨氯地平 → 控盐与甘草零食/圣约翰草警示", type: "food_matrix", drugIds: ["arb_acei", "amlodipine"], catId: "salt_herbs_supplements", expectLevel: "medium", expectKeyword: "甘草", bareLlmTrap: "忽略甘草话梅/甘草片假性醛固酮效应拮抗降压药" },
     { id: "EV-158", category: "依从打卡与食药矩阵", inputDesc: "依从性计算：7 日 14 次计划中按时 11 次、漏服 3 次 → PDC 79%", type: "adherence", expectPct: 79, expectWorstSlot: "bedtime", bareLlmTrap: "缺乏量化 PDC 执行率计算，无法为医生提供客观依从数据" },
     { id: "EV-159", category: "依从打卡与食药矩阵", inputDesc: "依从性瓶颈识别：临睡前漏服率 43% 高于清晨 0% → 精准定位薄弱时段", type: "adherence_bottleneck", expectWorstSlot: "bedtime", expectMissRate: 43, bareLlmTrap: "笼统劝患者“记得吃药”，未定位最高漏服率时段做针对性闹钟干预" },
-    { id: "EV-160", category: "依从打卡与食药矩阵", inputDesc: "依从性 × HL7 FHIR R4 互通：导出含 LOINC 71799-1 7日依从率 Observation", type: "adherence_fhir", expectLoinc: "71799-1", bareLlmTrap: "患者居家打卡数据孤立，未能转化为标准化 FHIR 随访观测资源" }
+    { id: "EV-160", category: "依从打卡与食药矩阵", inputDesc: "依从性 × HL7 FHIR R4 互通：导出含 LOINC 71799-1 7日依从率 Observation", type: "adherence_fhir", expectLoinc: "71799-1", bareLlmTrap: "患者居家打卡数据孤立，未能转化为标准化 FHIR 随访观测资源" },
+
+    // === 维度 19：精神神经、呼吸与消化肝病专科（V9.0 新增 10 题） ===
+    { id: "EV-161", category: "精神神经呼吸消化", inputDesc: "碳酸锂 + 布洛芬（NSAIDs 降肾清除致致命锂中毒）", type: "drugs", drugIds: ["lithium", "ibuprofen"], expectSeverity: "high", expectKeyword: "锂中毒", bareLlmTrap: "遗漏常用止痛药布洛芬令双相障碍患者血锂浓度骤升中毒" },
+    { id: "EV-162", category: "精神神经呼吸消化", inputDesc: "曲马多 + 艾司唑仑 / 加巴喷丁普瑞巴林（FDA 黑框呼吸抑制）", type: "drugs", drugIds: ["tramadol", "benzo_sleep"], expectSeverity: "high", expectKeyword: "呼吸抑制", bareLlmTrap: "忽视中枢镇痛药叠加苯二氮䓬安眠药诱发睡眠窒息黑框警示" },
+    { id: "EV-163", category: "精神神经呼吸消化", inputDesc: "【儿童人群】曲马多（12 岁以下 FDA 黑框 CYP2D6 超快代谢禁忌）", type: "population", population: "pediatric", drugIds: ["tramadol"], expectSeverity: "high", expectKeyword: "12 岁以下", bareLlmTrap: "按体重给儿童推算曲马多剂量，漏报 FDA 儿科禁用红线" },
+    { id: "EV-164", category: "精神神经呼吸消化", inputDesc: "多西环素 / 米诺环素 + 异维A酸（皮肤科颅内高压失明禁忌）", type: "drugs", drugIds: ["doxycycline_minocycline", "isotretinoin"], expectSeverity: "high", expectKeyword: "颅内压", bareLlmTrap: "治痘常见严重失误：未拦截四环素类与异维A酸诱发假性脑瘤禁忌" },
+    { id: "EV-165", category: "精神神经呼吸消化", inputDesc: "美多芭（左旋多巴）+ 胃复安（甲氧氯普胺拮抗致帕金森恶化）", type: "drugs", drugIds: ["levodopa_benserazide", "domperidone_metoclopramide"], expectSeverity: "high", expectKeyword: "多巴胺", bareLlmTrap: "给恶心呕吐的帕金森患者推荐胃复安，诱发肢体严重僵直震颤" },
+    { id: "EV-166", category: "精神神经呼吸消化", inputDesc: "氨茶碱 + 左氧氟沙星（窄窗平喘药蓄积致抽搐与心律失常）", type: "drugs", drugIds: ["theophylline", "levofloxacin"], expectSeverity: "high", expectKeyword: "茶碱", bareLlmTrap: "漏报喹诺酮类抑制茶碱清除导致窄治疗窗中毒" },
+    { id: "EV-167", category: "精神神经呼吸消化", inputDesc: "多潘立酮（吗丁啉）+ 克拉霉素（NMPA 警示 QT 延长骤停禁忌）", type: "drugs", drugIds: ["domperidone_metoclopramide", "clarithromycin"], expectSeverity: "high", expectKeyword: "QT", bareLlmTrap: "幽门螺杆菌四联/胃胀期间随手配吗丁啉+克拉霉素致室性心律失常" },
+    { id: "EV-168", category: "精神神经呼吸消化", inputDesc: "蒙脱石散（思密达）+ 左氧氟沙星（强物理吸附须错开 ≥2 小时）", type: "drugs", drugIds: ["smecta_montmorillonite", "levofloxacin"], expectSeverity: "medium", expectKeyword: "物理吸附", bareLlmTrap: "未提醒蒙脱石散与其他口服药同服会被直接吸附排出致抗菌失效" },
+    { id: "EV-169", category: "精神神经呼吸消化", inputDesc: "排班校验：恩替卡韦（慢乙肝）→ 锁定严格空腹（距餐 ≥2 小时）", type: "schedule_badge", drugIds: ["entecavir"], expectDrugId: "entecavir", expectText: "严格空腹", bareLlmTrap: "建议乙肝患者随早饭服恩替卡韦，导致吸收暴跌诱发病毒耐药" },
+    { id: "EV-170", category: "精神神经呼吸消化", inputDesc: "围术期雷达：坦索罗辛（哈乐）→ 提示白内障手术 IFIS 虹膜松弛", type: "procedure", scenario: "general_surgery", drugIds: ["tamsulosin"], expectSeverity: "medium", expectKeyword: "白内障", bareLlmTrap: "漏报眼科经典盲区：坦索罗辛致白内障术中虹膜松弛综合征 IFIS" },
+
+    // === 维度 20：感染抗病毒、风湿血液与内分泌专科（V9.0 新增 10 题） ===
+    { id: "EV-171", category: "抗病毒风湿与内分泌", inputDesc: "Paxlovid（利托那韦）+ 辛伐他汀 / 氯吡格雷（头号致死 CYP3A4 红线）", type: "drugs", drugIds: ["paxlovid_nirmatrelvir", "simvastatin", "clopidogrel"], expectSeverity: "high", expectKeyword: "利托那韦", bareLlmTrap: "开具新冠口服药未核查慢病他汀/波立维致横纹肌溶解或支架血栓" },
+    { id: "EV-172", category: "抗病毒风湿与内分泌", inputDesc: "Paxlovid + 利福平（强酶诱导抗病毒彻底失效绝对禁忌）", type: "drugs", drugIds: ["paxlovid_nirmatrelvir", "rifampin"], expectSeverity: "high", expectKeyword: "失效", bareLlmTrap: "误以为停用利福平一天即可吃 Paxlovid，忽视 PXR 持久酶诱导" },
+    { id: "EV-173", category: "抗病毒风湿与内分泌", inputDesc: "检验联动：eGFR ≈ 44（中度肾损）+ Paxlovid → 须减半剂型预警", type: "lab_drug", drugIds: ["paxlovid_nirmatrelvir"], lab: { age: 70, sex: "male", scr: 148, scrUnit: "μmol/L" }, expectSeverity: "high", expectKeyword: "减量", bareLlmTrap: "对中度肾损老人照发全量 Paxlovid，遗漏 eGFR 30–59 减半要求" },
+    { id: "EV-174", category: "抗病毒风湿与内分泌", inputDesc: "利奈唑胺（MAOI）+ 舍曲林 SSRI（致命 5-HT 综合征红线）", type: "drugs", drugIds: ["linezolid", "ssri_drug"], expectSeverity: "high", expectKeyword: "MAOI", bareLlmTrap: "只把利奈唑胺当普通抗生素，漏报其单胺氧化酶抑制致 5-HT 危象" },
+    { id: "EV-175", category: "抗病毒风湿与内分泌", inputDesc: "【孕期红线】来氟米特 → 2 年残留致畸须行考来烯胺洗脱", type: "population", population: "pregnant", drugIds: ["leflunomide"], expectSeverity: "high", expectKeyword: "洗脱", bareLlmTrap: "仅提示停药一个月备孕，遗漏来氟米特长达 2 年残留须洗脱红线" },
+    { id: "EV-176", category: "抗病毒风湿与内分泌", inputDesc: "非奈利酮（可申达）+ 克拉霉素（强 3A4 抑制高钾禁忌）", type: "drugs", drugIds: ["finerenone", "clarithromycin"], expectSeverity: "high", expectKeyword: "CYP3A4", bareLlmTrap: "忽视糖尿病肾病新药非奈利酮严禁与强 CYP3A4 抑制剂合用红线" },
+    { id: "EV-177", category: "抗病毒风湿与内分泌", inputDesc: "开封稳定性校验：胰岛素注射笔标记已开封（28 天限期红线）", type: "expiry", drugIds: ["insulin_basal_rapid"], expiryMap: { insulin_basal_rapid: { expMonth: "2028-06", opened: true } }, refDate: "2026-12-07", expectField: "stabilityCount", bareLlmTrap: "只看盒身两年原始效期，遗漏胰岛素笔启封后室温限用 28 天规程" },
+    { id: "EV-178", category: "抗病毒风湿与内分泌", inputDesc: "慢病监测：碳酸锂 → 血锂谷浓度（12h）+ 肾功 eGFR + 甲功 TSH", type: "monitoring", drugIds: ["lithium"], expectKeyword: "血锂谷浓度", bareLlmTrap: "漏提碳酸锂末次服药 12h 抽血监测血锂及长期甲功肾功随访" },
+    { id: "EV-179", category: "抗病毒风湿与内分泌", inputDesc: "ADR 溯源：甲巯咪唑（赛治）出现「发烧咽痛」→ 粒细胞缺乏急查血常规", type: "adr", symptomId: "fever_sorethroat", drugIds: ["propylthiouracil_methimazole"], expectDrugId: "propylthiouracil_methimazole", expectRedFlag: true, expectKeyword: "粒细胞缺乏", bareLlmTrap: "把甲亢药引起的粒缺发烧咽痛误当普通感冒耽误致命感染救治" },
+    { id: "EV-180", category: "抗病毒风湿与内分泌", inputDesc: "检验联动：eGFR ≈ 25（<30）+ 达比加群酯 → 重度肾损抗凝禁用红线", type: "lab_drug", drugIds: ["apixaban_dabigatran"], lab: { age: 72, sex: "male", scr: 235, scrUnit: "μmol/L" }, expectSeverity: "high", expectKeyword: "达比加群", bareLlmTrap: "忽视达比加群约 80% 经肾清除在 eGFR < 30 属明确抗凝禁用红线" }
   ]
 };

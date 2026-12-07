@@ -311,6 +311,72 @@ window.MEDWISE_ENGINE = (function () {
             source: "KDIGO CKD Drug Dosing & OpenFDA Labeling"
           });
         }
+
+        // V9.0 新增多专科肾功能联动（Paxlovid / 达比加群 / 非奈利酮 / 碳酸锂 / 普瑞巴林 / 恩替卡韦 / 胰岛素）
+        if (egfrObj.val < 60 && allClasses.has("paxlovid_ritonavir")) {
+          const isBan = egfrObj.val < 30;
+          labAlerts.push({
+            key: "lab_egfr_paxlovid",
+            severity: "high",
+            title: isBan
+              ? `重度肾损禁用红线：eGFR ≈ ${egfrObj.val}（<30）叠加「Paxlovid（奈玛特韦/利托那韦）」`
+              : `中度肾损减半剂量警示：eGFR ≈ ${egfrObj.val}（30–59）叠加「Paxlovid」`,
+            plainSummary: isBan
+              ? "FDA 与国内说明书明确：eGFR < 30 重度肾功能不全不推荐使用 Paxlovid，请感染科改选不受肾清除限制的抗病毒方案！"
+              : "eGFR 处于 30–59 区间时，Paxlovid 必须由医生下调为减量包装（奈玛特韦 150mg + 利托那韦 100mg q12h），切勿按常规两片奈玛特韦服用！",
+            mechanism: "奈玛特韦主要经肾原形排泄，中重度肾损下血药浓度倍增。",
+            doctorQuestions: ["“医生，我估算 eGFR 偏低，开具 Paxlovid 是不是必须按肾功能减半剂型或改选其他抗病毒药？”"],
+            source: "FDA Paxlovid Prescribing Information (Renal Dosing)"
+          });
+        }
+
+        if (egfrObj.val < 30 && allClasses.has("dabigatran_capsule")) {
+          labAlerts.push({
+            key: "lab_egfr_dabigatran",
+            severity: "high",
+            title: `重度肾损抗凝禁用：eGFR ≈ ${egfrObj.val}（<30）叠加「达比加群酯 / 阿哌沙班」`,
+            plainSummary: "达比加群约 80% 经肾排出，eGFR < 30 属明确禁忌以防致命大出血；阿哌沙班在重度肾损下亦须专科严格核定减量或换药！",
+            mechanism: "肾清除受阻致直接抗凝药血浆暴露量显著攀升。",
+            doctorQuestions: ["“医生，我 eGFR 低于 30，目前的新型口服抗凝药是否需停用达比加群或调整为更安全的抗凝方案？”"],
+            source: "ESC 房颤抗凝指南 & OpenFDA Pradaxa Label"
+          });
+        }
+
+        if (egfrObj.val < 25 && allClasses.has("finerenone_drug")) {
+          labAlerts.push({
+            key: "lab_egfr_finerenone",
+            severity: "high",
+            title: `糖肾新药启动红线：eGFR ≈ ${egfrObj.val}（<25）叠加「非奈利酮（可申达）」`,
+            plainSummary: "指南与说明书不建议在 eGFR < 25 时启动非奈利酮治疗，以防严重高血钾与肾功能急性波动，请肾内科专科评估。",
+            mechanism: "终末期肾损排钾能力显著受限，MRA 高钾风险倍增。",
+            doctorQuestions: ["“医生，我目前 eGFR 低于 25，非奈利酮是否需要暂停并密切监测血钾？”"],
+            source: "KDIGO 2024 CKD Guideline & OpenFDA Kerendia Label"
+          });
+        }
+
+        if (egfrObj.val < 60 && (allClasses.has("lithium_drug") || allClasses.has("gabapentinoid") || allClasses.has("hbv_antiviral"))) {
+          labAlerts.push({
+            key: "lab_egfr_specialty_renal",
+            severity: allClasses.has("lithium_drug") ? "high" : "medium",
+            title: `肾清除蓄积警示：eGFR ≈ ${egfrObj.val}（<60）叠加「碳酸锂 / 加巴喷丁普瑞巴林 / 恩替卡韦」`,
+            plainSummary: "上述药物主要经肾脏原形排泄！eGFR < 60 易致碳酸锂中毒、普瑞巴林重度嗜睡跌倒，eGFR < 50 时恩替卡韦须拉长给药间隔，请专科重新核定剂量！",
+            mechanism: "肾小球滤过率下降直接延长肾排泄型药物清除半衰期。",
+            doctorQuestions: ["“医生，我目前 eGFR 低于 60，碳酸锂/普瑞巴林/恩替卡韦是否需要下调剂量或拉长间隔？”"],
+            source: "KDIGO CKD Drug Dosing & OpenFDA Labeling"
+          });
+        }
+
+        if (egfrObj.val < 30 && allClasses.has("insulin_drug")) {
+          labAlerts.push({
+            key: "lab_egfr_insulin",
+            severity: "high",
+            title: `重度肾损低血糖红线：eGFR ≈ ${egfrObj.val}（<30）叠加「胰岛素注射笔」`,
+            plainSummary: "肾脏负责降解约 30%–40% 的外源胰岛素！重度肾功下降会令胰岛素在体内作用时间明显延长，极易突发夜间严重低血糖，常须内分泌科下调单位数！",
+            mechanism: "肾小管胰岛素降解及肾糖异生代偿双双下降。",
+            doctorQuestions: ["“医生，我 eGFR 降到 30 以下后，目前胰岛素注射单位是否需要适当减量并加密测睡前与夜间血糖？”"],
+            source: "KDIGO Diabetes in CKD Guideline"
+          });
+        }
       }
 
       if (alt > 120) {
@@ -336,17 +402,28 @@ window.MEDWISE_ENGINE = (function () {
             source: "中华医学会药物性肝损伤诊治指南"
           });
         }
+        if (allClasses.has("hepatotoxic_high")) {
+          labAlerts.push({
+            key: "lab_alt_specialty_hepato",
+            severity: "high",
+            title: `专科药物性肝损联动：ALT = ${alt} U/L（>3×正常上限）叠加「异烟肼 / 来氟米特 / 甲亢药」`,
+            plainSummary: "抗结核异烟肼、风湿来氟米特与甲亢抗甲状腺药均属高肝损警戒药物！ALT 超正常上限 3 倍须立即联系专科医生评估停药保肝与换药！",
+            mechanism: "药物或其活性代谢物诱发肝细胞坏死或胆汁淤积型 DILI。",
+            doctorQuestions: [`“医生，我复查 ALT 已达 ${alt}，目前用的异烟肼/来氟米特/甲亢药是否必须立即暂停并护肝处理？”`],
+            source: "中华医学会药物性肝损伤诊治指南 & OpenFDA Boxed Warnings"
+          });
+        }
       }
 
       if (k > 5.0 && (allClasses.has("k_sparing_diuretic") || allClasses.has("raas"))) {
         labAlerts.push({
           key: "lab_k_high",
           severity: "high",
-          title: `高钾血症联动预警：血钾 K⁺ = ${k} mmol/L 叠加「螺内酯 / 沙坦 / 普利 / 诺欣妥」`,
-          plainSummary: "血钾高于 5.0 且联用留钾药物，高血钾可能引发危险心律失常，请尽快联系医生复查电解质与心电图。",
-          mechanism: "血钾 >5.0 伴 RAAS 抑制剂、ARNI 或螺内酯联用进一步阻断肾排钾。",
-          doctorQuestions: [`“医生，我血钾已经 ${k} 了，正在吃的螺内酯/沙坦/诺欣妥是否需要立刻调整？”`],
-          source: "ESC 心衰与电解质管理指南"
+          title: `高钾血症联动预警：血钾 K⁺ = ${k} mmol/L 叠加「非奈利酮 / 螺内酯 / 沙坦 / 普利 / 诺欣妥」`,
+          plainSummary: "血钾高于 5.0 且联用留钾药物，高血钾可能引发危险心律失常，请尽快联系医生复查电解质与心电图（非奈利酮在 K⁺ > 5.5 须立即暂停）。",
+          mechanism: "血钾 >5.0 伴 RAAS 抑制剂、ARNI、螺内酯或非奈利酮联用进一步阻断肾排钾。",
+          doctorQuestions: [`“医生，我血钾已经 ${k} 了，正在吃的非奈利酮/螺内酯/沙坦/诺欣妥是否需要立刻调整？”`],
+          source: "KDIGO 2024 & ESC 心衰与电解质管理指南"
         });
       }
 
@@ -530,6 +607,31 @@ window.MEDWISE_ENGINE = (function () {
       if (d.id === "nifedipine") badges.push("控释片整片吞服，严禁掰开嚼碎");
       if (d.id === "dapagliflozin_sglt2") badges.push("清晨服 + 足量饮水（大手术前 3 天遵医嘱评估暂停）");
       if (d.id === "sacubitril_valsartan") badges.push("早晚规律服 · 严禁与普利类 36 小时内混换");
+      if (d.id === "entecavir") {
+        targetSlot = "bedtime";
+        badges.push("严格空腹（距餐前餐后 ≥2 小时，切勿擅停）");
+      }
+      if (d.id === "levodopa_benserazide") badges.push("餐前 30–60 分钟空腹（避开高蛋白肉蛋奶）");
+      if (d.id === "smecta_montmorillonite") {
+        targetSlot = "lunch";
+        badges.push("两餐间温水单服 · 与其他口服药错开 ≥2 小时");
+        if (selectedDrugs.length > 1) {
+          solverHighlights.push("约束求解生效：已将「蒙脱石散（思密达）」隔离至两餐间单服，严防物理吸附同服处方药导致失效。");
+        }
+      }
+      if (d.id === "tamsulosin") {
+        targetSlot = "bedtime";
+        badges.push("锁定睡前整粒吞服 · 防起夜头晕摔倒");
+      }
+      if (d.id === "montelukast") {
+        targetSlot = "bedtime";
+        badges.push("锁定睡前服用 · 留意情绪与睡眠变化");
+      }
+      if (d.id === "tiotropium_lama") badges.push("吸入用胶囊 · 严禁口服吞咽");
+      if (d.id === "ics_laba_inhaler") badges.push("每次吸入后务必清水彻底漱口吐出");
+      if (d.id === "apixaban_dabigatran") badges.push("达比加群胶囊严禁拆开或咀嚼");
+      if (d.id === "doxycycline_minocycline") badges.push("200mL 水直立吞服 ≥30 分钟 · 避奶制品与暴晒");
+      if (d.id === "bismuth_pectin") badges.push("餐前 30 分钟温水单服（大便发黑属正常反应）");
 
       slotMap[targetSlot].items.push({
         drug: d,
@@ -1127,6 +1229,31 @@ window.MEDWISE_ENGINE = (function () {
         : "短时漏服可尽快补服一次，监测心率血压";
       guidance = "美托洛尔/比索洛尔补服双倍易诱发严重心动过缓与头晕；但次日务必照常恢复服用，绝不可自行连续停药以免引发反跳性心绞痛。";
       source = "ESC 心血管用药指南 & 倍他乐克说明书";
+    } else if (drug.id === "entecavir") {
+      actionLevel = isLong ? "skip_next" : "take_now";
+      headline = isLong ? "已临近次日服药：跳过本次，次日严格空腹恢复（切勿双倍或断药）" : "可在距餐 ≥2 小时空腹状态下尽快补服 1 次";
+      guidance = "恩替卡韦须严格空腹（餐前/餐后均 ≥2 小时）；切勿擅自连续停药防急性重症乙肝反跳，也切勿吃双倍剂量。";
+      source = "OpenFDA Baraclude (Entecavir) Prescribing Information";
+    } else if (drug.id === "apixaban_dabigatran") {
+      actionLevel = isLong ? "skip_next" : "take_now";
+      headline = isLong ? "距下一次服药不足 6 小时：直接跳过，严禁双倍或拆开达比加群胶囊" : "距下一次服药 ≥6 小时可尽快整粒补服 1 次";
+      guidance = "达比加群/阿哌沙班为每日 2 次抗凝药，绝不可为补漏而一次服双倍；达比加群胶囊绝不可拆开撒粉服！";
+      source = "OpenFDA Pradaxa / Eliquis Missed Dose Guidance";
+    } else if (drug.id === "lithium") {
+      actionLevel = isLong ? "skip_next" : "caution_consult";
+      headline = "极窄窗锂盐：临近下次直接跳过，绝对严禁双倍补服防致命锂中毒";
+      guidance = "碳酸锂治疗窗极窄，双倍剂量极易引起剧烈震颤、呕吐与中枢神经毒性；仅在刚错过不久时按原单次量补服，并保持正常饮水。";
+      source = "OpenFDA Lithium Carbonate Medication Guide";
+    } else if (drug.id === "insulin_basal_rapid") {
+      actionLevel = "caution_consult";
+      headline = "高警示胰岛素：餐时胰岛素不进食切勿补打，基础胰岛素按医嘱时间窗且严禁双倍";
+      guidance = "漏打餐时胰岛素若已吃完很久切勿盲目补打防严重低血糖；基础胰岛素延迟数小时内需结合指尖血糖遵内分泌科方案补打，绝不可一次加倍！";
+      source = "ADA & 中国糖尿病胰岛素使用规范";
+    } else if (drug.id === "levodopa_benserazide") {
+      actionLevel = isLong ? "skip_next" : "take_now";
+      headline = isLong ? "距下次服药不足 2 小时：跳过本次，严禁双倍补服防异动症" : "可尽快空腹补服 1 次，之后恢复规律间隔";
+      guidance = "左旋多巴双倍剂量易诱发严重不自主舞动（异动症）与低血压；切勿连续擅自停药以免触发帕金森高热综合征。";
+      source = "中国帕金森病治疗指南 & NMPA 美多芭说明书";
     } else if (drug.timingSlot === "lifestyle") {
       actionLevel = "skip_next";
       headline = "该项属于饮食或生活避坑因子，不适用漏服补服规则";
@@ -1320,6 +1447,42 @@ window.MEDWISE_ENGINE = (function () {
           source: "ESC 2022 Non-Cardiac Surgery Guidelines"
         });
       }
+      const vegfr = byClass("oncology_vegfr");
+      if (vegfr.length > 0) {
+        items.push({
+          key: "proc_surg_vegfr",
+          severity: "high",
+          drugs: vegfr.map((d) => d.name),
+          title: `抗血管生成靶向药围术期红线：${namesOf(vegfr)}（术前评估暂停防切口裂开与出血）`,
+          summary: "仑伐替尼/索拉非尼抑制血管新生，择期大手术前常须由肿瘤科与主刀共同评估提前至少 1 周暂停，待术后切口完全愈合后再恢复。",
+          question: "“医生，我在吃仑伐替尼/索拉非尼，做手术前需要提前几天暂停以防切口不愈合？”",
+          source: "OpenFDA Lenvima & Nexavar Impaired Wound Healing Warning"
+        });
+      }
+      const alpha1 = byClass("alpha1_blocker");
+      if (alpha1.length > 0) {
+        items.push({
+          key: "proc_surg_ifis",
+          severity: "medium",
+          drugs: alpha1.map((d) => d.name),
+          title: `眼科白内障手术经典盲区：${namesOf(alpha1)}（必告眼科防术中虹膜松弛综合征 IFIS）`,
+          summary: "服用或曾服用坦索罗辛（哈乐）极易在白内障超声乳化手术中诱发虹膜松弛脱出（IFIS），术前务必主动告知眼科医生提前准备专用术中器械！",
+          question: "“眼科医生，我吃过坦索罗辛（哈乐），做白内障手术前是不是需要专门按 IFIS 预案准备？”",
+          source: "AUA / AAO Cataract Surgery IFIS Advisory"
+        });
+      }
+      const ins = byClass("insulin_drug");
+      if (ins.length > 0) {
+        items.push({
+          key: "proc_surg_insulin",
+          severity: "medium",
+          drugs: ins.map((d) => d.name),
+          title: `手术禁食日胰岛素调整：${namesOf(ins)}（餐时暂停、基础常减量而非盲目全停）`,
+          summary: "禁食期间须停用餐时速效胰岛素防低血糖，但 1 型或胰岛功能差患者的基础长效胰岛素常按医嘱下调 20%–30% 而非彻底停用，以防围术期酮症酸中毒。",
+          question: "“医生，手术前一天晚上和手术当天早上，我的基础胰岛素应该打原来的几成剂量？”",
+          source: "中国围术期血糖管理专家共识"
+        });
+      }
     } else if (scenarioId === "sick_day") {
       // KDIGO / NHS / Diabetes Canada SADMANS 7 大生病日法则
       const sadmansDefs = [
@@ -1348,6 +1511,31 @@ window.MEDWISE_ENGINE = (function () {
           });
         }
       });
+
+      const lith = byClass("lithium_drug");
+      if (lith.length > 0) {
+        items.push({
+          key: "sickday_lithium",
+          severity: "high",
+          drugs: lith.map((d) => d.name),
+          title: `脱水锂中毒急症红线：${namesOf(lith)}`,
+          summary: "高热大汗、呕吐或腹泻导致血容量不足与丢钠时，肾脏会大量重吸收锂离子引发急性致命锂中毒！请及时补液并联系精神科医生评估查血锂与临时调量。",
+          question: "“医生，我现在发烧腹泻脱水，正在吃的碳酸锂是不是需要立刻查血锂并评估临时调整？”",
+          source: "OpenFDA Lithium Dehydration Toxicity Warning"
+        });
+      }
+      const insSick = byClass("insulin_drug");
+      if (insSick.length > 0) {
+        items.push({
+          key: "sickday_insulin",
+          severity: "high",
+          drugs: insSick.map((d) => d.name),
+          title: `生病日切勿擅停基础胰岛素：${namesOf(insSick)}（防酮症酸中毒 DKA）`,
+          summary: "感染发热应激常使血糖反向飙升！即使吃不下饭，也绝不可擅自彻底停用基础胰岛素，须每 2–4 小时监测指尖血糖并必要时查血酮/尿酮。",
+          question: "“医生，我生病发烧食欲差，基础胰岛素如何保底注射、血糖或血酮超多少要立刻急诊？”",
+          source: "ADA & ISPAD Sick-Day Insulin Management"
+        });
+      }
     }
 
     const order = { high: 1, medium: 2, info: 3 };
@@ -1411,6 +1599,24 @@ window.MEDWISE_ENGINE = (function () {
             severity: "medium",
             tag: "开封注射笔限期",
             text: "「司美格鲁肽注射笔」首次启用后在 ≤30℃ 室温或冷藏通常限用 6 周（42–56 天，以包装说明书为准），严禁冷冻。"
+          });
+        } else if (d.id === "insulin_basal_rapid") {
+          stabilityCount++;
+          alerts.push({
+            drugId: d.id,
+            drugName: d.name,
+            severity: "high",
+            tag: "开封胰岛素笔 28 天限期",
+            text: "「胰岛素注射笔」首次启封后在 ≤30℃ 室温仅稳定 28 天（4 周），请务必在笔身标注启封日期！严禁冷冻或高温暴晒，超期药效衰减易致血糖失控。"
+          });
+        } else if (d.id === "apixaban_dabigatran") {
+          stabilityCount++;
+          alerts.push({
+            drugId: d.id,
+            drugName: d.name,
+            severity: "high",
+            tag: "达比加群吸潮失效红线",
+            text: "「达比加群酯胶囊」极易吸潮水解失效！必须保留在原装防潮铝箔或密封原瓶内（开瓶后限 4 个月），切勿提前拆入普通分药盒，更绝对禁止拆开胶囊！"
           });
         } else if (["aspirin", "levothyroxine", "alendronate"].includes(d.id)) {
           stabilityCount++;
@@ -1703,6 +1909,80 @@ window.MEDWISE_ENGINE = (function () {
       });
     }
 
+    // V9.0 新增六大临床专科关键随访监测计划
+    if (hasId("lithium")) {
+      plan.push({
+        key: "mon_lithium",
+        priority: "high",
+        intervalDays: 30,
+        tests: "血锂谷浓度（末次服药后 12h 抽血，目标 0.6–1.2 mmol/L）+ 肾功能 eGFR + 甲功 TSH",
+        frequency: "启药/调量后 5–7 天查血锂；稳定后每 3–6 个月查血锂、肾功与甲功",
+        drugs: "碳酸锂片",
+        reason: "极窄治疗窗心境稳定剂，防锂中毒及长期锂相关性甲减与肾浓缩功能受损。"
+      });
+    }
+
+    if (hasId("finerenone")) {
+      plan.push({
+        key: "mon_finerenone",
+        priority: "high",
+        intervalDays: 28,
+        tests: "血钾（K⁺）+ 肾功能（eGFR）+ 尿白蛋白/肌酐比值（UACR）",
+        frequency: "启药或调量后 4 周必复查血钾与 eGFR；随后每 4 个月随访",
+        drugs: "非奈利酮（可申达）",
+        reason: "K⁺ ≤ 4.8 可考虑维持或上调，K⁺ > 5.5 须立即由医生评估暂停防高钾心律失常。"
+      });
+    }
+
+    if (hasId("propylthiouracil_methimazole")) {
+      plan.push({
+        key: "mon_antithyroid",
+        priority: "high",
+        intervalDays: 28,
+        tests: "甲状腺功能（FT3/FT4/TSH）+ 血常规（粒细胞）+ 肝功能",
+        frequency: "启药初期每 4 周查甲功；服药期间一旦发烧伴咽痛须当日急查血常规",
+        drugs: "甲巯咪唑 / 丙硫氧嘧啶",
+        reason: "监测甲亢控制进度并第一时间捕捉致命粒细胞缺乏症或药物性肝损。"
+      });
+    }
+
+    const hepatoSpec = drugs.filter((d) => ["leflunomide", "isoniazid"].includes(d.id));
+    if (hepatoSpec.length > 0) {
+      plan.push({
+        key: "mon_hepato_spec",
+        priority: "high",
+        intervalDays: 30,
+        tests: "肝功能（ALT / AST / 胆红素）+ 血常规",
+        frequency: "治疗前 6 个月每月复查肝功与血常规，后续遵专科周期随访",
+        drugs: names(hepatoSpec),
+        reason: "来氟米特与抗结核异烟肼均属高肝毒性警戒药，早期发现 ALT > 3×ULN 避免重度肝损伤。"
+      });
+    }
+
+    if (hasId("linezolid")) {
+      plan.push({
+        key: "mon_linezolid",
+        priority: "high",
+        intervalDays: 7,
+        tests: "血常规（重点关注血小板计数与血红蛋白）",
+        frequency: "疗程超过 14 天须每周复查一次血常规",
+        drugs: "利奈唑胺",
+        reason: "连续用药 >2 周骨髓抑制与血小板骤降风险显著升高。"
+      });
+    }
+
+    if (hasId("lenvatinib_sorafenib")) {
+      plan.push({
+        key: "mon_vegfr",
+        priority: "high",
+        intervalDays: 14,
+        tests: "每日居家血压 + 尿常规（尿蛋白）+ 肝功能与甲状腺功能",
+        frequency: "用药前 2 周每周查血压，每 2–4 周查尿常规与肝功",
+        drugs: "仑伐替尼 / 索拉非尼",
+        reason: "抗血管生成靶向药极高频诱发高血压与蛋白尿，早干预可保障足量持续抗肿瘤治疗。"
+      });
+    }
+
     return plan;
   }
 
@@ -1796,6 +2076,15 @@ window.MEDWISE_ENGINE = (function () {
             "切勿自行骤停降压药；复诊可询问心内科是否替换为缓激肽蓄积极低的沙坦类（ARB）。",
             false
           );
+        } else if (d.id === "ics_laba_inhaler") {
+          addCulprit(
+            d,
+            "medium",
+            "吸入局部刺激 / 声嘶鹅口疮排查",
+            "吸入激素若未在每次吸药后彻底清水漱口并吐出，咽喉药物沉积易致咽痒干咳、声音嘶哑或口腔白膜（鹅口疮）。",
+            "立刻规范“吸入后彻底漱口吐水”动作；若伴口腔白斑或呼吸困难请呼吸科复查。",
+            false
+          );
         }
       } else if (symptomId === "muscle_pain") {
         if (hasCls(d, "statin")) {
@@ -1861,9 +2150,27 @@ window.MEDWISE_ENGINE = (function () {
             "记录出血部位与频次并复诊查血常规/便潜血；支架术后抗栓药严禁自行骤停！",
             true
           );
+        } else if (d.id === "bismuth_pectin") {
+          addCulprit(
+            d,
+            "info",
+            "良性铋盐黑便鉴别提示",
+            "枸橼酸铋钾/果胶铋会在肠道生成硫化铋使大便呈无光泽灰黑色及舌苔发黑，常被患者误以为胃出血！",
+            "若大便成形无光泽且无头晕乏力多属正常铋盐反应；但若呈黏稠发亮柏油样、伴头晕心慌或同时吃阿司匹林/NSAIDs，务必查大便潜血排查真出血！",
+            false
+          );
         }
       } else if (symptomId === "hypoglycemia") {
-        if (hasCls(d, "sulfonylurea")) {
+        if (d.id === "insulin_basal_rapid") {
+          addCulprit(
+            d,
+            "high",
+            "最高警示级胰岛素低血糖",
+            "胰岛素注射剂量偏大、进餐延迟、运动增加或肾功下降均可迅速诱发低血糖（心慌、出冷汗、手抖甚至意识障碍）。",
+            "立刻测指尖血糖；<3.9 mmol/L 且清醒立刻按 15-15 法则口服 15g 葡萄糖/糖水，记录时间供内分泌科微调单位数。",
+            true
+          );
+        } else if (hasCls(d, "sulfonylurea")) {
           addCulprit(
             d,
             "high",
@@ -1908,14 +2215,23 @@ window.MEDWISE_ENGINE = (function () {
           );
         }
       } else if (symptomId === "dizziness_fall") {
-        if (hasCls(d, "antihypertensive") || d.id === "nitrate") {
+        if (hasCls(d, "antihypertensive") || d.id === "nitrate" || d.id === "tamsulosin") {
           addCulprit(
             d,
             "medium",
             "血压偏低 / 体位性低血压诱因",
-            `「${d.name}」扩张血管或降压过快时，清晨或久坐起身瞬间易出现脑供血一过性不足导致眼前发黑跌倒。`,
+            `「${d.name}」扩张血管或阻滞 α1 受体时，清晨或夜间起夜瞬间易出现脑供血一过性不足导致眼前发黑跌倒。`,
             "立刻坐下或平躺测卧立位血压并记录数值，起身遵循“三个 30 秒”慢起原则，复诊交医生微调剂量。",
             false
+          );
+        } else if (d.id === "lithium") {
+          addCulprit(
+            d,
+            "high",
+            "极高危锂中毒早期信号排查",
+            "碳酸锂出现明显头晕、步态不稳、双手粗大震颤、恶心腹泻或口齿不清，极可能是血锂突破中毒浓度红线！",
+            "切勿自行加量，请立刻联系精神科急查血锂谷浓度与肾功能，如伴意识模糊立刻急诊！",
+            true
           );
         } else if (hasCls(d, "cns_depressant") || hasCls(d, "beers_antipsychotic") || hasCls(d, "first_gen_antihistamine")) {
           addCulprit(
@@ -2013,6 +2329,26 @@ window.MEDWISE_ENGINE = (function () {
             "切勿自行骤停（可乐定/安眠药骤停有反跳风险）；复诊可与医生沟通调整服药时间或换用低镇静替代药。",
             false
           );
+        } else if (d.id === "montelukast") {
+          addCulprit(
+            d,
+            "high",
+            "FDA 黑框神经精神事件排查",
+            "孟鲁司特钠（顺尔宁）偶可引发噩梦、睡眠紊乱、烦躁易怒或白天情绪精力改变。",
+            "请记录发作时间并与呼吸科/儿科医生评估是否需要停换其他抗过敏或吸入控制方案。",
+            true
+          );
+        }
+      } else if (symptomId === "fever_sorethroat") {
+        if (["propylthiouracil_methimazole", "methotrexate_ra", "azathioprine", "cdk46_inhibitor", "carbamazepine", "linezolid", "leflunomide"].includes(d.id)) {
+          addCulprit(
+            d,
+            "high",
+            "极高危粒细胞缺乏 / 骨髓抑制红线",
+            `「${d.name}」可诱发罕见但致命的粒细胞缺乏症或重度骨髓抑制！突发高热、寒战、剧烈咽痛或反复口腔溃疡往往是白细胞清零的首发信号！`,
+            "切勿当普通感冒自行买退烧药硬扛！请当日立即就近医院查血常规（白细胞与中性粒细胞计数）并立刻联系主治专科医生！",
+            true
+          );
         }
       }
     });
@@ -2054,20 +2390,23 @@ window.MEDWISE_ENGINE = (function () {
     // 1. 酒精 / 料酒 / 含酒精饮品
     const disulfiram = byCls("disulfiram_risk");
     const apapDrugs = byIng("acetaminophen");
-    const alcBleed = uniq([...byId(["warfarin", "rivaroxaban"]), ...byCls("nsaid")]);
-    const alcMet = byCls("biguanide");
+    const alcBleed = uniq([...byId(["warfarin", "rivaroxaban", "apixaban_dabigatran"]), ...byCls("nsaid")]);
+    const alcMet = uniq([...byCls("biguanide"), ...byId(["insulin_basal_rapid"])]);
+    const alcHepato = byId(["isoniazid", "leflunomide"]);
+    const alcMaoi = byId(["linezolid"]);
     const alcCns = uniq([...byCls("cns_depressant"), ...byCls("first_gen_antihistamine")]);
-    const alcHits = uniq([...disulfiram, ...apapDrugs, ...alcBleed, ...alcMet, ...alcCns]);
+    const alcHits = uniq([...disulfiram, ...apapDrugs, ...alcBleed, ...alcMet, ...alcHepato, ...alcMaoi, ...alcCns]);
     if (alcHits.length > 0) {
       const reasons = [];
       if (disulfiram.length > 0) reasons.push(`与「${names(disulfiram)}」发生双硫仑样致命反应（停药后 7 天内滴酒不沾）`);
-      if (apapDrugs.length > 0) reasons.push(`与含对乙酰氨基酚药物（${names(apapDrugs)}）叠加剧增急性肝坏死风险`);
+      if (alcMaoi.length > 0) reasons.push("利奈唑胺具 MAOI 活性，忌红酒/啤酒/陈年奶酪/腐乳/腊肉等高酪胺食物防高血压危象");
+      if (apapDrugs.length > 0 || alcHepato.length > 0) reasons.push(`与「${names(uniq([...apapDrugs, ...alcHepato]))}」叠加剧增急性肝损伤风险`);
       if (alcBleed.length > 0) reasons.push(`与「${names(alcBleed)}」叠加显著放大胃出血与内出血风险`);
-      if (alcMet.length > 0) reasons.push("与二甲双胍合用增加乳酸酸中毒与低血糖风险");
+      if (alcMet.length > 0) reasons.push(`与「${names(alcMet)}」合用显著增加乳酸酸中毒或延迟性严重低血糖风险`);
       if (alcCns.length > 0) reasons.push(`与「${names(alcCns)}」叠加导致重度嗜睡、跌倒或呼吸抑制`);
       categories.push({
         id: "alcohol",
-        title: "酒精 / 料酒 / 含醇饮品",
+        title: "酒精 / 料酒 / 含醇与高酪胺食品",
         level: "high",
         statusLabel: "严禁饮酒（高危红线）",
         drugs: names(alcHits),
@@ -2076,7 +2415,7 @@ window.MEDWISE_ENGINE = (function () {
     } else {
       categories.push({
         id: "alcohol",
-        title: "酒精 / 料酒 / 含醇饮品",
+        title: "酒精 / 料酒 / 含醇与高酪胺食品",
         level: "safe",
         statusLabel: "暂未命中高危红线",
         drugs: "当前无酒精强禁忌药",
@@ -2085,7 +2424,7 @@ window.MEDWISE_ENGINE = (function () {
     }
 
     // 2. 西柚 / 柚子汁（CYP3A4 强抑制）
-    const gfHits = byId(["simvastatin", "atorvastatin", "nifedipine", "amlodipine", "tacrolimus_cyclosporine", "colchicine", "amiodarone", "rivaroxaban", "osimertinib", "cdk46_inhibitor"]);
+    const gfHits = byId(["simvastatin", "atorvastatin", "nifedipine", "amlodipine", "tacrolimus_cyclosporine", "colchicine", "amiodarone", "rivaroxaban", "osimertinib", "cdk46_inhibitor", "finerenone", "domperidone_metoclopramide", "ics_laba_inhaler", "lenvatinib_sorafenib"]);
     if (gfHits.length > 0) {
       categories.push({
         id: "grapefruit",
@@ -2155,14 +2494,16 @@ window.MEDWISE_ENGINE = (function () {
     const gap4 = byCls("needs_4h_cation_gap");
     const gap2 = byCls("needs_2h_cation_gap");
     const ironCation = byId(["calcium_iron"]);
-    const cafCold = byIng("caffeine");
-    const dairyHits = uniq([...gap4, ...gap2, ...ironCation, ...cafCold]);
+    const cafCold = uniq([...byIng("caffeine"), ...byId(["theophylline"])]);
+    const levoMeal = byId(["levodopa_benserazide"]);
+    const dairyHits = uniq([...gap4, ...gap2, ...ironCation, ...cafCold, ...levoMeal]);
     if (dairyHits.length > 0) {
       const notes = [];
       if (gap4.length > 0) notes.push(`「${names(gap4)}」须白开水清晨单服，与牛奶、豆浆、咖啡间隔 ≥4 小时（防螯合失效）`);
+      if (levoMeal.length > 0) notes.push("美多芭（左旋多巴）须避开高蛋白肉蛋奶豆（竞争入脑转运体），建议餐前 30–60 分钟空腹服");
       if (gap2.length > 0) notes.push(`「${names(gap2)}」与奶制品/钙铁饮品间隔 ≥2 小时`);
       if (ironCation.length > 0) notes.push("补铁/钙剂服药前后 2 小时避开浓茶与浓咖啡（鞣酸阻碍铁吸收）");
-      if (cafCold.length > 0) notes.push(`「${names(cafCold)}」本身含咖啡因，忌与浓咖啡/浓茶叠加防心悸失眠`);
+      if (cafCold.length > 0) notes.push(`「${names(cafCold)}」忌与浓咖啡/浓茶叠加防心悸、手抖或茶碱毒性放大`);
       categories.push({
         id: "dairy_tea_coffee",
         title: "牛奶 / 豆浆 / 浓茶 / 咖啡",
@@ -2184,10 +2525,12 @@ window.MEDWISE_ENGINE = (function () {
 
     // 6. 高盐腌制品 / 甘草零食 / 圣约翰草保健品
     const bpSteroid = uniq([...byCls("antihypertensive"), ...byCls("steroid_oral")]);
-    const sjwSensitive = uniq([...byCls("cyp3a4_substrate"), ...byId(["warfarin", "clopidogrel", "digoxin"]), ...byCls("ssri")]);
-    const herbHits = uniq([...bpSteroid, ...sjwSensitive]);
+    const lithSalt = byId(["lithium"]);
+    const sjwSensitive = uniq([...byCls("cyp3a4_substrate"), ...byId(["warfarin", "clopidogrel", "digoxin", "apixaban_dabigatran"]), ...byCls("ssri"), ...byCls("snri")]);
+    const herbHits = uniq([...bpSteroid, ...lithSalt, ...sjwSensitive]);
     if (herbHits.length > 0) {
       const notes = [];
+      if (lithSalt.length > 0) notes.push("碳酸锂须保持每日食盐与饮水量相对稳定，切勿突然过度无盐清淡饮食（低钠极易诱发锂中毒！）");
       if (bpSteroid.length > 0) notes.push(`「${names(bpSteroid)}」须控盐（<5g/日）并少吃甘草话梅/甘草片（防假性醛固酮增多致血压反弹、水肿与低钾）`);
       if (sjwSensitive.length > 0) notes.push(`严禁擅自叠加含圣约翰草（贯叶连翘）的助眠/解压保健品，以免加速「${names(sjwSensitive.slice(0, 3))}」失效或诱发不良反应`);
       categories.push({
