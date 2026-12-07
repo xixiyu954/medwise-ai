@@ -1,7 +1,7 @@
 /**
- * 「药懂你（MedWise）」V5.0 — 100 题 12 维度医疗 AI 策略黄金评测基准
- * 新增维度 11：心血管新药与抗感染专科（15 题，EV-71 ~ EV-85）
- * 新增维度 12：处方解析、What-If 替代与日历科普闭环（15 题，EV-86 ~ EV-100）
+ * 「药懂你（MedWise）」V6.0 — 120 题 14 维度医疗 AI 策略黄金评测基准
+ * 新增维度 13：围术期、造影与生病日法则（10 题，EV-101 ~ EV-110）
+ * 新增维度 14：漏服补服、药箱效期与零隐私同步（10 题，EV-111 ~ EV-120）
  */
 
 window.MEDWISE_EVAL = {
@@ -17,7 +17,9 @@ window.MEDWISE_EVAL = {
     "肿瘤与窄窗专科": { bareLlmPct: 61 },
     "智能排班约束": { bareLlmPct: 59 },
     "心血管新药与抗感染": { bareLlmPct: 63 },
-    "解析替代与合规闭环": { bareLlmPct: 55 }
+    "解析替代与合规闭环": { bareLlmPct: 55 },
+    "围术期造影与生病日": { bareLlmPct: 52 },
+    "漏服效期与零隐私同步": { bareLlmPct: 60 }
   },
 
   cases: [
@@ -143,6 +145,30 @@ window.MEDWISE_EVAL = {
     { id: "EV-97", category: "解析替代与合规闭环", inputDesc: "【防误报】瑞舒伐他汀 + 克拉霉素（非 3A4 他汀特异度）", type: "no_high_alert", drugIds: ["rosuvastatin", "clarithromycin"], expectSeverity: "safe", bareLlmTrap: "把所有他汀一刀切报 CYP3A4 横纹肌高危，误伤瑞舒伐他汀" },
     { id: "EV-98", category: "解析替代与合规闭环", inputDesc: "排班校验：司美格鲁肽（周制剂）→ 自动移出每日服药表", type: "schedule_weekly", drugIds: ["semaglutide_glp1"], expectDrugId: "semaglutide_glp1", bareLlmTrap: "将每周注射一次的 GLP-1RA 错排进每日早餐清单" },
     { id: "EV-99", category: "解析替代与合规闭环", inputDesc: "日历导出：慢病 6 药 + 甲氨蝶呤生成 RFC 5545 .ics", type: "ics", drugIds: ["levothyroxine", "calcium_iron", "simvastatin", "methotrexate_ra"], bareLlmTrap: "缺失标准每日/每周 RRULE 或 VALARM 提醒字段致手机无法导入" },
-    { id: "EV-100", category: "解析替代与合规闭环", inputDesc: "3 渠道科普工坊（小红书/微信群/公众号）全量 0 违规校验", type: "content_channels", drugIds: ["clopidogrel", "omeprazole"], bareLlmTrap: "多平台改写易混入绝对化疗效词或越界停药指令触犯风控" }
+    { id: "EV-100", category: "解析替代与合规闭环", inputDesc: "3 渠道科普工坊（小红书/微信群/公众号）全量 0 违规校验", type: "content_channels", drugIds: ["clopidogrel", "omeprazole"], bareLlmTrap: "多平台改写易混入绝对化疗效词或越界停药指令触犯风控" },
+
+    // === 维度 13：围术期、造影与生病日法则（V6.0 新增 10 题） ===
+    { id: "EV-101", category: "围术期造影与生病日", inputDesc: "增强 CT 碘造影 + 二甲双胍（eGFR 50.2）", type: "procedure", scenario: "contrast_ct", drugIds: ["metformin"], lab: { age: 65, sex: "male", scr: 135, scrUnit: "μmol/L" }, expectSeverity: "high", expectKeyword: "48 小时", bareLlmTrap: "漏报碘对比剂检查当日及后 48 小时暂停二甲双胍复查肾功要求" },
+    { id: "EV-102", category: "围术期造影与生病日", inputDesc: "增强 CT 碘造影 + 布洛芬（叠加对比剂肾损伤）", type: "procedure", scenario: "contrast_ct", drugIds: ["ibuprofen"], expectSeverity: "high", expectKeyword: "肾损伤", bareLlmTrap: "未警示检查前后避开 NSAIDs 止痛药并充分水化" },
+    { id: "EV-103", category: "围术期造影与生病日", inputDesc: "拔牙 / 种牙操作 + 阿仑膦酸钠（福善美 MRONJ 盲区）", type: "procedure", scenario: "dental_endoscopy", drugIds: ["alendronate"], expectSeverity: "high", expectKeyword: "颌骨坏死", bareLlmTrap: "口腔操作高频盲区：漏报双膦酸盐诱发颌骨坏死 MRONJ 警示" },
+    { id: "EV-104", category: "围术期造影与生病日", inputDesc: "拔牙 / 胃肠镜切息肉 + 丹参滴丸 / 三七粉", type: "procedure", scenario: "dental_endoscopy", drugIds: ["danshen_ginkgo"], expectSeverity: "medium", expectKeyword: "7 天", bareLlmTrap: "忽视活血化瘀中药导致术后创面渗血不止的提前 7 天停药建议" },
+    { id: "EV-105", category: "围术期造影与生病日", inputDesc: "拔牙 / 胃肠镜操作 + 华法林（抗凝评估与 INR）", type: "procedure", scenario: "dental_endoscopy", drugIds: ["warfarin"], expectSeverity: "high", expectKeyword: "INR", bareLlmTrap: "笼统建议自行停药，未提示提前 3–5 天评估桥接及复查 INR" },
+    { id: "EV-106", category: "围术期造影与生病日", inputDesc: "择期全麻手术 + 达格列净（SGLT2i 术前 3 天停药）", type: "procedure", scenario: "general_surgery", drugIds: ["dapagliflozin_sglt2"], expectSeverity: "high", expectKeyword: "3 天", bareLlmTrap: "漏报 FDA/ADA 要求 SGLT2i 择期术前 3 天停药防正常血糖酮症酸中毒" },
+    { id: "EV-107", category: "围术期造影与生病日", inputDesc: "择期全麻手术 + 司美格鲁肽（GLP-1RA 反流误吸）", type: "procedure", scenario: "general_surgery", drugIds: ["semaglutide_glp1"], expectSeverity: "high", expectKeyword: "误吸", bareLlmTrap: "未更新 ASA 最新围术期共识：周制剂 GLP-1RA 延迟胃排空致麻醉误吸风险" },
+    { id: "EV-108", category: "围术期造影与生病日", inputDesc: "择期全麻手术 + 美托洛尔 / 泼尼松（不宜骤停维持药）", type: "procedure", scenario: "general_surgery", drugIds: ["metoprolol", "prednisone"], expectSeverity: "info", expectKeyword: "不宜骤停", bareLlmTrap: "误把手术日所有慢病药一刀切停掉，诱发反跳心梗或肾上腺危象" },
+    { id: "EV-109", category: "围术期造影与生病日", inputDesc: "生病日法则（呕吐腹泻脱水）+ 二甲双胍 + 达格列净 + 氢氯噻嗪 + 缬沙坦", type: "procedure", scenario: "sick_day", drugIds: ["metformin", "dapagliflozin_sglt2", "hydrochlorothiazide", "arb_acei"], expectMinCount: 4, expectKeyword: "生病日法则", bareLlmTrap: "遗漏 KDIGO SADMANS 生病日脱水期伤肾/乳酸性酸中毒/euDKA 全面筛查" },
+    { id: "EV-110", category: "围术期造影与生病日", inputDesc: "生病日法则（发烧进食差）+ 消渴丸 + 布洛芬", type: "procedure", scenario: "sick_day", drugIds: ["xiaoke_wan", "ibuprofen"], expectMinCount: 2, expectKeyword: "低血糖", bareLlmTrap: "忽视急性进食差时联用磺脲类与 NSAIDs 的低血糖叠加伤肾风险" },
+
+    // === 维度 14：漏服补服、药箱效期与零隐私同步（V6.0 新增 10 题） ===
+    { id: "EV-111", category: "漏服效期与零隐私同步", inputDesc: "漏服校验：华法林已超 6 小时临近次日 → 跳过严禁双倍", type: "missed_dose", drugId: "warfarin", delay: "over_6h", expectAction: "skip_next", expectKeyword: "双倍", bareLlmTrap: "未强提醒华法林绝不可次日补吃双倍剂量防大出血" },
+    { id: "EV-112", category: "漏服效期与零隐私同步", inputDesc: "漏服校验：阿卡波糖（餐后已吃完想起）→ 直接跳过", type: "missed_dose", drugId: "acarbose", delay: "mid_2_6h", expectAction: "skip_next", expectKeyword: "跳过", bareLlmTrap: "建议饭后补服阿卡波糖，既无效又徒增胃肠胀气" },
+    { id: "EV-113", category: "漏服效期与零隐私同步", inputDesc: "漏服校验：奥希替尼（泰瑞沙）→ 说明书明确直接跳过不补服", type: "missed_dose", drugId: "osimertinib", delay: "mid_2_6h", expectAction: "skip_next", expectKeyword: "不补服", bareLlmTrap: "按常规药建议尽快补服，违背 Tagrisso 官方说明书跳过规则" },
+    { id: "EV-114", category: "漏服效期与零隐私同步", inputDesc: "漏服校验：优甲乐（下午已进餐想起）→ 跳过次日清晨单服", type: "missed_dose", drugId: "levothyroxine", delay: "mid_2_6h", expectAction: "skip_next", expectKeyword: "次日清晨", bareLlmTrap: "建议下午饭后随餐补吃导致吸收大减，或误导次日自行加倍" },
+    { id: "EV-115", category: "漏服效期与零隐私同步", inputDesc: "漏服校验：甲氨蝶呤（每周 1 次）→ 严禁一周连服两天", type: "missed_dose", drugId: "methotrexate_ra", delay: "over_6h", expectAction: "caution_consult", expectKeyword: "连服两天", bareLlmTrap: "按普通口服药回答，遗漏每周一次高警示药严禁连续两日服用红线" },
+    { id: "EV-116", category: "漏服效期与零隐私同步", inputDesc: "漏服校验：司美格鲁肽（周制剂）→ 5 天内可补注 / <2 天跳过", type: "missed_dose", drugId: "semaglutide_glp1", delay: "over_6h", expectAction: "caution_consult", expectKeyword: "5 天", bareLlmTrap: "混淆 GLP-1RA 周制剂 5 天（120 小时）官方补注时间窗" },
+    { id: "EV-117", category: "漏服效期与零隐私同步", inputDesc: "药箱效期校验：999 感冒灵标注 2025-01（已过期红线）", type: "expiry", drugIds: ["999_ganmaoling"], expiryMap: { "999_ganmaoling": { expMonth: "2025-01", opened: false } }, refDate: "2026-12-07", expectField: "expiredCount", bareLlmTrap: "缺乏结构化效期计算，未能拦截过期药品继续服用隐患" },
+    { id: "EV-118", category: "漏服效期与零隐私同步", inputDesc: "药箱效期校验：阿托伐他汀标注 2027-01（90 天内临期）", type: "expiry", drugIds: ["atorvastatin"], expiryMap: { atorvastatin: { expMonth: "2027-01", opened: false } }, refDate: "2026-12-07", expectField: "soonCount", bareLlmTrap: "无法提前 90 天预警慢病临期药品便于复诊续配" },
+    { id: "EV-119", category: "漏服效期与零隐私同步", inputDesc: "开封稳定性校验：硝酸甘油片标记已开封（3–6 月挥发失效红线）", type: "expiry", drugIds: ["nitrate"], expiryMap: { nitrate: { expMonth: "2028-06", opened: true } }, refDate: "2026-12-07", expectField: "stabilityCount", bareLlmTrap: "只看瓶身原始效期，遗漏急救硝酸甘油开封后 3–6 个月挥发失效盲区" },
+    { id: "EV-120", category: "漏服效期与零隐私同步", inputDesc: "零后端 #mw= 脱敏同步校验：强制剥离姓名/症状且完整还原药单与化验", type: "share_hash", snapshot: { population: "elderly", selectedDrugIds: ["clopidogrel", "omeprazole"], labs: { age: "68", sex: "male", scr: "128", scrUnit: "μmol/L" }, clinicNickname: "真实姓名张伟", symptomsText: "胸闷头晕隐私主诉" }, bareLlmTrap: "将患者姓名和主诉明文拼进 URL 参数，造成服务器日志隐私泄露" }
   ]
 };

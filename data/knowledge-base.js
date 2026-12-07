@@ -11,7 +11,7 @@
 
 window.MEDWISE_KB = {
   meta: {
-    version: "5.0.0",
+    version: "6.0.0",
     updatedAt: "2026-12-07",
     sources: [
       "国家药品监督管理局（NMPA）公开药品说明书 & 不良反应信息通报",

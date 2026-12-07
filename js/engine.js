@@ -933,6 +933,468 @@ window.MEDWISE_ENGINE = (function () {
     return { draft, lintCheck };
   }
 
+  // 11. V6.0 新增：临床漏服补服确定性决策引擎（严防双倍补服事故）
+  function evaluateMissedDose(drugId, delayBucket = "mid_2_6h") {
+    const KB = getKB();
+    const drug = KB.drugs.find((d) => d.id === drugId);
+    if (!drug) return null;
+
+    const cls = new Set(drug.classes || []);
+    const isShort = delayBucket === "under_2h";
+    const isMid = delayBucket === "mid_2_6h";
+    const isLong = delayBucket === "over_6h";
+
+    // 默认遵循“半程补服、严禁双倍”原则
+    let actionLevel = isLong ? "skip_next" : "take_now";
+    let headline = isLong
+      ? "建议直接跳过本次漏服，下次按原剂量正常服用（严禁双倍）"
+      : "一般可在想起时尽快补服 1 次，之后恢复原规律时间";
+    let guidance = isLong
+      ? "已距原定服药时间较久或临近下一次服药，此时补服易致血药浓度叠加过量。请跳过漏服剂量，下次切勿吃双倍药量。"
+      : "尚未超过两次服药间隔的一半，通常可尽快补服一次；如存在胃部不适或血压血糖波动，请按医嘱观察。";
+    let source = "国家药监局公开药品说明书 · 临床药学半程补服共识";
+
+    if (drug.id === "acarbose") {
+      actionLevel = "skip_next";
+      headline = "若本餐已吃完，直接跳过本次漏服（餐后补服几乎无效）";
+      guidance = "阿卡波糖须随第一口主食嚼服才可延缓碳水吸收；若已进餐结束再补吃既起不到控餐后血糖作用，又徒增腹胀排气。下顿正常随第一口饭服，严禁加倍。";
+      source = "NMPA 阿卡波糖（拜唐苹）说明书";
+    } else if (drug.id === "warfarin") {
+      actionLevel = isLong ? "skip_next" : "take_now";
+      headline = isLong
+        ? "已临近次日服药：直接跳过漏服，严禁次日吃双倍华法林"
+        : "若仍在当天想起可尽快补服一次，并记录漏服日期供复查 INR 参考";
+      guidance = "华法林属极窄治疗窗抗凝药，补吃双倍极易引发致命大出血！若次日才发现漏服，直接跳过漏服剂量，按原剂量继续，若连续漏服 ≥2 天请立即联系抗凝门诊。";
+      source = "CHEST 抗凝指南 & OpenFDA Warfarin Medication Guide";
+    } else if (drug.id === "rivaroxaban") {
+      actionLevel = isLong ? "skip_next" : "take_now";
+      headline = isLong
+        ? "已接近次日服药时间：跳过漏服，切勿一次服用双倍剂量"
+        : "想起时可尽快补服（15/20mg 尽量随餐），当日不超过医嘱总剂量";
+      guidance = "利伐沙班常规每日 1 次（房颤预防卒中）方案如当天漏服可尽快补服一次，次日恢复正常规律，绝不可为弥补漏服而一次吃两倍药量。";
+      source = "OpenFDA Xarelto (Rivaroxaban) Prescribing Information";
+    } else if (cls.has("sulfonylurea")) {
+      actionLevel = isShort ? "take_now" : "skip_next";
+      headline = isShort
+        ? "刚错过餐前不久且正准备进食：可立即随餐补服"
+        : "已过餐点或临近下顿：直接跳过，严禁加倍补服防致命低血糖";
+      guidance = "消渴丸、格列美脲等磺脲类呈持续促胰岛素分泌，空腹补服或加倍服用极易诱发严重低血糖昏迷（尤其 65 岁+长辈）。跳过漏服并正常监测指尖血糖即可。";
+      source = "中国2型糖尿病防治指南 & NMPA 说明书";
+    } else if (drug.id === "levothyroxine") {
+      actionLevel = isShort ? "take_now" : "skip_next";
+      headline = isShort
+        ? "仍在清晨空腹状态（未吃早餐）：可立即清水单服补吃"
+        : "已进食早餐或至下午：建议跳过本次，次日清晨空腹正常服（切勿自行双倍）";
+      guidance = "左甲状腺素半衰期长达约 7 天，偶漏 1 次不会立刻引起甲功剧烈波动；进食后补服会显著降低吸收。冠心病及老年患者严禁次日自行补吃双倍，以免诱发心悸心绞痛。";
+      source = "ATA 甲状腺功能减退诊疗指南 & 优甲乐说明书";
+    } else if (drug.id === "alendronate") {
+      actionLevel = "caution_consult";
+      headline = "每周 1 次制剂：可在次日清晨空腹补服 1 次，严禁同日服 2 片";
+      guidance = "若错过本周固定服药日，记住在【次日清晨空腹】用 ≥200mL 白开水整片吞服并直立 ≥30 分钟，随后恢复原定每周那一天；绝不可在同一天吃两片！";
+      source = "OpenFDA Fosamax (Alendronate) Weekly Dosing Guide";
+    } else if (drug.id === "methotrexate_ra") {
+      actionLevel = "caution_consult";
+      headline = "高警示每周 1 次用药：超 2 天勿自行补服，严禁一周连服两天";
+      guidance = "类风湿/银屑病方案甲氨蝶呤每周仅服 1 天。如晚了 1–2 天内想起可按医嘱补服，若已超过 2 天或接近下周，请直接跳过并咨询风湿科医生，绝对禁止连续两天服药或加倍！";
+      source = "ISMP 高警示药品规范 & NMPA 甲氨蝶呤安全警示";
+    } else if (drug.id === "semaglutide_glp1") {
+      actionLevel = "caution_consult";
+      headline = "每周 1 次周制剂：延迟 ≤5 天可补打，距下次 <2 天则跳过";
+      guidance = "司美格鲁肽每周固定 1 天注射。若距原定注射日不超过 5 天，可尽快补注 1 次；若超过 5 天（距下一次原定注射不足 48 小时），请跳过本次，按原计划正常注射下一次。";
+      source = "OpenFDA Ozempic / Wegovy Missed Dose Instructions";
+    } else if (drug.id === "osimertinib") {
+      actionLevel = "skip_next";
+      headline = "奥希替尼（泰瑞沙）说明书明确：漏服直接跳过，不补服";
+      guidance = "OpenFDA 与国内说明书明确指出：若漏服一次奥希替尼，请勿补服漏掉的剂量，只需在原定下一次时间照常服用单次剂量即可（严禁双倍剂量以防 QTc 延长与间质性肺病风险）。";
+      source = "OpenFDA Tagrisso (Osimertinib) Prescribing Information";
+    } else if (cls.has("oncology_ph_sensitive") || cls.has("oncology_cdk46")) {
+      actionLevel = isLong ? "skip_next" : "caution_consult";
+      headline = "肿瘤靶向药：距下次服药不足 12 小时直接跳过，绝不双倍补服";
+      guidance = "吉非替尼/厄洛替尼或 CDK4/6 抑制剂若距下一次原定时间不足 12 小时，请直接跳过漏服剂次；严禁为追赶疗效一次吃两倍剂量，以免放大骨髓抑制、皮疹或肝肺毒性。";
+      source = "OpenFDA Iressa / Ibrance & NCCN 口服靶向药依从性指南";
+    } else if (cls.has("transplant_cni")) {
+      actionLevel = isShort ? "caution_consult" : "skip_next";
+      headline = "移植窄窗免疫抑制剂：临近下次严格跳过，并记录以便复查血药谷浓度";
+      guidance = "他克莫司/环孢素每 12 小时准点服用。若刚错过 2 小时内一般可联系移植团队确认补服；若超过数小时请直接跳过切勿双倍，以防急性肾毒与震颤，并告知随访医生。";
+      source = "KDIGO 肾移植随访用药指南 & OpenFDA Prograf Label";
+    } else if (drug.id === "oral_contraceptive") {
+      actionLevel = isLong ? "caution_consult" : "take_now";
+      headline = isLong
+        ? "漏服超 12–24 小时：按说明书补服并在随后 7 天加用屏障避孕"
+        : "漏服 12 小时内：立即补服 1 片，避孕保护通常不受影响";
+      guidance = "短效口服避孕药对漏服时长高度敏感：12 小时内立即补服 1 片且次日按原时间继续；若超过 12–24 小时或连漏 2 片，须按包装说明书补服并在未来 7 天联合使用避孕套。";
+      source = "WHO 避孕药漏服处理指南（SPR）";
+    } else if (cls.has("beta_blocker")) {
+      actionLevel = isLong ? "skip_next" : "take_now";
+      headline = isLong
+        ? "临近下次服药：跳过漏服切勿双倍（同时切勿连续停药防反跳）"
+        : "短时漏服可尽快补服一次，监测心率血压";
+      guidance = "美托洛尔/比索洛尔补服双倍易诱发严重心动过缓与头晕；但次日务必照常恢复服用，绝不可自行连续停药以免引发反跳性心绞痛。";
+      source = "ESC 心血管用药指南 & 倍他乐克说明书";
+    } else if (drug.timingSlot === "lifestyle") {
+      actionLevel = "skip_next";
+      headline = "该项属于饮食或生活避坑因子，不适用漏服补服规则";
+      guidance = "请重点留意该饮食/生活因子与您在用处方药之间的代谢冲突。";
+      source = "MedWise 临床药学规则引擎";
+    }
+
+    return {
+      drug,
+      delayBucket,
+      actionLevel,
+      headline,
+      guidance,
+      noDoubleDoseRule: true,
+      source
+    };
+  }
+
+  // 12. V6.0 新增：围术期 / 增强 CT 造影 / 拔牙胃肠镜 / 生病日（SADMANS）风险雷达
+  function evaluateProcedureSafety(drugIds, labInput = null, scenarioId = "contrast_ct") {
+    const KB = getKB();
+    const selectedDrugs = drugIds
+      .map((id) => KB.drugs.find((d) => d.id === id))
+      .filter(Boolean);
+
+    const egfrObj = labInput ? calculateEGFR(labInput.age, labInput.sex, labInput.scr, labInput.scrUnit || "μmol/L") : null;
+    const items = [];
+
+    const byClass = (clsName) => selectedDrugs.filter((d) => (d.classes || []).includes(clsName));
+    const namesOf = (arr) => arr.map((d) => d.name.split("（")[0]).join("、");
+
+    if (scenarioId === "contrast_ct") {
+      const met = byClass("biguanide");
+      if (met.length > 0) {
+        items.push({
+          key: "proc_ct_metformin",
+          severity: "high",
+          drugs: met.map((d) => d.name),
+          title: `碘对比剂检查关键提醒：${namesOf(met)}（检查当日及后 48 小时评估暂停）`,
+          summary:
+            egfrObj && egfrObj.val < 60
+              ? `当前估算 eGFR ≈ ${egfrObj.val}（<60），做增强 CT 或动脉造影时指南强建议检查前暂停二甲双胍，并在检查后满 48 小时复查肾功能稳定后再由医生确认恢复，严防乳酸酸中毒。`
+              : "接受碘对比剂增强 CT 或血管造影时，尤其合并肾功能下降或动脉造影，通常需在检查当日及后 48 小时暂停二甲双胍并复查肾功后恢复。",
+          question: "“医生，我一直在吃二甲双胍，这次做增强 CT / 造影需要提前停药并在检查后 48 小时复查肌酐再恢复吗？”",
+          source: "ESUR 对比剂安全指南 & KDIGO 2024 & OpenFDA Metformin Label"
+        });
+      }
+      const nsaids = byClass("nsaid");
+      if (nsaids.length > 0) {
+        items.push({
+          key: "proc_ct_nsaid",
+          severity: "high",
+          drugs: nsaids.map((d) => d.name),
+          title: `叠加对比剂肾损伤警示：${namesOf(nsaids)}（检查前后 24–48 小时尽量避开）`,
+          summary: "布洛芬、双氯芬酸等 NSAIDs 会收缩肾入球小动脉，叠加碘对比剂显著升高急性肾损伤（CA-AKI）风险，检查前后请配合医生充分饮水/补液水化。",
+          question: "“医生，做增强检查前后两天我是不是要先避开布洛芬这类止痛药并多喝水？”",
+          source: "KDIGO AKI 预防指南"
+        });
+      }
+      const hydrationDrugs = [...byClass("sglt2i"), ...byClass("diuretic"), ...byClass("raas")];
+      if (hydrationDrugs.length > 0) {
+        items.push({
+          key: "proc_ct_volume",
+          severity: "medium",
+          drugs: hydrationDrugs.map((d) => d.name),
+          title: `检查前后水化与肾功评估：${namesOf(hydrationDrugs)}`,
+          summary: "利尿剂、列净类（SGLT2i）及沙坦/普利类在血容量不足时可能放大对比剂肾负担，检查前请主动告知影像科与主治医生核对是否需当日暂缓及加强水化。",
+          question: "“医生，我吃着利尿剂/降压药/列净类，做增强检查当天早上需要正常吃还是先暂停并多喝水？”",
+          source: "ACR Manual on Contrast Media & KDIGO"
+        });
+      }
+    } else if (scenarioId === "dental_endoscopy") {
+      const warf = byClass("anticoagulant");
+      if (warf.length > 0) {
+        items.push({
+          key: "proc_dental_warfarin",
+          severity: "high",
+          drugs: warf.map((d) => d.name),
+          title: `操作前抗凝出血红线：${namesOf(warf)}（常须提前 3–5 天评估与复查 INR）`,
+          summary: "拔牙或胃肠镜切息肉属有创出血操作，切勿隐瞒抗凝史或自行擅停！请提前 1 周联系口腔/消化与心内科确认是否调整华法林、是否需肝素桥接及术前复查 INR。",
+          question: "“医生，我长期吃华法林，这次拔牙/做胃肠镜切息肉前几天要停药？术前 INR 要降到多少以内？”",
+          source: "CHEST 围术期抗栓管理指南"
+        });
+      }
+      const doac = byClass("doac");
+      if (doac.length > 0) {
+        items.push({
+          key: "proc_dental_doac",
+          severity: "high",
+          drugs: doac.map((d) => d.name),
+          title: `操作前新型抗凝药评估：${namesOf(doac)}（常须提前 24–48 小时评估暂停）`,
+          summary: "利伐沙班等 DOAC 依操作出血风险与您的肾功能（eGFR），通常需术前暂停 1–2 天并在创面止血稳妥后再恢复，切勿自行决定停复药时间。",
+          question: "“医生，我在吃利伐沙班，结合我的肾功能，这次操作前要停几天、做完多久可以恢复吃？”",
+          source: "ESC / PAUSE 围术期 DOAC 管理共识"
+        });
+      }
+      const ap = byClass("antiplatelet");
+      if (ap.length > 0) {
+        items.push({
+          key: "proc_dental_antiplatelet",
+          severity: "high",
+          drugs: ap.map((d) => d.name),
+          title: `抗血小板药严禁擅停警示：${namesOf(ap)}（须心内与操作科室联合评估）`,
+          summary: "尤其是冠脉支架术后或卒中二级预防人群，自行停用阿司匹林/氯吡格雷可能诱发致命支架血栓！单纯拔牙常可带阿司匹林操作，息肉切除等中高出血风险需提前 5–7 天由医生统筹评估氯吡格雷。",
+          question: "“医生，我因为心脏/血管原因在吃阿司匹林或氯吡格雷，这次操作需要停吗？能不能保留单抗操作？”",
+          source: "BSG/ESGE 消化内镜抗栓指南 & ACC/AHA 围术期共识"
+        });
+      }
+      const bisp = byClass("bisphosphonate");
+      if (bisp.length > 0) {
+        items.push({
+          key: "proc_dental_mronj",
+          severity: "high",
+          drugs: bisp.map((d) => d.name),
+          title: `口腔拔牙/种牙专属高危盲区：${namesOf(bisp)}（警惕颌骨坏死 MRONJ）`,
+          summary: "拔牙、种植牙等涉及颌骨创伤的操作前，必须第一时间告诉牙医您正在或曾经服用阿仑膦酸钠等双膦酸盐，以防罕见但难治的药物相关性颌骨坏死！",
+          question: "“牙医，我正在吃福善美（阿仑膦酸钠）抗骨松，拔牙/种牙前需要暂停或做口腔感染预防评估吗？”",
+          source: "AAOMS 药物相关性颌骨坏死立场声明"
+        });
+      }
+      const herbs = byClass("blood_activating_herb");
+      if (herbs.length > 0) {
+        items.push({
+          key: "proc_dental_herb",
+          severity: "medium",
+          drugs: herbs.map((d) => d.name),
+          title: `活血中药渗血风险：${namesOf(herbs)}（操作前通常建议提前 7 天暂停）`,
+          summary: "丹参、银杏叶、三七粉具有抗血小板及活血效应，容易导致拔牙窝或息肉创面渗血不止，请提前告知医生并在术前 7 天遵医嘱暂停。",
+          question: "“医生，我平时在吃丹参/三七/银杏叶，做操作前是不是要提前一周停掉？”",
+          source: "围术期草药与中成药管理专家共识"
+        });
+      }
+    } else if (scenarioId === "general_surgery") {
+      const sglt2 = byClass("sglt2i");
+      if (sglt2.length > 0) {
+        items.push({
+          key: "proc_surg_sglt2",
+          severity: "high",
+          drugs: sglt2.map((d) => d.name),
+          title: `全麻择期手术强停药红线：${namesOf(sglt2)}（术前至少提前 3 天停用）`,
+          summary: "FDA 与 ADA 明确警示：SGLT2 抑制剂在手术应激与禁食期极易诱发隐匿致命的“正常血糖糖尿病酮症酸中毒（euDKA）”，择期手术前至少提前 3 天（艾托格列净 4 天）遵医嘱暂停！",
+          question: "“医生，我在吃达格列净/恩格列净，择期手术前是不是必须提前 3 天停药并在术后恢复进食后再启用？”",
+          source: "FDA Drug Safety Communication & ADA Perioperative Standards"
+        });
+      }
+      const glp1 = byClass("glp1_weekly");
+      if (glp1.length > 0) {
+        items.push({
+          key: "proc_surg_glp1",
+          severity: "high",
+          drugs: glp1.map((d) => d.name),
+          title: `麻醉反流误吸警戒：${namesOf(glp1)}（周制剂术前评估提前 1 周暂停）`,
+          summary: "ASA 麻醉医师协会围术期共识警示：司美格鲁肽等 GLP-1RA 显著延迟胃排空，即使术前禁食也可能存留胃内容物，增加全麻反流误吸风险，请提前与麻醉科沟通周制剂停药安排！",
+          question: "“麻醉医生，我每周在打司美格鲁肽，手术前一周是否需要暂停注射并在术前配合胃超声评估？”",
+          source: "ASA 2023–2024 Consensus Guidance on GLP-1 Receptor Agonists"
+        });
+      }
+      const bleeders = [...byClass("anticoagulant"), ...byClass("doac"), ...byClass("antiplatelet"), ...byClass("blood_activating_herb")];
+      if (bleeders.length > 0) {
+        items.push({
+          key: "proc_surg_bleeding",
+          severity: "high",
+          drugs: bleeders.map((d) => d.name),
+          title: `围术期出血与血栓平衡核查：${namesOf(bleeders)}`,
+          summary: "涉及抗凝、抗血小板或活血中药，术前常需主刀、麻醉与心内科共同制定停药窗口（如华法林约 5 天、氯吡格雷 5–7 天、利伐沙班 24–48h、丹参三七 7 天），切勿自行盲目停换。",
+          question: "“医生，清单里的抗凝/抗血小板/活血中药分别在手术前第几天停、术后何时安全恢复？”",
+          source: "CHEST & ESC 围术期心血管与抗栓管理指南"
+        });
+      }
+      const holdFast = [...byClass("biguanide"), ...byClass("sulfonylurea")];
+      if (holdFast.length > 0) {
+        items.push({
+          key: "proc_surg_glycemic",
+          severity: "medium",
+          drugs: holdFast.map((d) => d.name),
+          title: `术前禁食降糖药调整：${namesOf(holdFast)}`,
+          summary: "手术当日禁食水期间通常暂停口服磺脲类（防术中低血糖）与二甲双胍（防应激缺氧乳酸酸中毒），由住院医生按血糖监测方案平稳过渡。",
+          question: "“医生，手术当天早上禁食期间，我的二甲双胍/降糖药是不是暂时停服？”",
+          source: "中国围术期血糖管理专家共识"
+        });
+      }
+      const keepMeds = [...byClass("beta_blocker"), ...byClass("steroid_oral"), ...byClass("thyroid")];
+      if (keepMeds.length > 0) {
+        items.push({
+          key: "proc_surg_keep",
+          severity: "info",
+          drugs: keepMeds.map((d) => d.name),
+          title: `通常不宜骤停的关键维持药：${namesOf(keepMeds)}`,
+          summary: "β 阻滞剂（防反跳心梗）、长期口服激素（防围术期肾上腺危象）与优甲乐在手术日晨通常不建议擅自停服，请向麻醉师确认手术晨能否抿一小口白水照常送服。",
+          question: "“麻醉医生，我的倍他乐克/激素/优甲乐手术当天早上是否用少量白水照常吃？”",
+          source: "ESC 2022 Non-Cardiac Surgery Guidelines"
+        });
+      }
+    } else if (scenarioId === "sick_day") {
+      // KDIGO / NHS / Diabetes Canada SADMANS 7 大生病日法则
+      const sadmansDefs = [
+        { cls: "sulfonylurea", code: "S - 磺脲类", reason: "呕吐腹泻无法正常进食时，磺脲类（含消渴丸）仍持续刺激胰岛素分泌，极易引发致命低血糖！" },
+        { cls: "acei_only", code: "A - 普利类 (ACEI)", reason: "脱水低血容量时扩张肾出球小动脉，急剧降低肾小球滤过压并诱发急性肾损伤与高血钾。" },
+        { cls: "diuretic", code: "D - 利尿剂", reason: "腹泻高热已大量失水，继续利尿会加重脱水、休克低血压与电解质紊乱（低钾/低钠）。" },
+        { cls: "biguanide", code: "M - 二甲双胍", reason: "严重脱水导致肾排泄骤降时，二甲双胍易蓄积引发危及生命的乳酸酸中毒！" },
+        { cls: "raas", code: "A - 沙坦 / 诺欣妥", reason: "急性脱水期继续阻断 RAAS 系统易诱发急性肾功能恶化与严重高血钾。", excludeCls: "acei_only" },
+        { cls: "nsaid", code: "N - NSAIDs 止痛药", reason: "发烧脱水时服用布洛芬/双氯芬酸会雪上加霜收缩肾血流，导致急性肾小管缺血损伤。" },
+        { cls: "sglt2i", code: "S - 列净类 (SGLT2i)", reason: "发烧呕吐进食差时极易诱发隐匿的正常血糖酮症酸中毒（euDKA）与重度容量不足！" }
+      ];
+
+      sadmansDefs.forEach((def) => {
+        const hits = selectedDrugs.filter(
+          (d) => (d.classes || []).includes(def.cls) && (!def.excludeCls || !(d.classes || []).includes(def.excludeCls))
+        );
+        if (hits.length > 0) {
+          items.push({
+            key: `sickday_${def.cls}`,
+            severity: ["biguanide", "sglt2i", "sulfonylurea", "nsaid"].includes(def.cls) ? "high" : "medium",
+            drugs: hits.map((d) => d.name),
+            title: `生病日法则 [${def.code}]：${namesOf(hits)}`,
+            summary: `${def.reason} 当出现持续呕吐、腹泻超过 24 小时或高热无法正常饮水进食时，请及时联系医生确认是否临时暂停 24–48 小时直至恢复饮食饮水。`,
+            question: `“医生，我现在发烧/拉肚子吃不下东西，清单里的「${namesOf(hits)}」是不是按生病日法则先暂停一两天，等能正常喝水吃饭再恢复？”`,
+            source: "KDIGO 2024 Sick-Day Guidance & Diabetes Canada SADMANS"
+          });
+        }
+      });
+    }
+
+    const order = { high: 1, medium: 2, info: 3 };
+    items.sort((a, b) => (order[a.severity] || 9) - (order[b.severity] || 9));
+    return { scenarioId, items, drugCount: selectedDrugs.length };
+  }
+
+  // 13. V6.0 新增：家庭药箱近效期与开封稳定性检查引擎
+  function evaluateCabinetExpiry(selectedDrugs, expiryMap = {}, refDateStr = null) {
+    const now = refDateStr ? new Date(refDateStr) : new Date();
+    const alerts = [];
+    let expiredCount = 0;
+    let soonCount = 0;
+    let stabilityCount = 0;
+
+    (selectedDrugs || []).forEach((d) => {
+      const rec = expiryMap[d.id];
+      if (!rec) return;
+
+      if (rec.expMonth && /^\d{4}-\d{2}$/.test(rec.expMonth)) {
+        const [yr, mo] = rec.expMonth.split("-").map((x) => parseInt(x, 10));
+        // 药品效期至该月最后一天
+        const expDate = new Date(yr, mo, 0, 23, 59, 59);
+        const diffDays = Math.ceil((expDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0) {
+          expiredCount++;
+          alerts.push({
+            drugId: d.id,
+            drugName: d.name,
+            severity: "high",
+            tag: "已过期严禁服用",
+            text: `「${d.name}」标注有效期至 ${rec.expMonth}（已过期），药效下降且降解产物可能增毒，请立即移出药箱并按有害垃圾规范处理。`
+          });
+        } else if (diffDays <= 90) {
+          soonCount++;
+          alerts.push({
+            drugId: d.id,
+            drugName: d.name,
+            severity: "medium",
+            tag: `临期预警（剩 ${diffDays} 天）`,
+            text: `「${d.name}」将于 ${rec.expMonth} 到期（不足 90 天），建议下次慢病复诊时提前补配新效期药品。`
+          });
+        }
+      }
+
+      if (rec.opened) {
+        if (d.id === "nitrate") {
+          stabilityCount++;
+          alerts.push({
+            drugId: d.id,
+            drugName: d.name,
+            severity: "high",
+            tag: "开封挥发失效红线",
+            text: "「硝酸甘油片」极易挥发见光失效！棕色瓶开封后通常仅稳定 3–6 个月（远短于瓶身原始效期），急救药失效后果严重，请定期更换新瓶并勿贴身高温存放。"
+          });
+        } else if (d.id === "semaglutide_glp1") {
+          stabilityCount++;
+          alerts.push({
+            drugId: d.id,
+            drugName: d.name,
+            severity: "medium",
+            tag: "开封注射笔限期",
+            text: "「司美格鲁肽注射笔」首次启用后在 ≤30℃ 室温或冷藏通常限用 6 周（42–56 天，以包装说明书为准），严禁冷冻。"
+          });
+        } else if (["aspirin", "levothyroxine", "alendronate"].includes(d.id)) {
+          stabilityCount++;
+          alerts.push({
+            drugId: d.id,
+            drugName: d.name,
+            severity: "info",
+            tag: "防潮稳定性提示",
+            text: `「${d.name}」开封后请密闭干燥避光保存；若发现片剂受潮裂片、变色或阿司匹林散发出明显刺鼻醋酸味（已水解变质），切勿继续服用。`
+          });
+        }
+      }
+    });
+
+    const order = { high: 1, medium: 2, info: 3 };
+    alerts.sort((a, b) => (order[a.severity] || 9) - (order[b.severity] || 9));
+    return { alerts, expiredCount, soonCount, stabilityCount };
+  }
+
+  // 14. V6.0 新增：零后端隐私脱敏分享 Hash 编解码器（严格剥离姓名/症状自由文本，仅存 URL #fragment）
+  function encodeShareHash(stateSnapshot) {
+    const cleanLabs = {};
+    const labKeys = ["age", "sex", "scr", "scrUnit", "alt", "k", "ua", "fbg", "hba1c", "inr"];
+    if (stateSnapshot && stateSnapshot.labs) {
+      labKeys.forEach((k) => {
+        const v = stateSnapshot.labs[k];
+        if (v !== undefined && v !== null && String(v).trim() !== "") {
+          if (k === "sex" && v === "male" && !stateSnapshot.labs.scr && !stateSnapshot.labs.age) return;
+          if (k === "scrUnit" && v === "μmol/L" && !stateSnapshot.labs.scr) return;
+          cleanLabs[k] = String(v).trim();
+        }
+      });
+    }
+    // 严格脱敏：绝不编码 nickname、symptomsText 或自定义真实姓名！
+    const payload = {
+      v: 6,
+      p: stateSnapshot.population || "adult",
+      d: Array.isArray(stateSnapshot.selectedDrugIds) ? stateSnapshot.selectedDrugIds.slice(0, 20) : [],
+      l: cleanLabs
+    };
+    const jsonStr = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(jsonStr);
+    let bin = "";
+    bytes.forEach((b) => (bin += String.fromCharCode(b)));
+    const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return `#mw=${b64}`;
+  }
+
+  function decodeShareHash(hashStr) {
+    try {
+      const s = String(hashStr || "").trim();
+      const idx = s.indexOf("mw=");
+      if (idx < 0) return null;
+      let b64 = s.slice(idx + 3).split("&")[0];
+      if (!b64 || b64.length > 4000) return null;
+      b64 = b64.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const obj = JSON.parse(new TextDecoder().decode(bytes));
+      if (!obj || obj.v !== 6 || !Array.isArray(obj.d)) return null;
+
+      const KB = getKB();
+      const validPopIds = new Set(KB.populations.map((p) => p.id));
+      const validDrugIds = new Set(KB.drugs.map((d) => d.id));
+      const population = validPopIds.has(obj.p) ? obj.p : "adult";
+      const drugIds = [...new Set(obj.d.filter((id) => validDrugIds.has(id)))];
+      const labs = { age: "", sex: "male", scr: "", scrUnit: "μmol/L", alt: "", k: "", ua: "", fbg: "", hba1c: "", inr: "" };
+      if (obj.l && typeof obj.l === "object") {
+        Object.keys(labs).forEach((k) => {
+          if (obj.l[k] !== undefined && obj.l[k] !== null) labs[k] = String(obj.l[k]).slice(0, 12);
+        });
+      }
+      return { population, drugIds, labs };
+    } catch (_) {
+      return null;
+    }
+  }
+
   return {
     checkEmergencyText,
     lintMedicalText,
@@ -944,6 +1406,11 @@ window.MEDWISE_ENGINE = (function () {
     parseRegimenText,
     simulateWhatIfAlternative,
     buildFhirBundle,
-    generateCompliantPostDraft
+    generateCompliantPostDraft,
+    evaluateMissedDose,
+    evaluateProcedureSafety,
+    evaluateCabinetExpiry,
+    encodeShareHash,
+    decodeShareHash
   };
 })();

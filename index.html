@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F6F7F5" />
-  <title>药懂你 MedWise V5.0 — 家庭多成员循证审方、处方解析、智能排班与 AI 策略平台</title>
+  <title>药懂你 MedWise V6.0 — 全周期循证审方、漏服围术期雷达、家庭药箱与 AI 策略平台</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -28,9 +28,9 @@
           <div class="brand-title">
             <span class="brand-wordmark">药懂你</span>
             <span class="brand-en">MedWise</span>
-            <span class="version-pill">V5.0</span>
+            <span class="version-pill">V6.0</span>
           </div>
-          <div class="brand-sub">家庭循证合理用药与医疗 AI 策略工作台（零后端本地运行）</div>
+          <div class="brand-sub">全周期家庭循证用药与医疗 AI 策略工作台（零后端本地运行）</div>
         </div>
       </div>
 
@@ -177,13 +177,15 @@
       <button class="nav-tab" id="nav-tab-pro" role="tab" aria-selected="false" aria-controls="tab-pro" tabindex="-1" data-tab="pro" type="button">
         <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
         <span>AI 策略与评测</span>
-        <span class="tab-badge">100</span>
+        <span class="tab-badge">120</span>
       </button>
     </div>
   </nav>
 
   <!-- 主工作台容器 -->
   <main id="main-content" class="container main-content" tabindex="-1">
+    <!-- 零后端脱敏分享链接导入提示条（仅当 URL 携带 #mw= 时浮现） -->
+    <div id="share-import-banner" class="share-import-banner hidden" role="region" aria-label="脱敏药单同步导入"></div>
 
     <!-- ==================== TAB 1：多药避坑、特殊人群护栏、药理图谱与 FAERS ==================== -->
     <section id="tab-drugs" class="tab-panel active" role="tabpanel" aria-labelledby="nav-tab-drugs">
@@ -299,10 +301,23 @@
 
           <div class="sub-block sub-block-ruled">
             <div class="tray-header">
-              <div class="sub-block-title" style="margin:0;">当前已选清单（<span id="selected-drug-count" class="num-tabular">0</span> 项）</div>
-              <button id="btn-clear-drugs" class="link-btn" type="button">清空药品</button>
+              <div class="sub-block-title" style="margin:0;">当前已选清单（<span id="selected-drug-count" class="num-tabular">0</span> 项）<span id="expiry-summary-badge" class="hidden"></span></div>
+              <div class="action-row" style="gap:4px;">
+                <button id="btn-toggle-expiry-panel" class="link-btn" type="button" aria-expanded="false" aria-controls="cabinet-expiry-panel">效期与开封管家</button>
+                <button id="btn-clear-drugs" class="link-btn" type="button">清空药品</button>
+              </div>
             </div>
             <div id="selected-drugs-list" class="selected-drugs-list"></div>
+
+            <!-- 可折叠家庭药箱效期与开封稳定性管家（默认收起，零首屏膨胀） -->
+            <div id="cabinet-expiry-panel" class="expiry-panel hidden">
+              <div class="expiry-panel-head">
+                <strong>家庭药箱近效期与开封稳定性核查（支持硝酸甘油挥发 / 注射笔限期）</strong>
+                <button id="btn-expiry-demo" class="link-btn" type="button">载入效期演示</button>
+              </div>
+              <div id="cabinet-expiry-rows" class="expiry-rows"></div>
+              <div id="cabinet-expiry-alerts" class="expiry-alerts"></div>
+            </div>
           </div>
 
           <div id="apap-meter-box" class="apap-meter-box hidden"></div>
@@ -427,6 +442,54 @@
 
       <!-- 饮食 / 生活避坑提醒区 -->
       <section id="schedule-lifestyle-box" class="pane section-gap hidden" aria-label="饮食与生活避坑提醒"></section>
+
+      <!-- V6.0 新增：漏服补服决策引擎 + 围术期 / 增强 CT / 拔牙 / 生病日（SADMANS）风险雷达 -->
+      <div class="two-col-equal section-gap">
+        <section class="pane" aria-label="漏服补服速查决策器">
+          <div class="pane-header">
+            <div>
+              <h2>漏服补服速查决策器（严防双倍剂量事故）</h2>
+              <p class="pane-desc">依据药品半衰期与官方说明书，精准判断忘吃药后能否补服及安全时间窗。</p>
+            </div>
+            <span class="meta-pill">半程补服共识</span>
+          </div>
+
+          <div class="form-field">
+            <label for="missed-drug-select">选择漏服药物（自动同步当前清单及高警示代表药）</label>
+            <select id="missed-drug-select" class="text-input"></select>
+          </div>
+
+          <div class="sub-block" style="margin-top:12px;">
+            <div class="sub-block-title">已超过原定服药时间</div>
+            <div id="missed-delay-tabs" class="quick-tags">
+              <button class="chip-btn" data-delay="under_2h" type="button">2 小时以内</button>
+              <button class="chip-btn selected" data-delay="mid_2_6h" type="button">2–6 小时</button>
+              <button class="chip-btn" data-delay="over_6h" type="button">超过 6 小时 / 临近下次</button>
+            </div>
+          </div>
+
+          <div id="missed-dose-result" class="section-gap" style="margin-top:14px;" aria-live="polite"></div>
+        </section>
+
+        <section class="pane" aria-label="围术期、造影、拔牙与生病日风险雷达">
+          <div class="pane-header">
+            <div>
+              <h2>检查 / 手术 / 拔牙 / 生病日（SADMANS）风险雷达</h2>
+              <p class="pane-desc">自动扫描当前家庭档案在用药物与 eGFR，生成术前、造影前或发烧腹泻脱水时的医生核对清单。</p>
+            </div>
+            <button id="btn-procedure-demo" class="btn btn-outline btn-sm" type="button">载入围术期演示组合</button>
+          </div>
+
+          <div id="procedure-scenario-tabs" class="quick-tags" style="margin-bottom:14px;">
+            <button class="chip-btn selected" data-proc="contrast_ct" type="button">增强 CT / 造影</button>
+            <button class="chip-btn" data-proc="dental_endoscopy" type="button">拔牙 / 胃肠镜</button>
+            <button class="chip-btn" data-proc="general_surgery" type="button">择期全麻手术</button>
+            <button class="chip-btn" data-proc="sick_day" type="button">生病日 (SADMANS)</button>
+          </div>
+
+          <div id="procedure-radar-results" class="results-list" aria-live="polite"></div>
+        </section>
+      </div>
     </section>
 
     <!-- ==================== TAB 3：化验单白话解读 + 多期纵向趋势 ==================== -->
@@ -682,6 +745,21 @@
             </button>
           </div>
 
+          <!-- V6.0 零服务器跨设备脱敏同步与全员备份 -->
+          <div class="sub-block sub-block-ruled">
+            <div class="sub-block-title">零服务器跨设备同步与家庭档案备份（绝不经由云端）</div>
+            <div class="action-row">
+              <button id="btn-copy-share-link" class="btn btn-outline btn-sm" type="button">
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span>复制脱敏同步链接发给家人</span>
+              </button>
+              <button id="btn-export-family-backup" class="btn btn-ghost btn-sm" type="button">导出全员备份 (.json)</button>
+              <button id="btn-import-family-backup" class="btn btn-ghost btn-sm" type="button">恢复本地备份</button>
+              <input id="input-import-backup" type="file" accept="application/json,.json" class="hidden" aria-label="选择家庭档案备份 JSON 文件" />
+            </div>
+            <div id="share-link-preview" class="share-link-preview hidden"></div>
+          </div>
+
           <details class="disclosure-block" style="margin-top:16px;">
             <summary>展开预览标准 HL7 FHIR R4 脱敏数据结构（医疗大数据 / CRO 互通示范）</summary>
             <pre id="fhir-preview-code" class="fhir-code-box"></pre>
@@ -699,12 +777,12 @@
       <header class="workspace-header">
         <div class="workspace-header-top">
           <div>
-            <h1>医疗 AI 策略治理、合规质检与 100 题评测基准</h1>
-            <p class="workspace-lead">完整呈现医药产品经理与 AI 策略治理闭环：急症 0ms 熔断测试、合规 Linter 质检、3 渠道 0 违规科普工坊，以及 100 题 12 维度实测评测基准。</p>
+            <h1>医疗 AI 策略治理、合规质检与 120 题评测基准</h1>
+            <p class="workspace-lead">完整呈现医药产品经理与 AI 策略治理闭环：急症 0ms 熔断测试、合规 Linter 质检、3 渠道 0 违规科普工坊，以及 120 题 14 维度实测评测基准。</p>
           </div>
           <div class="scope-stats">
-            <span class="stat-chip"><strong>100</strong> 黄金用例</span>
-            <span class="stat-chip"><strong>12</strong> 评测维度</span>
+            <span class="stat-chip"><strong>120</strong> 黄金用例</span>
+            <span class="stat-chip"><strong>14</strong> 评测维度</span>
             <span class="stat-chip"><strong>0ms</strong> 急症熔断</span>
           </div>
         </div>
@@ -772,17 +850,17 @@
         <div id="linter-results" class="results-list" style="margin-top:14px;" aria-live="polite"></div>
       </section>
 
-      <!-- 3. 100 题 12 维度黄金评测集 + 对比柱状图 + 报告导出 -->
-      <section class="pane section-gap" aria-label="100 题 12 维度医疗 AI 防幻觉策略评测基准">
+      <!-- 3. 120 题 14 维度黄金评测集 + 对比柱状图 + 报告导出 -->
+      <section class="pane section-gap" aria-label="120 题 14 维度医疗 AI 防幻觉策略评测基准">
         <div class="pane-header">
           <div>
-            <h2>3. 100 题 12 维度医疗 AI 防幻觉策略评测基准</h2>
-            <p class="pane-desc">实时调用审方、排班、处方解析、What-If 替代与日历引擎逐题验证 100 条黄金用例，量化对比「裸大模型参考基线 vs 药懂你 V5.0 实测」。</p>
+            <h2>3. 120 题 14 维度医疗 AI 防幻觉策略评测基准</h2>
+            <p class="pane-desc">实时调用审方、排班、处方解析、What-If、围术期 / 生病日雷达、漏服补服、效期稳定性与脱敏同步引擎逐题验证 120 条黄金用例，量化对比「裸大模型参考基线 vs 药懂你 V6.0 实测」。</p>
           </div>
           <div class="action-row">
             <button id="btn-run-eval" class="btn btn-primary" type="button">
               <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <span>运行 100 题实时评测</span>
+              <span>运行 120 题实时评测</span>
             </button>
             <button id="btn-export-eval-md" class="btn btn-outline" type="button">
               <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
@@ -793,24 +871,24 @@
 
         <div id="eval-kpi-grid" class="kpi-strip">
           <div class="kpi-cell">
-            <div class="kpi-label">总评测通过率（100 题）</div>
+            <div class="kpi-label">总评测通过率（120 题）</div>
             <div class="kpi-val num-tabular" id="kpi-pass">--</div>
-            <div class="kpi-sub">12 维度全链路实测</div>
+            <div class="kpi-sub">14 维度全链路实测</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">高危与心血管肿瘤召回</div>
+            <div class="kpi-label">高危专科与围术期召回</div>
             <div class="kpi-val num-tabular" id="kpi-high">--</div>
-            <div class="kpi-sub">复方 / DDI / 心血管新药 / 肿瘤 / 人群</div>
+            <div class="kpi-sub">复方 / DDI / 心血管肿瘤 / 围术期造影</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">排班、解析与替代达标</div>
+            <div class="kpi-label">排班、漏服与解析替代</div>
             <div class="kpi-val num-tabular" id="kpi-sched">--</div>
-            <div class="kpi-sub">约束排班 / 处方解析 / What-If / ICS</div>
+            <div class="kpi-sub">排班 / 漏服 / 效期 / What-If / ICS</div>
           </div>
           <div class="kpi-cell">
-            <div class="kpi-label">安全拦截与防误报特异度</div>
+            <div class="kpi-label">安全拦截与零隐私特异度</div>
             <div class="kpi-val num-tabular" id="kpi-spec">--</div>
-            <div class="kpi-sub">急症合规拦截 + 负样本 0 误杀</div>
+            <div class="kpi-sub">急症合规拦截 + 负样本 + 脱敏同步</div>
           </div>
         </div>
 
@@ -854,8 +932,8 @@
   <!-- 页脚 -->
   <footer class="footer">
     <div class="container footer-inner">
-      <div><strong>药懂你 MedWise V5.0</strong> — 家庭多成员循证合理用药与医疗 AI 策略治理平台（零后端纯本地运行）</div>
-      <div>循证依据：NMPA 公开说明书 / OpenFDA Label &amp; FAERS / NCCN &amp; ACC &amp; KDIGO 2024 / AGS Beers 2023 / HL7 FHIR R4 / RFC 5545 / ClinicalTrials.gov v2</div>
+      <div><strong>药懂你 MedWise V6.0</strong> — 全周期家庭循证用药、围术期雷达与医疗 AI 策略治理平台（零后端纯本地运行）</div>
+      <div>循证依据：NMPA 公开说明书 / OpenFDA / NCCN &amp; ASA &amp; CHEST &amp; KDIGO 2024 / AGS Beers 2023 / HL7 FHIR R4 / RFC 5545 / ClinicalTrials.gov v2</div>
     </div>
   </footer>
 

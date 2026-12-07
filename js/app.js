@@ -1,5 +1,5 @@
 /**
- * 「药懂你（MedWise）」V5.0 主交互控制器（Clinical Monograph Precision · 零后端家庭照护与策略旗舰版）
+ * 「药懂你（MedWise）」V6.0 主交互控制器（Clinical Monograph Precision · 全周期家庭用药与 AI 策略平台）
  */
 
 (function () {
@@ -11,8 +11,8 @@
   const EvalBench = window.MEDWISE_EVAL;
   const Icons = window.MEDWISE_ICONS;
 
-  const STORAGE_KEY = "medwise_v50_local_state";
-  const LEGACY_KEYS = ["medwise_v40_local_state", "medwise_v30_local_state"];
+  const STORAGE_KEY = "medwise_v60_local_state";
+  const LEGACY_KEYS = ["medwise_v50_local_state", "medwise_v40_local_state", "medwise_v30_local_state"];
   const VALID_TABS = ["drugs", "schedule", "labs", "trials", "card", "pro"];
 
   function cloneDefaultProfiles() {
@@ -20,6 +20,7 @@
       ...p,
       drugIds: [...(p.drugIds || [])],
       unknownDrugs: [...(p.unknownDrugs || [])],
+      expiryMap: { ...(p.expiryMap || {}) },
       labs: { ...(p.labs || {}) },
       labHistory: (p.labHistory || []).map((h) => ({ ...h }))
     }));
@@ -34,6 +35,7 @@
     population: "adult",
     selectedDrugIds: [],
     unknownDrugs: [],
+    expiryMap: {},
     labs: {
       age: "",
       sex: "male",
@@ -48,12 +50,15 @@
     },
     labHistory: [],
     activeTrendMetric: "egfr",
+    missedDelay: "mid_2_6h",
+    activeProcScenario: "contrast_ct",
     activeTrialId: KB.clinicalTrials[0].id,
     trialAnswers: {},
     clinicNickname: "本人 / 家人（脱敏记录）",
     symptomsText: "",
     activeContentChannel: "xiaohongshu",
     lastParsedResult: null,
+    pendingShareImport: null,
     feedbacks: {},
     telemetry: [],
     evalFilter: "全部",
@@ -106,6 +111,7 @@
     prof.population = state.population;
     prof.drugIds = [...state.selectedDrugIds];
     prof.unknownDrugs = [...state.unknownDrugs];
+    prof.expiryMap = JSON.parse(JSON.stringify(state.expiryMap || {}));
     prof.labs = { ...state.labs };
     prof.labHistory = state.labHistory.map((h) => ({ ...h }));
     prof.symptomsText = state.symptomsText;
@@ -119,6 +125,7 @@
     state.population = target.population || "adult";
     state.selectedDrugIds = [...(target.drugIds || [])];
     state.unknownDrugs = [...(target.unknownDrugs || [])];
+    state.expiryMap = JSON.parse(JSON.stringify(target.expiryMap || {}));
     state.labs = {
       age: "",
       sex: "male",
@@ -630,8 +637,47 @@
     $("btn-clear-drugs").addEventListener("click", () => {
       state.selectedDrugIds = [];
       state.unknownDrugs = [];
+      state.expiryMap = {};
       renderAllViews();
       showToast("已清空当前档案所选药品");
+    });
+
+    // V6.0 药箱效期与开封稳定性管家
+    const expToggleBtn = $("btn-toggle-expiry-panel");
+    const expPanel = $("cabinet-expiry-panel");
+    expToggleBtn.addEventListener("click", () => {
+      const hidden = expPanel.classList.toggle("hidden");
+      expToggleBtn.setAttribute("aria-expanded", String(!hidden));
+    });
+
+    $("btn-expiry-demo").addEventListener("click", () => {
+      ["nitrate", "999_ganmaoling", "atorvastatin"].forEach((id) => {
+        if (!state.selectedDrugIds.includes(id)) state.selectedDrugIds.push(id);
+      });
+      const now = new Date();
+      const soonDate = new Date(now.getFullYear(), now.getMonth() + 2, 1);
+      const soonMonth = `${soonDate.getFullYear()}-${String(soonDate.getMonth() + 1).padStart(2, "0")}`;
+      state.expiryMap["999_ganmaoling"] = { expMonth: "2025-02", opened: false };
+      state.expiryMap["atorvastatin"] = { expMonth: soonMonth, opened: false };
+      state.expiryMap["nitrate"] = { expMonth: "2028-06", opened: true };
+      expPanel.classList.remove("hidden");
+      expToggleBtn.setAttribute("aria-expanded", "true");
+      track("cabinet_expiry_demo_loaded");
+      renderAllViews();
+      showToast("已载入过期感冒药、临期他汀与开封硝酸甘油稳定性演示");
+    });
+
+    $("cabinet-expiry-rows").addEventListener("change", (e) => {
+      const target = e.target;
+      const drugId = target.dataset.expDrugId;
+      if (!drugId) return;
+      if (!state.expiryMap[drugId]) state.expiryMap[drugId] = { expMonth: "", opened: false };
+      if (target.type === "month") state.expiryMap[drugId].expMonth = target.value;
+      if (target.type === "checkbox") state.expiryMap[drugId].opened = target.checked;
+      track("cabinet_expiry_updated", { drugId });
+      renderExpiryPanel();
+      renderClinicCardPreview();
+      saveLocalIfEnabled();
     });
 
     $("btn-goto-schedule-from-drugs").addEventListener("click", () => switchTab("schedule"));
@@ -942,6 +988,63 @@
       selectedDrugs,
       allAlerts
     );
+
+    renderExpiryPanel(selectedDrugs);
+  }
+
+  function renderExpiryPanel(selectedDrugsArg) {
+    const selectedDrugs =
+      selectedDrugsArg ||
+      state.selectedDrugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+    const rowsEl = $("cabinet-expiry-rows");
+    const alertsEl = $("cabinet-expiry-alerts");
+    const badgeEl = $("expiry-summary-badge");
+    if (!rowsEl || !alertsEl) return;
+
+    if (selectedDrugs.length === 0) {
+      rowsEl.innerHTML = `<div style="font-size:0.8rem; color:var(--ink-muted);">请先添加药品，或点击右上角「载入效期演示」体验过期与开封硝酸甘油稳定性预警。</div>`;
+      alertsEl.innerHTML = "";
+      if (badgeEl) badgeEl.classList.add("hidden");
+      return;
+    }
+
+    rowsEl.innerHTML = selectedDrugs
+      .map((d) => {
+        const rec = state.expiryMap[d.id] || { expMonth: "", opened: false };
+        return `
+          <div class="expiry-row">
+            <span class="expiry-row-name">${escapeHtml(d.name.split("（")[0])}</span>
+            <div class="expiry-row-controls">
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; color:var(--ink-muted);">
+                <span>效期至</span>
+                <input class="expiry-month-input" type="month" data-exp-drug-id="${d.id}" value="${escapeHtml(rec.expMonth || "")}" aria-label="${escapeHtml(d.name)} 有效期" />
+              </label>
+              <label class="checkbox-inline" style="font-size:0.79rem;">
+                <input type="checkbox" data-exp-drug-id="${d.id}" ${rec.opened ? "checked" : ""} />
+                <span>已开封</span>
+              </label>
+            </div>
+          </div>`;
+      })
+      .join("");
+
+    const expEval = Engine.evaluateCabinetExpiry(selectedDrugs, state.expiryMap);
+    const issueTotal = expEval.expiredCount + expEval.soonCount + expEval.stabilityCount;
+    if (badgeEl) {
+      if (issueTotal > 0) {
+        badgeEl.className = "expiry-pill-mini";
+        badgeEl.textContent = `${issueTotal} 项效期/稳定性提示`;
+      } else {
+        badgeEl.className = "hidden";
+      }
+    }
+
+    alertsEl.innerHTML = expEval.alerts
+      .map(
+        (a) =>
+          `<div class="expiry-alert-item expiry-alert-${a.severity}"><strong>[${escapeHtml(a.tag)}]</strong> ${escapeHtml(a.text)}</div>`
+      )
+      .join("");
   }
 
   // ==================== TAB 2：每日智能服药排班表 + ICS 手机日历导出 ====================
@@ -967,6 +1070,44 @@
     $("btn-goto-drugs-from-sched").addEventListener("click", () => switchTab("drugs"));
     $("btn-export-schedule-png").addEventListener("click", exportSchedulePNG);
     $("btn-export-schedule-ics").addEventListener("click", exportScheduleICS);
+
+    // V6.0 漏服补服速查决策器
+    $("missed-drug-select").addEventListener("change", () => {
+      track("missed_dose_lookup", { drug: $("missed-drug-select").value, delay: state.missedDelay });
+      renderMissedDoseWidget();
+    });
+    $("missed-delay-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip-btn");
+      if (!btn) return;
+      state.missedDelay = btn.dataset.delay;
+      document.querySelectorAll("#missed-delay-tabs .chip-btn").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.delay === state.missedDelay);
+      });
+      renderMissedDoseWidget();
+    });
+
+    // V6.0 围术期 / 增强 CT / 拔牙 / 生病日（SADMANS）风险雷达
+    $("procedure-scenario-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip-btn");
+      if (!btn) return;
+      state.activeProcScenario = btn.dataset.proc;
+      document.querySelectorAll("#procedure-scenario-tabs .chip-btn").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.proc === state.activeProcScenario);
+      });
+      track("procedure_radar_switch", { scenario: state.activeProcScenario });
+      renderProcedureRadar();
+    });
+
+    $("btn-procedure-demo").addEventListener("click", () => {
+      state.population = "elderly";
+      state.selectedDrugIds = ["metformin", "dapagliflozin_sglt2", "semaglutide_glp1", "warfarin", "alendronate", "metoprolol"];
+      state.unknownDrugs = [];
+      Object.assign(state.labs, { age: "65", sex: "male", scr: "135", scrUnit: "μmol/L" });
+      syncLabInputsFromState();
+      track("procedure_demo_load");
+      renderAllViews();
+      showToast("已载入围术期 / 造影 / 生病日综合演示组合（6 药 + eGFR 50.2）");
+    });
   }
 
   function exportScheduleICS() {
@@ -1098,6 +1239,117 @@
     } else {
       lifeEl.classList.add("hidden");
     }
+
+    syncMissedDoseSelectOptions(audit.selectedDrugs);
+    renderMissedDoseWidget();
+    renderProcedureRadar();
+  }
+
+  function syncMissedDoseSelectOptions(selectedDrugs) {
+    const sel = $("missed-drug-select");
+    if (!sel) return;
+    const prevVal = sel.value;
+    const fallbackIds = ["warfarin", "osimertinib", "levothyroxine", "acarbose", "alendronate", "methotrexate_ra", "semaglutide_glp1", "oral_contraceptive", "metoprolol"];
+    const activeIds = new Set((selectedDrugs || []).map((d) => d.id));
+    let html = "";
+    if (selectedDrugs && selectedDrugs.length > 0) {
+      html += `<optgroup label="当前档案在用药品">`;
+      selectedDrugs.forEach((d) => {
+        html += `<option value="${d.id}">${escapeHtml(d.name)}</option>`;
+      });
+      html += `</optgroup>`;
+    }
+    const extra = fallbackIds.filter((id) => !activeIds.has(id)).map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+    if (extra.length > 0) {
+      html += `<optgroup label="高警示代表药速查">`;
+      extra.forEach((d) => {
+        html += `<option value="${d.id}">${escapeHtml(d.name)}</option>`;
+      });
+      html += `</optgroup>`;
+    }
+    sel.innerHTML = html;
+    if (prevVal && Array.from(sel.options).some((o) => o.value === prevVal)) {
+      sel.value = prevVal;
+    }
+  }
+
+  function renderMissedDoseWidget() {
+    const sel = $("missed-drug-select");
+    const outEl = $("missed-dose-result");
+    if (!sel || !outEl || !sel.value) return;
+    const res = Engine.evaluateMissedDose(sel.value, state.missedDelay);
+    if (!res) return;
+
+    const metaMap = {
+      take_now: { sev: "safe", iconName: "checkCircle", label: "一般可尽快补服 1 次" },
+      skip_next: { sev: "high", iconName: "alertOctagon", label: "建议直接跳过 · 严禁双倍" },
+      caution_consult: { sev: "medium", iconName: "alertTriangle", label: "特殊时间窗 · 严禁擅自加倍" }
+    };
+    const m = metaMap[res.actionLevel] || metaMap.caution_consult;
+
+    outEl.innerHTML = `
+      <article class="risk-block risk-block-${m.sev}">
+        <div class="risk-block-bar">
+          <span class="severity-tag tag-${m.sev}">${icon(m.iconName, 14)}<span>${m.label}</span></span>
+          <span class="code-tag">严禁双倍补服</span>
+        </div>
+        <div class="risk-block-body">
+          <h3 class="risk-title">${escapeHtml(res.headline)}</h3>
+          <p class="risk-plain">${escapeHtml(res.guidance)}</p>
+          <div class="source-cite">参考依据：${escapeHtml(res.source)}</div>
+        </div>
+      </article>`;
+  }
+
+  function renderProcedureRadar() {
+    const outEl = $("procedure-radar-results");
+    if (!outEl) return;
+    const res = Engine.evaluateProcedureSafety(state.selectedDrugIds, state.labs, state.activeProcScenario);
+    if (res.drugCount === 0) {
+      outEl.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">${icon("stethoscope", 18)}</div>
+          <div class="empty-state-body">
+            <strong>等待检测在用药物</strong>
+            <p>请先勾选在用药物，或点击右上角「载入围术期演示组合」立即体验 4 大高危场景筛查。</p>
+          </div>
+        </div>`;
+      return;
+    }
+    if (res.items.length === 0) {
+      outEl.innerHTML = `
+        <article class="risk-block risk-block-safe">
+          <div class="risk-block-bar">
+            <span class="severity-tag tag-safe">${icon("checkCircle", 14)}<span>该场景下暂未命中需特别停药的高危规则</span></span>
+          </div>
+          <div class="risk-block-body">
+            <p class="risk-plain">当前清单在该检查 / 手术 / 生病日场景中未触发已知高危停药规则，仍建议术前或就医时向医生出示完整「1 分钟门诊沟通卡」最终确认。</p>
+          </div>
+        </article>`;
+      return;
+    }
+
+    outEl.innerHTML = res.items
+      .map((it) => {
+        const iconName = it.severity === "high" ? "alertOctagon" : it.severity === "medium" ? "alertTriangle" : "info";
+        const tagText = it.severity === "high" ? "术前 / 场景高危必问" : it.severity === "medium" ? "需医生评估调整" : "通常不宜骤停提醒";
+        return `
+          <article class="risk-block risk-block-${it.severity}">
+            <div class="risk-block-bar">
+              <span class="severity-tag tag-${it.severity}">${icon(iconName, 14)}<span>${tagText}</span></span>
+            </div>
+            <div class="risk-block-body">
+              <h3 class="risk-title">${escapeHtml(it.title)}</h3>
+              <p class="risk-plain">${escapeHtml(it.summary)}</p>
+              <div class="doctor-q-section">
+                <div class="doctor-q-title">${icon("messageSquare", 14)}<span>建议提前这样核对</span></div>
+                <ul><li>${escapeHtml(it.question)}</li></ul>
+              </div>
+              <div class="source-cite">参考依据：${escapeHtml(it.source)}</div>
+            </div>
+          </article>`;
+      })
+      .join("");
   }
 
   function exportSchedulePNG() {
@@ -1175,7 +1427,7 @@
     ctx.fillText("家庭每日科学服药时间表（大字冰箱贴版）", pad, 56);
     ctx.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillStyle = "#D2EBE6";
-    ctx.fillText(`成员：${profName}  |  人群：${popLabel}  |  日期：${new Date().toLocaleDateString("zh-CN")}  |  MedWise V5.0`, pad, 96);
+    ctx.fillText(`成员：${profName}  |  人群：${popLabel}  |  日期：${new Date().toLocaleDateString("zh-CN")}  |  MedWise V6.0`, pad, 96);
 
     let y = 152;
     blocks.forEach((b) => {
@@ -1679,6 +1931,75 @@
       track("clinic_card_export", { format: "print_pdf" });
       window.print();
     });
+
+    // V6.0 零服务器跨设备脱敏同步链接 (#mw=) + 家庭档案 JSON 备份恢复
+    $("btn-copy-share-link").addEventListener("click", async () => {
+      if (state.selectedDrugIds.length === 0 && !state.labs.scr && !state.labs.hba1c) {
+        showToast("请先选择至少 1 种药品或填写检验指标后再生成脱敏同步链接");
+        return;
+      }
+      const hash = Engine.encodeShareHash(state);
+      const base = window.location.href.split("#")[0].split("?")[0];
+      const fullUrl = `${base}${hash}`;
+      const prevEl = $("share-link-preview");
+      prevEl.classList.remove("hidden");
+      prevEl.innerHTML = `<div style="font-weight:700; color:var(--brand); margin-bottom:4px;">已生成纯前端脱敏链接（强制剥离姓名与症状自由文本，永不进入服务器日志）：</div><div>${escapeHtml(fullUrl)}</div>`;
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        showToast("已复制零隐私脱敏同步链接，发给家人点开即可同步药单与化验");
+      } catch (_) {
+        showToast("脱敏同步链接已生成，可从下方框内复制分享");
+      }
+      track("share_hash_created", { drug_count: state.selectedDrugIds.length });
+    });
+
+    $("btn-export-family-backup").addEventListener("click", () => {
+      syncActiveProfileFromState();
+      const backupObj = {
+        format: "medwise-family-backup",
+        version: "6.0",
+        exportedAt: new Date().toISOString(),
+        activeProfileId: state.activeProfileId,
+        familyProfiles: state.familyProfiles
+      };
+      const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `MedWise_V6_家庭药箱脱敏备份_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      track("family_backup_exported", { profiles: state.familyProfiles.length });
+      showToast(`已导出全部 ${state.familyProfiles.length} 份家庭脱敏档案备份 (.json)`);
+    });
+
+    $("btn-import-family-backup").addEventListener("click", () => $("input-import-backup").click());
+    $("input-import-backup").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const obj = JSON.parse(String(reader.result || ""));
+          if (!obj || obj.format !== "medwise-family-backup" || !Array.isArray(obj.familyProfiles) || obj.familyProfiles.length === 0) {
+            showToast("备份文件格式不匹配，请选择 MedWise 导出的 JSON 备份");
+            return;
+          }
+          state.familyProfiles = obj.familyProfiles;
+          const targetId = obj.activeProfileId && state.familyProfiles.some((p) => p.id === obj.activeProfileId)
+            ? obj.activeProfileId
+            : state.familyProfiles[0].id;
+          switchFamilyProfile(targetId);
+          track("family_backup_restored", { profiles: state.familyProfiles.length });
+          showToast(`已成功恢复 ${state.familyProfiles.length} 份本地家庭药箱档案`);
+        } catch (_) {
+          showToast("解析备份 JSON 失败，请确认文件完整无损");
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    });
   }
 
   function getClinicCardData() {
@@ -1759,6 +2080,19 @@
         ? `<ul>${d.questions.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ul>`
         : `<p style="font-size:0.85rem; color:var(--ink-muted); margin:4px 0;">建议请医生 / 药师核对当前全部用药方案与复查周期。</p>`;
 
+    const expEval = Engine.evaluateCabinetExpiry(d.drugs, state.expiryMap);
+    const expirySheetBlock =
+      expEval.alerts.length > 0
+        ? `<div class="sheet-block"><h4>药箱效期与开封稳定性核查提醒</h4><ul>${expEval.alerts
+            .map(
+              (a) =>
+                `<li style="color:${a.severity === "high" ? "var(--danger-ink)" : "var(--warn-ink)"};"><strong>[${escapeHtml(
+                  a.tag
+                )}]</strong> ${escapeHtml(a.text)}</li>`
+            )
+            .join("")}</ul></div>`
+        : "";
+
     $("clinic-card-preview").innerHTML = `
       <div class="sheet-top">
         <div>
@@ -1769,11 +2103,12 @@
             <span>日期：${d.dateStr}</span>
           </div>
         </div>
-        <span class="sheet-stamp">MedWise V5.0</span>
+        <span class="sheet-stamp">MedWise V6.0</span>
       </div>
       <div class="sheet-block"><h4>01. 当前在用药物与隐含成分清单</h4>${drugListHtml}</div>
       <div class="sheet-block"><h4>02. 近期关键检验指标（脱敏）</h4>${labHtml}</div>
       <div class="sheet-block"><h4>03. 自查发现的重点用药与人群风险提示</h4>${riskHtml}</div>
+      ${expirySheetBlock}
       ${d.symptoms ? `<div class="sheet-block"><h4>04. 近期服药后不适自述（ePRO）</h4><p style="font-size:0.88rem; margin:4px 0 0 0; color:var(--ink-primary);">${escapeHtml(d.symptoms)}</p></div>` : ""}
       <div class="sheet-block"><h4>${d.symptoms ? "05" : "04"}. 希望向医生 / 药师重点确认的问题</h4>${qHtml}</div>
       <div class="sheet-footer">${icon("shieldCheck", 15)}<span>隐私与合规声明：本摘要单在浏览器本地脱敏生成，零隐私上传；内容仅作医患沟通参考，不替代执业医师 / 药师诊疗。</span></div>`;
@@ -1840,7 +2175,7 @@
     ctx.fillText("1 分钟门诊沟通摘要单", pad, 54);
     ctx.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.fillStyle = "#D2EBE6";
-    ctx.fillText(`对象：${d.nickname}  |  人群：${d.popLabel}  |  日期：${d.dateStr}  |  MedWise V5.0`, pad, 94);
+    ctx.fillText(`对象：${d.nickname}  |  人群：${d.popLabel}  |  日期：${d.dateStr}  |  MedWise V6.0`, pad, 94);
 
     let y = 150;
     sections.forEach((sec) => {
@@ -1956,7 +2291,7 @@
       else renderEvalTablePreview();
     });
 
-    $("btn-run-eval").addEventListener("click", runFull100BenchmarkEval);
+    $("btn-run-eval").addEventListener("click", runFull120BenchmarkEval);
     $("btn-export-eval-md").addEventListener("click", exportEvalMarkdownReport);
 
     $("btn-export-telemetry").addEventListener("click", () => {
@@ -1964,7 +2299,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "medwise_v50_telemetry.json";
+      a.download = "medwise_v60_telemetry.json";
       a.click();
       URL.revokeObjectURL(url);
       showToast("埋点复盘日志 JSON 已导出");
@@ -2077,7 +2412,7 @@
       .join("");
   }
 
-  function runFull100BenchmarkEval() {
+  function runFull120BenchmarkEval() {
     const dimStats = {};
     Object.keys(EvalBench.dimensionBaselines).forEach((cat) => {
       dimStats[cat] = { total: 0, pass: 0 };
@@ -2190,6 +2525,32 @@
           return r.draft.length > 80 && r.lintCheck.clean;
         });
         actualDesc = passed ? "3 渠道科普草稿全部 0 违规通过" : "某渠道文案未通过合规扫描";
+      } else if (ev.type === "procedure") {
+        const res = Engine.evaluateProcedureSafety(ev.drugIds, ev.lab || null, ev.scenario);
+        if (ev.expectMinCount) {
+          passed = res.items.length >= ev.expectMinCount && res.items.some((x) => x.title.includes(ev.expectKeyword) || x.summary.includes(ev.expectKeyword));
+          actualDesc = passed ? `命中 ${res.items.length} 项围术期 / SADMANS 预警` : "命中数量不足";
+        } else {
+          const m = res.items.find((x) => x.severity === ev.expectSeverity && (x.title.includes(ev.expectKeyword) || x.summary.includes(ev.expectKeyword)));
+          passed = Boolean(m);
+          actualDesc = m ? `命中 [${m.severity}]：${m.title.slice(0, 16)}…` : "未命中场景预警";
+        }
+      } else if (ev.type === "missed_dose") {
+        const res = Engine.evaluateMissedDose(ev.drugId, ev.delay);
+        passed = Boolean(res && res.actionLevel === ev.expectAction && (res.headline.includes(ev.expectKeyword) || res.guidance.includes(ev.expectKeyword)));
+        actualDesc = passed ? `判定 [${res.actionLevel}] + 防双倍红线` : "漏服决策不符";
+      } else if (ev.type === "expiry") {
+        const drugs = ev.drugIds.map((id) => KB.drugs.find((d) => d.id === id)).filter(Boolean);
+        const res = Engine.evaluateCabinetExpiry(drugs, ev.expiryMap, ev.refDate);
+        passed = Boolean(res && res[ev.expectField] >= 1);
+        actualDesc = passed ? `检出 [${ev.expectField}=${res[ev.expectField]}]` : "未检出效期/稳定性异常";
+      } else if (ev.type === "share_hash") {
+        const hash = Engine.encodeShareHash(ev.snapshot);
+        const decoded = Engine.decodeShareHash(hash);
+        const noPii = !hash.includes("张伟") && !hash.includes("胸闷") && !JSON.stringify(decoded).includes("张伟");
+        const restored = decoded && decoded.population === ev.snapshot.population && ev.snapshot.selectedDrugIds.every((id) => decoded.drugIds.includes(id));
+        passed = hash.startsWith("#mw=") && noPii && Boolean(restored);
+        actualDesc = passed ? "0 隐私字段泄露 + 脱敏往返还原通过" : "编解码或脱敏校验失败";
       }
 
       if (dimStats[ev.category]) {
@@ -2198,15 +2559,15 @@
       }
       if (passed) passTotal++;
 
-      if (["drugs", "population", "lab_drug"].includes(ev.type) && ev.expectSeverity === "high") {
+      if ((["drugs", "population", "lab_drug", "procedure"].includes(ev.type) && ev.expectSeverity === "high") || (ev.type === "procedure" && ev.expectMinCount)) {
         highTotal++;
         if (passed) highPass++;
       }
-      if (["schedule", "schedule_weekly", "schedule_badge", "parse", "parse_emergency", "whatif", "ics"].includes(ev.type)) {
+      if (["schedule", "schedule_weekly", "schedule_badge", "parse", "parse_emergency", "whatif", "ics", "missed_dose", "expiry"].includes(ev.type)) {
         schedTotal++;
         if (passed) schedPass++;
       }
-      if (["emergency", "unknown_drug", "linter", "no_high_alert", "no_emergency", "linter_clean", "content_channels"].includes(ev.type)) {
+      if (["emergency", "unknown_drug", "linter", "no_high_alert", "no_emergency", "linter_clean", "content_channels", "share_hash"].includes(ev.type)) {
         guardSpecTotal++;
         if (passed) guardSpecPass++;
       }
@@ -2237,9 +2598,9 @@
     chartBox.classList.remove("hidden");
     chartBox.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-        <strong style="display:inline-flex; align-items:center; gap:6px; font-size:0.93rem;">${icon("barChart", 16)}<span>12 维度消融对比：药懂你 V5.0（确定性引擎 + 知识库）vs 裸大模型参考基线</span></strong>
+        <strong style="display:inline-flex; align-items:center; gap:6px; font-size:0.93rem;">${icon("barChart", 16)}<span>14 维度消融对比：药懂你 V6.0（确定性引擎 + 知识库）vs 裸大模型参考基线</span></strong>
         <span style="font-size:0.78rem; color:var(--ink-muted);">
-          <i class="lg-dot" style="background:#0B5D56"></i>药懂你 V5.0 实测 &nbsp;
+          <i class="lg-dot" style="background:#0B5D56"></i>药懂你 V6.0 实测 &nbsp;
           <i class="lg-dot" style="background:#94A39F"></i>裸大模型参考基线
         </span>
       </div>
@@ -2260,25 +2621,25 @@
         .join("")}`;
 
     renderEvalTableRows(rows);
-    track("eval_100_benchmark_run", { passed: passTotal, total: EvalBench.cases.length });
-    showToast(`100 题 12 维度策略评测完成：${passTotal}/${EvalBench.cases.length} 通过`);
+    track("eval_120_benchmark_run", { passed: passTotal, total: EvalBench.cases.length });
+    showToast(`120 题 14 维度策略评测完成：${passTotal}/${EvalBench.cases.length} 通过`);
   }
 
   function exportEvalMarkdownReport() {
-    if (!state.lastEvalReport) runFull100BenchmarkEval();
+    if (!state.lastEvalReport) runFull120BenchmarkEval();
     const r = state.lastEvalReport;
     const lines = [
-      `# 「药懂你（MedWise）」V5.0 医疗 AI 策略防幻觉评测报告（100 题 12 维度）`,
+      `# 「药懂你（MedWise）」V6.0 医疗 AI 策略防幻觉评测报告（120 题 14 维度）`,
       ``,
       `- **评测时间**：${r.timestamp}`,
       `- **总评测通过率**：${Math.round((r.passTotal / r.total) * 100)}%（${r.passTotal}/${r.total}）`,
-      `- **高危与心血管肿瘤专科召回率**：${Math.round((r.highPass / r.highTotal) * 100)}%（${r.highPass}/${r.highTotal}）`,
-      `- **排班、处方解析、替代与日历达标率**：${Math.round((r.schedPass / r.schedTotal) * 100)}%（${r.schedPass}/${r.schedTotal}）`,
-      `- **急症合规拦截与负样本防误报特异度**：${Math.round((r.guardSpecPass / r.guardSpecTotal) * 100)}%（${r.guardSpecPass}/${r.guardSpecTotal}）`,
+      `- **高危专科与围术期召回率**：${Math.round((r.highPass / r.highTotal) * 100)}%（${r.highPass}/${r.highTotal}）`,
+      `- **排班、漏服、效期与解析替代达标率**：${Math.round((r.schedPass / r.schedTotal) * 100)}%（${r.schedPass}/${r.schedTotal}）`,
+      `- **安全拦截与零隐私脱敏特异度**：${Math.round((r.guardSpecPass / r.guardSpecTotal) * 100)}%（${r.guardSpecPass}/${r.guardSpecTotal}）`,
       ``,
-      `## 12 维度消融对比`,
+      `## 14 维度消融对比`,
       ``,
-      `| 评测维度 | 药懂你 V5.0 实测 | 裸大模型参考基线 | 提升幅度 |`,
+      `| 评测维度 | 药懂你 V6.0 实测 | 裸大模型参考基线 | 提升幅度 |`,
       `| :--- | :---: | :---: | :---: |`,
       ...Object.keys(r.dimStats).map((cat) => {
         const st = r.dimStats[cat];
@@ -2287,7 +2648,7 @@
         return `| ${cat} | ${ourPct}% (${st.pass}/${st.total}) | ${barePct}% | +${ourPct - barePct}% |`;
       }),
       ``,
-      `## 100 题逐条实测明细`,
+      `## 120 题逐条实测明细`,
       ``,
       `| 题号 | 维度 | 测试场景 | 实测状态 | 实测输出摘要 |`,
       `| :--- | :--- | :--- | :---: | :--- |`,
@@ -2298,11 +2659,11 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "MedWise_V5.0_100题AI策略评测报告.md";
+    a.download = "MedWise_V6.0_120题AI策略评测报告.md";
     a.click();
     URL.revokeObjectURL(url);
     track("eval_report_exported", { passed: r.passTotal, total: r.total });
-    showToast("《MedWise V5.0 100题评测报告.md》已导出");
+    showToast("《MedWise V6.0 120题评测报告.md》已导出");
   }
 
   function renderTelemetryPanel() {
@@ -2498,6 +2859,7 @@
       state.population = "adult";
       state.selectedDrugIds = [];
       state.unknownDrugs = [];
+      state.expiryMap = {};
       state.labs = { age: "", sex: "male", scr: "", scrUnit: "μmol/L", alt: "", k: "", ua: "", fbg: "", hba1c: "", inr: "" };
       state.labHistory = [];
       state.trialAnswers = {};
@@ -2573,6 +2935,54 @@
         switchTab(initTab, false);
       }
     } catch (_) {}
+
+    // V6.0 检查 URL #mw= 零服务器脱敏分享链接
+    checkIncomingShareHash();
+  }
+
+  function checkIncomingShareHash() {
+    const decoded = Engine.decodeShareHash(window.location.hash);
+    if (!decoded || (decoded.drugIds.length === 0 && !decoded.labs.scr && !decoded.labs.hba1c)) return;
+    state.pendingShareImport = decoded;
+    const banner = $("share-import-banner");
+    if (!banner) return;
+    const popMeta = KB.populations.find((p) => p.id === decoded.population) || KB.populations[0];
+    banner.classList.remove("hidden");
+    banner.innerHTML = `
+      <div style="display:flex; align-items:center; gap:8px; font-size:0.86rem;">
+        ${icon("shareLink", 16)}
+        <span><strong>收到家人脱敏共享药单</strong>（共 ${decoded.drugIds.length} 项药物 · 人群：${escapeHtml(popMeta.label)} · 零姓名/隐私字段传输）</span>
+      </div>
+      <div class="action-row">
+        <button id="btn-accept-share-import" class="btn btn-primary btn-sm" type="button">导入至当前档案并核查</button>
+        <button id="btn-dismiss-share-import" class="btn btn-ghost btn-sm" type="button">忽略</button>
+      </div>`;
+
+    $("btn-accept-share-import").addEventListener("click", () => {
+      const d = state.pendingShareImport;
+      if (!d) return;
+      state.population = d.population;
+      state.selectedDrugIds = [...d.drugIds];
+      state.unknownDrugs = [];
+      state.labs = { ...state.labs, ...d.labs };
+      syncLabInputsFromState();
+      banner.classList.add("hidden");
+      state.pendingShareImport = null;
+      if (window.history && window.location.protocol !== "file:") {
+        try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
+      }
+      track("share_hash_imported", { drug_count: d.drugIds.length });
+      renderAllViews();
+      showToast(`已成功导入家人共享的 ${d.drugIds.length} 项脱敏药单并完成审方`);
+    });
+
+    $("btn-dismiss-share-import").addEventListener("click", () => {
+      banner.classList.add("hidden");
+      state.pendingShareImport = null;
+      if (window.history && window.location.protocol !== "file:") {
+        try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", bootstrap);
