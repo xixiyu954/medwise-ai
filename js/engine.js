@@ -1,14 +1,14 @@
 /**
- * 「药懂你（MedWise）」V3.0 确定性医疗核心引擎（零后端 · 无幻觉算法层）
+ * 「药懂你（MedWise）」V4.0 确定性医疗核心引擎（零后端 · 无幻觉算法层）
  * 包含：
  *  1. 急症红线前置拦截器
  *  2. 医疗科普文案合规自审器（Compliance Linter）
  *  3. CKD-EPI 2021 无种族因子 eGFR 确定性计算器
  *  4. 对乙酰氨基酚（APAP）单日典型累积剂量估算器
  *  5. 四维综合审方引擎（60 项药物 × 34 条规则 × 特殊人群 × 检验联动）
- *  6. 每日 5 时段确定性智能服药排班求解器（V3.0 新增）
- *  7. HL7 FHIR R4 标准脱敏 Bundle 构造器（V3.0 新增）
- *  8. 医疗科普运营文案合规框架生成器（V3.0 新增）
+ *  6. 每日 5 时段确定性智能服药排班求解器
+ *  7. HL7 FHIR R4 标准脱敏 Bundle 构造器
+ *  8. 医疗科普运营文案合规框架生成器
  */
 
 window.MEDWISE_ENGINE = (function () {
@@ -105,10 +105,10 @@ window.MEDWISE_ENGINE = (function () {
     let note = "单药按说明书常规频次未超国内 OTC 成人日上限（2000mg），请勿自行加量或叠加其他感冒退烧药。";
     if (sources.length >= 2 && totalMg >= 2000) {
       level = "high";
-      note = "叠加后已接近或超过国内 OTC 常规日上限（2000mg），存在急性肝损伤风险！严禁同时服用多种含对乙酰氨基酚药物！";
+      note = "叠加后已接近或超过国内 OTC 常规日上限（2000mg），存在急性肝损伤风险。严禁同时服用多种含对乙酰氨基酚药物。";
     } else if (sources.length >= 2) {
       level = "high";
-      note = "存在多种含对乙酰氨基酚药物叠加！连吃数日或退烧加量极易突破安全阈值！";
+      note = "存在多种含对乙酰氨基酚药物叠加，连吃数日或退烧加量极易突破安全阈值。";
     } else if (totalMg >= 2000) {
       level = "medium";
       note = "已达常规日推荐上限 2000mg，严禁再叠加任何其他感冒药、止痛药或饮酒。";
@@ -146,7 +146,7 @@ window.MEDWISE_ENGINE = (function () {
         doctorQuestions: [
           `“药师，我手里这款「${unknownNames[0]}」的具体有效成分是什么？能和我现在吃的慢病药一起吃吗？”`
         ],
-        source: "MedWise 循证医疗防幻觉策略规范 v3.0"
+        source: "MedWise 循证医疗防幻觉策略规范 v4.0"
       });
     }
 
@@ -244,7 +244,7 @@ window.MEDWISE_ENGINE = (function () {
             key: "lab_egfr_metformin_30",
             severity: "high",
             title: `肾功能禁忌联动：eGFR ≈ ${egfrObj.val}（<30）叠加「二甲双胍」`,
-            plainSummary: "估算肾小球滤过率低于 30，指南明确禁用二甲双胍，以防乳酸酸中毒！请尽快携化验单找医生更换降糖方案。",
+            plainSummary: "估算肾小球滤过率低于 30，指南明确禁用二甲双胍，以防乳酸酸中毒。请尽快携化验单找医生更换降糖方案。",
             mechanism: "二甲双胍经肾原形排泄，CKD 4–5 期（eGFR < 30）清除严重受阻。",
             doctorQuestions: ["“医生，我算出的 eGFR 低于 30，二甲双胍是否须尽快停换为护肾降糖方案？”"],
             source: "OpenFDA Metformin Boxed Warning & KDIGO 2024"
@@ -266,7 +266,7 @@ window.MEDWISE_ENGINE = (function () {
             key: "lab_egfr_nsaid",
             severity: "high",
             title: `伤肾用药联动预警：eGFR ≈ ${egfrObj.val}（<60）叠加「NSAIDs 止痛药」`,
-            plainSummary: "肾功能已有下降趋势时，布洛芬、双氯芬酸或塞来昔布会进一步减少肾血流，极易加重肾损伤！",
+            plainSummary: "肾功能已有下降趋势时，布洛芬、双氯芬酸或塞来昔布会进一步减少肾血流，极易加重肾损伤。",
             mechanism: "抑制前列腺素致肾小球滤过压骤降。",
             doctorQuestions: ["“医生，我肾功能偏低，发烧或关节痛时能安全选择什么替代止痛药？”"],
             source: "KDIGO CKD 药物管理指南"
@@ -290,9 +290,9 @@ window.MEDWISE_ENGINE = (function () {
             key: "lab_egfr_narrow_ti",
             severity: "high",
             title: `重度肾损蓄积高危：eGFR ≈ ${egfrObj.val}（<30）叠加「甲氨蝶呤 / 秋水仙碱」`,
-            plainSummary: "重度肾功能下降会令甲氨蝶呤或秋水仙碱严重蓄积，极易诱发致命骨髓抑制与多器官毒性，须立即由专科医生评估减停！",
+            plainSummary: "重度肾功能下降会令甲氨蝶呤或秋水仙碱严重蓄积，极易诱发致命骨髓抑制与多器官毒性，须立即由专科医生评估减停。",
             mechanism: "高度依赖肾小球滤过与肾小管分泌排泄，CKD 4–5 期清除率骤降。",
-            doctorQuestions: ["“医生，我肾功能 eGFR 已低于 30，甲氨蝶呤/秋水仙碱蓄积风险太高，请帮我立即重新评估方案！”"],
+            doctorQuestions: ["“医生，我肾功能 eGFR 已低于 30，甲氨蝶呤/秋水仙碱蓄积风险太高，请帮我立即重新评估方案。”"],
             source: "KDIGO CKD Drug Dosing & OpenFDA Labeling"
           });
         }
@@ -341,7 +341,7 @@ window.MEDWISE_ENGINE = (function () {
           severity: allClasses.has("digoxin_drug") ? "high" : "medium",
           title: `低钾血症联动预警：血钾 K⁺ = ${k} mmol/L 叠加「排钾利尿剂 / 地高辛」`,
           plainSummary: allClasses.has("digoxin_drug")
-            ? "极高危！低血钾叠加地高辛极易立刻诱发致命洋地黄中毒与心律失常，请尽快就医补钾监测！"
+            ? "极高危：低血钾叠加地高辛极易诱发致命洋地黄中毒与心律失常，请尽快就医补钾监测。"
             : "血钾偏低伴排钾利尿剂（含珍菊降压片）易致乏力抽筋与心慌，建议咨询医生补钾或换药。",
           mechanism: "低血钾增加心肌兴奋性并放大地高辛毒性。",
           doctorQuestions: ["“医生，我血钾偏低是不是和利尿剂有关？需要补钾或复查心电图吗？”"],
@@ -366,7 +366,7 @@ window.MEDWISE_ENGINE = (function () {
           key: "lab_fbg_su",
           severity: "high",
           title: `低血糖联动高危：空腹血糖 ${fbg} mmol/L 叠加「消渴丸 / 磺脲类降糖药」`,
-          plainSummary: "血糖低于 3.9 低血糖红线！联用消渴丸或格列美脲极易再发危险低血糖，请尽快请医生下调方案并备糖果。",
+          plainSummary: "血糖低于 3.9 低血糖红线，联用消渴丸或格列美脲极易再发危险低血糖，请尽快请医生下调方案并备糖果。",
           mechanism: "磺脲类呈非葡萄糖依赖性持续促胰岛素分泌。",
           doctorQuestions: ["“医生，我测到血糖低于 3.9，消渴丸/格列美脲是否剂量偏大需要调整？”"],
           source: "中国2型糖尿病防治指南"
@@ -378,7 +378,7 @@ window.MEDWISE_ENGINE = (function () {
           key: "lab_inr_high",
           severity: "high",
           title: `抗凝出血高危联动：INR = ${inr}（>3.5）叠加抗凝 / 抗栓 / 止痛 / 活血中药`,
-          plainSummary: "凝血比值 INR 明显超标，极易出现内出血或严重瘀斑！请尽快联系抗凝门诊评估减停华法林，严禁叠加止痛药或丹参三七。",
+          plainSummary: "凝血比值 INR 明显超标，极易出现内出血或严重瘀斑。请尽快联系抗凝门诊评估减停华法林，严禁叠加止痛药或丹参三七。",
           mechanism: "INR > 3.5 后大出血风险呈指数升高。",
           doctorQuestions: [`“医生，我今日查 INR 达 ${inr}，今晚华法林需要暂停或减量吗？几天后复查？”`],
           source: "CHEST 抗凝治疗临床实践指南"
@@ -395,14 +395,14 @@ window.MEDWISE_ENGINE = (function () {
     return { selectedDrugs, popAlerts, alerts, labAlerts, apapBurden };
   }
 
-  // 6. V3.0 新增：每日 5 时段确定性智能服药排班求解器
+  // 6. 每日 5 时段确定性智能服药排班求解器（无 Emoji 语义结构）
   function generateDailySchedule(selectedDrugs, allAlerts = []) {
     const slots = [
-      { id: "morning_empty", title: "🌅 清晨空腹", window: "06:30–07:00（早餐前 30–60 分钟）", items: [] },
-      { id: "breakfast", title: "🍳 早餐随餐 / 餐后", window: "07:30–08:30", items: [] },
-      { id: "lunch", title: "☀️ 午餐随餐 / 餐后", window: "12:00–13:00（距清晨 ≥4 小时）", items: [] },
-      { id: "dinner", title: "🌆 晚餐随餐 / 餐后", window: "18:00–19:30", items: [] },
-      { id: "bedtime", title: "🌙 临睡前", window: "21:30–22:30", items: [] }
+      { id: "morning_empty", icon: "sunrise", title: "清晨空腹", window: "06:30–07:00（早餐前 30–60 分钟）", items: [] },
+      { id: "breakfast", icon: "coffee", title: "早餐随餐 / 餐后", window: "07:30–08:30", items: [] },
+      { id: "lunch", icon: "sun", title: "午餐随餐 / 餐后", window: "12:00–13:00（距清晨 ≥4 小时）", items: [] },
+      { id: "dinner", icon: "sunset", title: "晚餐随餐 / 餐后", window: "18:00–19:30", items: [] },
+      { id: "bedtime", icon: "moon", title: "临睡前", window: "21:30–22:30", items: [] }
     ];
     const slotMap = Object.fromEntries(slots.map((s) => [s.id, s]));
     const weeklySpecial = [];
@@ -416,17 +416,17 @@ window.MEDWISE_ENGINE = (function () {
     const hasCation = selectedDrugs.some((d) => d.id === "calcium_iron");
 
     if (hasThyroid && hasAlendronate) {
-      solverHighlights.push("⚡ 检测到同时含「优甲乐」与「阿仑膦酸钠（福善美）」：二者均需清晨空腹单服，每周服福善美当日须严格按医嘱错开（先服福善美直立≥30–60分后再服优甲乐）。");
+      solverHighlights.push("同时含「优甲乐」与「阿仑膦酸钠（福善美）」：二者均需清晨空腹单服，每周服福善美当日须严格按医嘱错开（先服福善美直立 ≥30–60 分钟后再服优甲乐）。");
     }
 
     selectedDrugs.forEach((d) => {
       if (d.timingSlot === "weekly_special") {
         weeklySpecial.push({
           drug: d,
-          badge: "🚨 每周仅服 1 次（防每日误服！）",
+          badge: "每周仅服 1 次（防每日误服）",
           note: d.timingNote
         });
-        solverHighlights.push(`🚨 已将「${d.name}」单独移出每日排班区：类风湿/银屑病方案每周仅服 1 天，严禁每天吃！`);
+        solverHighlights.push(`已将「${d.name}」单独移出每日排班区：类风湿 / 银屑病方案每周仅服 1 天，严禁每天服用。`);
         return;
       }
       if (d.timingSlot === "lifestyle") {
@@ -438,50 +438,50 @@ window.MEDWISE_ENGINE = (function () {
       let effectiveNote = d.timingNote;
       const badges = [];
 
-      // 约束 1：钙片/铁剂/达喜与清晨优甲乐/福善美/左氧氟沙星自动错开至午餐或晚餐
+      // 约束 1：钙片/铁剂/达喜与清晨优甲乐/福善美/左氧氟沙星自动错开至午餐
       if (d.id === "calcium_iron") {
         if (has4hGapDrug) {
           targetSlot = "lunch";
-          badges.push("⚡ 已自动与清晨优甲乐/福善美错开 ≥4 小时防螯合");
-          effectiveNote = "午餐随餐或餐后服用，已确保与清晨空腹优甲乐/阿仑膦酸钠拉足 ≥4 小时安全间隔";
-          solverHighlights.push("⚡ 约束求解生效：已将「钙片/铁剂/达喜」自动移至午餐后，确保与清晨空腹优甲乐/阿仑膦酸钠间隔 ≥4 小时。");
+          badges.push("已自动与清晨优甲乐 / 福善美错开 ≥4 小时防螯合");
+          effectiveNote = "午餐随餐或餐后服用，已确保与清晨空腹优甲乐 / 阿仑膦酸钠拉足 ≥4 小时安全间隔";
+          solverHighlights.push("约束求解生效：已将「钙片 / 铁剂 / 达喜」自动移至午餐后，确保与清晨空腹优甲乐 / 阿仑膦酸钠间隔 ≥4 小时。");
         } else if (has2hGapDrug) {
           targetSlot = "lunch";
-          badges.push("⚡ 已自动与早餐左氧氟沙星错开 ≥4 小时防螯合");
+          badges.push("已自动与早餐左氧氟沙星错开 ≥4 小时防螯合");
           effectiveNote = "午餐随餐或餐后服用，已与早餐左氧氟沙星安全错开 ≥2–4 小时防螯合降效";
-          solverHighlights.push("⚡ 约束求解生效：已将「钙片/铁剂/达喜」与早餐左氧氟沙星自动错开 ≥2–4 小时。");
+          solverHighlights.push("约束求解生效：已将「钙片 / 铁剂 / 达喜」与早餐左氧氟沙星自动错开 ≥2–4 小时。");
         }
       }
 
       // 约束 2：同时有优甲乐和 PPI 时，自动将 PPI 错开至晚餐前 30 分钟
       if (d.classes.includes("ppi_any") && hasThyroid) {
         targetSlot = "dinner";
-        badges.push("⚡ 为避开清晨优甲乐吸收干扰，已移至晚餐前 30 分钟空腹服");
+        badges.push("为避开清晨优甲乐吸收干扰，已移至晚餐前 30 分钟空腹服");
         effectiveNote = "已动态调整为【晚餐前 30 分钟空腹整片/整粒吞服】，避免干扰清晨优甲乐吸收并保持抑酸效果";
-        solverHighlights.push("⚡ 约束求解生效：优甲乐独占清晨空腹，已将护胃药（拉唑类）自动调整至晚餐前 30 分钟。");
+        solverHighlights.push("约束求解生效：优甲乐独占清晨空腹，已将护胃药（拉唑类）自动调整至晚餐前 30 分钟。");
       }
 
       // 约束 3：排钾利尿剂与口服糖皮质激素强制锁定清晨防夜尿/失眠
       if (d.classes.includes("diuretic")) {
         targetSlot = "breakfast";
-        badges.push("☀️ 锁定清晨（避开睡前防起夜跌倒）");
+        badges.push("锁定清晨（避开睡前防起夜跌倒）");
       }
       if (d.classes.includes("steroid_oral")) {
         targetSlot = "breakfast";
-        badges.push("☀️ 锁定晨间 7–8 点（顺应皮质醇节律防失眠）");
+        badges.push("锁定晨间 7–8 点（顺应皮质醇节律防失眠）");
       }
 
       // 约束 4：短效辛伐他汀锁定睡前
       if (d.id === "simvastatin") {
         targetSlot = "bedtime";
-        badges.push("🌙 锁定睡前（夜间胆固醇合成高峰，降脂更优）");
+        badges.push("锁定睡前（夜间胆固醇合成高峰，降脂更优）");
       }
 
       // 约束 5：特色用法高亮徽章
-      if (d.id === "acarbose") badges.push("🍚 必须随第一口主食嚼服");
-      if (d.id === "rivaroxaban") badges.push("🍽️ 15/20mg 治疗量须随餐服保吸收");
-      if (d.id === "alendronate") badges.push("🧍 200mL白水吞服 + 直立≥30分（每周1次）");
-      if (d.id === "levothyroxine" && !hasCation) badges.push("🌅 早餐前 30–60 分钟清水单服");
+      if (d.id === "acarbose") badges.push("必须随第一口主食嚼服");
+      if (d.id === "rivaroxaban") badges.push("15/20mg 治疗量须随餐服保吸收");
+      if (d.id === "alendronate") badges.push("200mL 白水吞服 + 直立 ≥30 分钟（每周 1 次）");
+      if (d.id === "levothyroxine" && !hasCation) badges.push("早餐前 30–60 分钟清水单服");
 
       slotMap[targetSlot].items.push({
         drug: d,
@@ -501,13 +501,12 @@ window.MEDWISE_ENGINE = (function () {
     };
   }
 
-  // 7. V3.0 新增：HL7 FHIR R4 标准脱敏 Bundle 构造器
+  // 7. HL7 FHIR R4 标准脱敏 Bundle 构造器
   function buildFhirBundle(stateSnapshot, auditResult) {
     const KB = getKB();
     const nowIso = new Date().toISOString();
     const entries = [];
 
-    // Patient (De-identified)
     entries.push({
       fullUrl: "urn:uuid:patient-deidentified",
       resource: {
@@ -522,7 +521,6 @@ window.MEDWISE_ENGINE = (function () {
       }
     });
 
-    // MedicationStatement
     auditResult.selectedDrugs.forEach((d, idx) => {
       entries.push({
         fullUrl: `urn:uuid:med-${idx + 1}`,
@@ -540,7 +538,6 @@ window.MEDWISE_ENGINE = (function () {
       });
     });
 
-    // Observation (Labs + eGFR with LOINC)
     const l = stateSnapshot.labs;
     const egfrObj = calculateEGFR(l.age, l.sex, l.scr, l.scrUnit);
     if (egfrObj) {
@@ -577,7 +574,6 @@ window.MEDWISE_ENGINE = (function () {
       }
     });
 
-    // DetectedIssue (Clinical Decision Support Alerts)
     [...auditResult.popAlerts, ...auditResult.labAlerts, ...auditResult.alerts].forEach((a, idx) => {
       entries.push({
         fullUrl: `urn:uuid:issue-${idx + 1}`,
@@ -603,10 +599,9 @@ window.MEDWISE_ENGINE = (function () {
     };
   }
 
-  // 8. V3.0 新增：合规小红书/公众号科普笔记框架生成器（自动经 Compliance Linter 认证 0 违规）
+  // 8. 合规小红书 / 公众号科普笔记框架生成器（经 Compliance Linter 认证 0 违规）
   function generateCompliantPostDraft(selectedDrugs, allAlerts, popLabel) {
     const topAlert = allAlerts.find((a) => a.severity === "high" || a.severity === "medium");
-    // 优先提取触发首条高危预警的相关药名，确保标题与正文高度自洽
     let focusNames = [];
     if (topAlert) {
       if (Array.isArray(topAlert.matchedDrugs) && topAlert.matchedDrugs.length > 0) {
@@ -625,32 +620,32 @@ window.MEDWISE_ENGINE = (function () {
     }
     const names = [...new Set(focusNames)].slice(0, 3).join(" + ") || "常见家庭常备药";
     const title = topAlert
-      ? `💊 药学科普｜正在用「${names}」？这条隐藏用药避坑提醒一定要转给家人看！`
-      : `💊 家庭合理用药小清单｜「${names}」怎么错开时间吃更科学？一张表讲明白`;
+      ? `【药学科普】正在用「${names}」？这条隐蔽的合理用药提醒建议转给家人看`
+      : `【家庭合理用药清单】「${names}」怎样错开时间服用更科学？一文梳理清楚`;
 
     const bodyLines = [
       title,
       ``,
-      `📌 适用人群参考：${popLabel}`,
+      `适用人群参考：${popLabel}`,
       ``,
-      `【为什么很多人容易踩坑？】`,
+      `【为什么很多人容易踩坑】`,
       topAlert
-        ? `很多人买药只看包装名字，却忽略了背后的有效成分或代谢通路冲突。比如同时涉及「${names}」时：${topAlert.plainSummary}`
-        : `不同药物在体内的吸收条件和作用节律差异很大，如果一股脑一把吞，可能影响吸收或加重胃肠/起夜负担。`,
+        ? `不少人买药只看包装名字，容易忽略背后的有效成分或代谢通路冲突。比如同时涉及「${names}」时：${topAlert.plainSummary}`
+        : `不同药物在体内的吸收条件和作用节律差异很大，如果集中同时吞服，可能影响吸收或加重胃肠及夜间起夜负担。`,
       ``,
-      `【药理小课堂（大白话版）】`,
+      `【药理要点（白话拆解）】`,
       topAlert
         ? `• 核心机制：${topAlert.mechanism}`
-        : `• 核心原则：空腹单服药与钙铁剂错开 ≥4 小时；利尿剂/激素放清晨；短效他汀放睡前；复方感冒药严禁重复叠加。`,
+        : `• 核心原则：空腹单服药与钙铁剂错开 ≥4 小时；利尿剂 / 激素放清晨；短效他汀放睡前；复方感冒药严禁重复叠加。`,
       ``,
       `【复诊可以直接这样问医生 / 药师】`,
       ...(topAlert && topAlert.doctorQuestions
-        ? topAlert.doctorQuestions.map((q) => `👉 ${q}`)
-        : [`👉 “医生/药师，请帮我核对一下目前在吃的这些药，有没有成分重复或需要错开服用时间的？”`]),
+        ? topAlert.doctorQuestions.map((q) => `• ${q}`)
+        : [`• “医生 / 药师，请帮我核对一下目前在吃的这些药，有没有成分重复或需要错开服用时间的？”`]),
       ``,
-      `📚 公开信源参考：${topAlert ? topAlert.source : "NMPA 公开药品说明书 & OpenFDA 合理用药指南"}`,
+      `公开信源参考：${topAlert ? topAlert.source : "NMPA 公开药品说明书与 OpenFDA 合理用药指南"}`,
       ``,
-      `⚠️ 科普声明：本文仅作大众合理用药科普与医患沟通参考，不替代执业医师/药师面对面诊疗；慢病处方药请切勿自行停药或更改剂量，有任何不适请及时就医。`,
+      `科普声明：本文仅作大众合理用药科普与医患沟通参考，不替代执业医师 / 药师面对面诊疗；慢病处方药切勿自行停药或更改剂量，有任何不适请及时就医。`,
       `#合理用药 #家庭药箱 #用药安全 #医药科普 #慢病管理`
     ];
 

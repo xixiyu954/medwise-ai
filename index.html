@@ -2,70 +2,88 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>药懂你 MedWise V3.0 · 循证审方、智能排班、药理图谱、化验趋势与临床试验导航</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F7F5" />
+  <title>药懂你 MedWise V4.0 — 循证合理用药审方、智能排班、药理图谱与临床策略平台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- 顶部合规与功能导航栏 -->
+  <a class="skip-link" href="#main-content">跳至主内容</a>
+
+  <!-- 顶部临床工具栏 -->
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <path d="M9 12h6"/>
             <path d="M12 9v6"/>
           </svg>
         </div>
-        <div>
-          <div class="brand-title">药懂你 <span class="brand-en">MedWise</span> <span class="version-pill">V3.0</span></div>
-          <div class="brand-sub">60项全科/肿瘤审方 · 每日智能排班 · 药理图谱 · 化验趋势 &amp; HL7 FHIR R4</div>
+        <div class="brand-text">
+          <div class="brand-title">
+            <span class="brand-wordmark">药懂你</span>
+            <span class="brand-en">MedWise</span>
+            <span class="version-pill">V4.0</span>
+          </div>
+          <div class="brand-sub">循证合理用药工作台（零后端本地计算）</div>
         </div>
       </div>
 
       <div class="topbar-actions">
         <span class="privacy-badge" title="免登录、零云端落盘，所有核心计算仅在您的浏览器本地完成">
-          <span class="dot-green"></span>零隐私上传 · 本地计算
+          <span class="dot-safe" aria-hidden="true"></span>
+          <span>零隐私上传</span>
         </span>
         <button id="btn-persist-toggle" class="btn btn-ghost btn-sm" type="button" aria-pressed="false">
-          💾 本机暂存：关
+          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+          <span id="persist-label">本机暂存：关</span>
         </button>
         <button id="btn-open-ai-drawer" class="btn btn-outline btn-sm" type="button">
-          🤖 循证AI追问
+          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>循证 AI 追问</span>
         </button>
         <button id="btn-elder-mode" class="btn btn-ghost btn-sm" type="button" aria-pressed="false">
-          Aa 长辈大字
+          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h12v2"/><path d="M10 5v14"/><path d="M7 19h6"/><path d="M15 12h6"/><path d="M18 12v7"/></svg>
+          <span>长辈大字</span>
         </button>
         <button id="btn-clear-all" class="btn btn-ghost btn-sm" type="button">
-          清空数据
+          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          <span>清空</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- 顶部合规边界常驻提示条 -->
-  <div class="compliance-strip">
+  <!-- 非诊疗合规边界常驻条 -->
+  <div class="compliance-strip" role="note" aria-label="非诊疗合规边界声明">
     <div class="container compliance-strip-inner">
-      <span>🛡️ <strong>非诊疗合规边界声明</strong>：本工具仅提供基于 NMPA 公开说明书、OpenFDA、NCCN/AGS Beers 2023 及 ClinicalTrials.gov 的合理用药科普与就医沟通辅助，<strong>不替代执业医师/药师面对面诊疗与处方</strong>，切勿仅凭提示自行停药。</span>
+      <svg class="ui-icon compliance-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      <span><strong>非诊疗合规边界</strong>：本工具基于 NMPA 公开说明书、OpenFDA、NCCN / AGS Beers 2023 及 ClinicalTrials.gov 提供用药科普与就医沟通辅助，<strong>不替代执业医师或药师诊疗</strong>，切勿擅自停药。</span>
     </div>
   </div>
 
   <!-- 急症红线全站拦截模态弹窗 -->
-  <div id="emergency-modal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="em-title">
+  <div id="emergency-modal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="em-title" aria-describedby="em-advice">
     <div class="modal-card emergency-modal-card">
       <div class="em-header">
-        <span class="em-icon">🚨</span>
+        <div class="em-icon-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        </div>
         <div>
-          <div class="em-badge">安全护栏已熔断 · 疑似急危重症红线</div>
-          <h2 id="em-title">请立即就医或拨打 120 急救电话！</h2>
+          <div class="em-badge">安全护栏已熔断 — 疑似急危重症红线</div>
+          <h2 id="em-title">请立即就医或拨打 120 急救电话</h2>
         </div>
       </div>
       <div class="em-body">
         <p class="em-hit-line">系统识别到高危信号：<strong id="em-hit-category"></strong>（命中词：<code id="em-hit-keyword"></code>）</p>
         <p id="em-advice" class="em-advice"></p>
         <div class="em-checklist">
-          <strong>立刻行动建议：</strong>
+          <strong>立刻行动建议</strong>
           <ul>
             <li>如症状正在加重，请立刻拨打 <strong>120</strong> 或由家人陪同前往最近医院急诊科；</li>
             <li>务必携带刚刚服用过的<strong>全部药盒、中成药袋或保健品包装</strong>供急诊医生核查；</li>
@@ -83,16 +101,23 @@
   <div id="ai-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
     <div class="modal-card ai-modal-card">
       <div class="ai-modal-header">
-        <div>
-          <h2 id="ai-modal-title" style="margin:0; font-size:1.1rem;">🤖 循证 AI 自由追问（三层安全护栏演示）</h2>
-          <div style="font-size:0.78rem; opacity:0.9; margin-top:2px;">前置急症熔断 → 自动注入当前审方上下文 → 后置合规话术 Linter 实时扫描</div>
+        <div class="ai-modal-title-wrap">
+          <div class="ai-modal-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div>
+            <h2 id="ai-modal-title">循证 AI 自由追问（三层安全护栏）</h2>
+            <p class="ai-modal-sub">前置急症熔断 → 自动注入本地确定性审方上下文 → 后置合规 Linter 扫描</p>
+          </div>
         </div>
-        <button id="btn-close-ai" class="btn btn-ghost btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.4);" type="button">关闭 ×</button>
+        <button id="btn-close-ai" class="btn-icon-close" type="button" aria-label="关闭循证 AI 弹窗">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
       <div class="ai-modal-body">
-        <details class="mech-details" open style="margin-top:0; margin-bottom:12px;">
-          <summary>⚙️ API 接入配置（可选 BYOK · 仅存当前浏览器内存，绝不上传第三方）▾</summary>
-          <div class="mech-content" style="margin-top:8px;">
+        <details class="disclosure-block" open>
+          <summary>API 接入配置（可选 BYOK，仅存当前浏览器内存）</summary>
+          <div class="disclosure-content">
             <div class="form-grid-2">
               <div class="form-field">
                 <label for="ai-base-url">OpenAI 兼容接口 Base URL</label>
@@ -103,266 +128,291 @@
                 <input id="ai-model" class="text-input" type="text" value="deepseek-chat" />
               </div>
             </div>
-            <div class="form-field" style="margin-top:8px;">
+            <div class="form-field" style="margin-top:10px;">
               <label for="ai-api-key">API Key（可选，留空可直接点击下方体验离线循证复诊脚本）</label>
-              <input id="ai-api-key" class="text-input" type="password" placeholder="sk-...（仅在本地内存生效，刷新即销毁）" />
+              <input id="ai-api-key" class="text-input" type="password" placeholder="sk-…（仅在本地内存生效，刷新即销毁）" />
             </div>
           </div>
         </details>
 
-        <div class="form-field">
+        <div class="form-field" style="margin-top:14px;">
           <label for="ai-question-input">输入您想进一步咨询的合理用药或就医准备问题</label>
           <textarea id="ai-question-input" class="text-input textarea-input" rows="3" placeholder="例如：家里长辈同时在吃这些药，明天复诊应该重点跟医生沟通哪几件事？"></textarea>
         </div>
 
-        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <div class="action-row" style="margin-top:12px;">
           <button id="btn-ask-ai" class="btn btn-primary" type="button">发送循证追问（调用配置 API）</button>
           <button id="btn-ask-ai-offline" class="btn btn-outline" type="button">离线生成结构化复诊建议（免 Key 体验）</button>
         </div>
-        <div id="ai-response-box" class="ai-response-box hidden"></div>
+        <div id="ai-response-box" class="ai-response-box hidden" aria-live="polite"></div>
       </div>
     </div>
   </div>
 
-  <!-- 主导航标签栏（V3.0 升级 6 大核心模块） -->
+  <!-- 主导航标签栏（WAI-ARIA tablist） -->
   <nav class="main-nav" aria-label="功能模块切换">
-    <div class="container nav-tabs" id="main-tabs">
-      <button class="nav-tab active" data-tab="drugs" type="button">
-        <span class="tab-icon">💊</span>
+    <div class="container nav-tabs" id="main-tabs" role="tablist">
+      <button class="nav-tab active" id="nav-tab-drugs" role="tab" aria-selected="true" aria-controls="tab-drugs" tabindex="0" data-tab="drugs" type="button">
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
         <span>多药避坑与图谱</span>
         <span class="tab-badge" id="badge-drugs">0</span>
       </button>
-      <button class="nav-tab" data-tab="schedule" type="button">
-        <span class="tab-icon">⏰</span>
-        <span>每日智能排班表</span>
-        <span class="new-tag">V3</span>
+      <button class="nav-tab" id="nav-tab-schedule" role="tab" aria-selected="false" aria-controls="tab-schedule" tabindex="-1" data-tab="schedule" type="button">
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>每日智能排班</span>
       </button>
-      <button class="nav-tab" data-tab="labs" type="button">
-        <span class="tab-icon">🧪</span>
+      <button class="nav-tab" id="nav-tab-labs" role="tab" aria-selected="false" aria-controls="tab-labs" tabindex="-1" data-tab="labs" type="button">
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
         <span>化验单与趋势</span>
         <span class="tab-badge" id="badge-labs">0</span>
       </button>
-      <button class="nav-tab" data-tab="trials" type="button">
-        <span class="tab-icon">🧬</span>
+      <button class="nav-tab" id="nav-tab-trials" role="tab" aria-selected="false" aria-controls="tab-trials" tabindex="-1" data-tab="trials" type="button">
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="m17 6-2.5-2.5"/><path d="m7 18 2.5 2.5"/></svg>
         <span>临床试验预筛</span>
       </button>
-      <button class="nav-tab" data-tab="card" type="button">
-        <span class="tab-icon">📋</span>
+      <button class="nav-tab" id="nav-tab-card" role="tab" aria-selected="false" aria-controls="tab-card" tabindex="-1" data-tab="card" type="button">
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
         <span>门诊卡 &amp; FHIR</span>
       </button>
-      <button class="nav-tab nav-tab-pro" data-tab="pro" type="button">
-        <span class="tab-icon">📊</span>
-        <span>AI策略与70题评测</span>
-        <span class="pro-tag">70题</span>
+      <button class="nav-tab" id="nav-tab-pro" role="tab" aria-selected="false" aria-controls="tab-pro" tabindex="-1" data-tab="pro" type="button">
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
+        <span>AI 策略与评测</span>
+        <span class="tab-badge">70</span>
       </button>
     </div>
   </nav>
 
-  <!-- 主内容区 -->
-  <main class="container main-content">
+  <!-- 主工作台容器 -->
+  <main id="main-content" class="container main-content" tabindex="-1">
 
     <!-- ==================== TAB 1：多药避坑、特殊人群护栏、药理图谱与 FAERS ==================== -->
-    <section id="tab-drugs" class="tab-panel active">
-      <div class="hero-card">
-        <div class="hero-text">
-          <h1>多药联用、肿瘤靶向窄窗药与特殊人群避坑自查</h1>
-          <p>覆盖 <strong>60 项</strong>中西药/肿瘤靶向/器官移植/复方中成药、<strong>34 条</strong>高危临床规则（含胃 pH 降靶向吸收、三联伤肾、QT 延长、5-羟色胺综合征、秋水仙碱黑框禁忌、丹参×华法林）与 <strong>孕/哺/儿/65岁+ Beers 2023 护栏</strong>。</p>
+    <section id="tab-drugs" class="tab-panel active" role="tabpanel" aria-labelledby="nav-tab-drugs">
+      <header class="workspace-header">
+        <div class="workspace-header-top">
+          <div>
+            <h1>多药联用、肿瘤靶向窄窗药与特殊人群自查</h1>
+            <p class="workspace-lead">内置 60 项中西药 / 肿瘤靶向 / 移植药与 34 条循证临床规则，实时交叉核验活性成分重复、CYP450 / 胃 pH 冲突、孕哺儿及 65 岁+ Beers 2023 安全红线。</p>
+          </div>
+          <div class="scope-stats" aria-label="知识库覆盖规模">
+            <span class="stat-chip"><strong>60</strong> 药物与饮食</span>
+            <span class="stat-chip"><strong>34</strong> 循证规则</span>
+            <span class="stat-chip"><strong>4</strong> 特殊人群护栏</span>
+          </div>
         </div>
-        <div class="presets-box">
-          <div class="presets-label">⚡ 3秒体验 8 大临床高发真实场景（含肿瘤靶向 &amp; 慢病排班）：</div>
+        <div class="presets-strip">
+          <div class="presets-label">临床高发场景一键体验</div>
           <div id="drug-presets" class="presets-grid"></div>
         </div>
-      </div>
+      </header>
 
       <!-- 特殊人群护栏切换条 -->
-      <div class="card population-bar-card">
+      <section class="pane population-pane" aria-label="用药人身份与特殊人群护栏">
         <div class="pop-bar-head">
-          <span class="section-mini-title" style="margin:0;">👤 第一步：选择用药人身份（实时激活特殊人群安全护栏）</span>
-          <span id="pop-active-desc" class="helper-pill">18–64 岁非孕哺常规成人</span>
+          <div class="step-label">
+            <span class="step-num">01</span>
+            <span>选择用药人身份（实时激活特殊人群安全护栏）</span>
+          </div>
+          <span id="pop-active-desc" class="meta-pill">18–64 岁非孕哺常规成人</span>
         </div>
         <div id="population-selector" class="pop-pills-row"></div>
-      </div>
+      </section>
 
-      <div class="two-col-layout">
+      <div class="split-workspace">
         <!-- 左侧：药品选择区 -->
-        <div class="card">
-          <div class="card-header">
-            <h2>第二步：添加在用药物 / 靶向药 / 中药 / 饮食</h2>
-            <span class="helper-pill">60 项全科+专科库</span>
+        <section class="pane" aria-label="添加在用药物">
+          <div class="pane-header">
+            <div class="step-label">
+              <span class="step-num">02</span>
+              <h2>添加在用药物 / 靶向药 / 中药 / 饮食</h2>
+            </div>
+            <span class="meta-pill">60 项药库</span>
           </div>
 
           <div class="search-wrap">
+            <svg class="ui-icon search-field-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
             <input
               id="drug-search-input"
-              class="text-input"
+              class="text-input search-input"
               type="text"
-              placeholder="搜药名/拼音：感冒灵、吉非替尼、奥希替尼、消渴丸、丹参..."
+              placeholder="搜药名 / 拼音 / 酶通路：感冒灵、吉非替尼、奥希替尼、消渴丸、丹参…"
               autocomplete="off"
+              aria-label="搜索药物名称、成分或代谢酶"
             />
-            <div id="drug-suggestions" class="suggestions-dropdown hidden"></div>
+            <div id="drug-suggestions" class="suggestions-dropdown hidden" role="listbox"></div>
           </div>
 
-          <div class="quick-tags-section">
-            <div class="section-mini-title">高频全科 &amp; 肿瘤窄窗快捷点选：</div>
+          <div class="sub-block">
+            <div class="sub-block-title">高频全科与肿瘤窄窗快捷点选</div>
             <div id="quick-drug-tags" class="quick-tags"></div>
           </div>
 
-          <div class="selected-tray-wrap">
+          <div class="sub-block sub-block-ruled">
             <div class="tray-header">
-              <div class="section-mini-title">当前已选清单（<span id="selected-drug-count">0</span> 项）</div>
+              <div class="sub-block-title" style="margin:0;">当前已选清单（<span id="selected-drug-count" class="num-tabular">0</span> 项）</div>
               <button id="btn-clear-drugs" class="link-btn" type="button">清空药品</button>
             </div>
-            <div id="selected-drugs-list" class="selected-drugs-list">
-              <div class="empty-hint">暂未选择药品。可点击上方“8 大高发场景”或搜索添加 2 种及以上药品开始自查。</div>
-            </div>
+            <div id="selected-drugs-list" class="selected-drugs-list"></div>
           </div>
 
           <div id="apap-meter-box" class="apap-meter-box hidden"></div>
 
           <div id="ingredient-breakdown-box" class="breakdown-box hidden">
-            <div class="section-mini-title">🔍 已选药物活性成分 &amp; 代谢酶自动拆解：</div>
+            <div class="sub-block-title">已选药物活性成分与代谢酶自动拆解</div>
             <div id="ingredient-breakdown-list" class="breakdown-list"></div>
           </div>
-        </div>
+        </section>
 
         <!-- 右侧：实时审方结果区 -->
-        <div class="card results-card">
-          <div class="card-header">
-            <h2>第三步：循证安全自查报告</h2>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button id="btn-goto-schedule-from-drugs" class="btn btn-primary btn-sm" type="button">生成服药排班表 →</button>
+        <section class="pane results-pane" aria-label="循证安全自查报告">
+          <div class="pane-header">
+            <div class="step-label">
+              <span class="step-num">03</span>
+              <h2>循证安全自查报告</h2>
+            </div>
+            <div class="action-row">
+              <button id="btn-goto-schedule-from-drugs" class="btn btn-primary btn-sm" type="button">生成服药排班</button>
               <button id="btn-goto-card-from-drugs" class="btn btn-outline btn-sm" type="button">门诊沟通卡</button>
             </div>
           </div>
 
-          <div id="drug-audit-summary" class="audit-summary summary-neutral">
-            <div class="summary-title">等待添加药品开始核查</div>
-            <div class="summary-desc">规则引擎将在浏览器本地实时比对特殊人群红线、活性成分重复、代谢酶/胃 pH 冲突及化验指标。</div>
+          <div id="drug-audit-summary" class="triage-rail triage-neutral" aria-live="polite">
+            <div class="triage-title">等待添加药品开始核查</div>
+            <div class="triage-desc">规则引擎将在浏览器本地实时比对特殊人群红线、活性成分重复、代谢酶 / 胃 pH 冲突及化验指标。</div>
           </div>
 
           <div id="lab-linkage-banner" class="linkage-banner hidden"></div>
           <div id="drug-audit-results" class="results-list"></div>
-        </div>
+        </section>
       </div>
 
       <!-- 交互式药理知识图谱面板 -->
-      <div class="card pro-section" style="margin-top:20px;">
-        <div class="card-header">
+      <section class="pane section-gap" aria-label="交互式药理知识图谱">
+        <div class="pane-header">
           <div>
-            <h2>🕸️ 交互式药理知识图谱（药品 → 活性成分 → CYP450/靶点 → 风险节点）</h2>
-            <p class="card-sub-desc">纯原生 SVG 实时动态渲染当前所选组合的成分叠加与代谢通路冲突，点击任意节点查看药理解析</p>
+            <h2>交互式药理知识图谱（药品 → 活性成分 → CYP450 / 靶点 → 风险节点）</h2>
+            <p class="pane-desc">纯原生 SVG 实时动态渲染当前所选组合的成分叠加与代谢通路冲突，点击或键盘选中任意节点查看药理解析。</p>
           </div>
-          <span class="helper-pill">AI 制药 &amp; 医疗大数据可视化</span>
+          <span class="meta-pill">医疗大数据图谱</span>
         </div>
         <div id="pharmacology-graph-wrap"></div>
         <div id="pharmacology-graph-detail"></div>
-      </div>
+      </section>
 
       <!-- OpenFDA FAERS 药物警戒信号看板 -->
-      <div class="card pro-section">
-        <div class="card-header">
+      <section class="pane section-gap" aria-label="真实世界药物警戒信号洞察">
+        <div class="pane-header">
           <div>
-            <h2>📡 真实世界药物警戒信号洞察（OpenFDA FAERS · ROR 信号参考）</h2>
-            <p class="card-sub-desc">涵盖慢病与肺癌三代靶向药（奥希替尼）药物警戒信号，支持一键直连 OpenFDA 官方 API 拉取最新报送 Top 8</p>
+            <h2>真实世界药物警戒信号洞察（OpenFDA FAERS / ROR 信号参考）</h2>
+            <p class="pane-desc">涵盖慢病与肺癌三代靶向药（奥希替尼）药物警戒信号，支持一键直连 OpenFDA 官方 API 拉取最新报送 Top 8。</p>
           </div>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <select id="faers-drug-select" class="mini-select" style="padding:7px 10px; font-size:0.86rem;" aria-label="选择查询 FAERS 的代表药物"></select>
-            <button id="btn-fetch-live-faers" class="btn btn-outline btn-sm" type="button">🌐 实时查询 OpenFDA 官方数据</button>
+          <div class="action-row">
+            <select id="faers-drug-select" class="select-compact" aria-label="选择查询 FAERS 的代表药物"></select>
+            <button id="btn-fetch-live-faers" class="btn btn-outline btn-sm" type="button">
+              <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+              <span>查询 OpenFDA 官方数据</span>
+            </button>
           </div>
         </div>
-        <div class="pv-caveat">
-          ⚠️ <strong>药物警戒统计声明</strong>：FAERS 为全球自发呈报数据库，ROR（报告比值比）与报送频次仅反映<strong>统计关联信号</strong>，不代表真实发生率，更不能作为因果诊断或擅自停药依据。
+        <div class="inline-caveat">
+          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <span><strong>药物警戒统计声明</strong>：FAERS 为全球自发呈报数据库，ROR（报告比值比）与报送频次仅反映统计关联信号，不代表真实发生率或因果诊断依据。</span>
         </div>
         <div id="faers-curated-grid" class="faers-grid"></div>
-        <div id="faers-live-box" class="faers-live-box hidden"></div>
-      </div>
+        <div id="faers-live-box" class="faers-live-box hidden" aria-live="polite"></div>
+      </section>
     </section>
 
-    <!-- ==================== TAB 2（V3.0 全新核心模块）：每日智能服药排班表 ==================== -->
-    <section id="tab-schedule" class="tab-panel">
-      <div class="hero-card">
-        <div class="hero-text">
-          <h1>⏰ 每日智能服药排班表（确定性避冲突约束求解引擎）</h1>
-          <p>根据您的在用药物清单，自动满足临床药学时间约束：<strong>优甲乐/福善美与钙铁剂自动错开 ≥4 小时防螯合</strong>、<strong>利尿剂与激素锁定清晨防夜尿失眠</strong>、<strong>短效辛伐他汀锁定睡前</strong>、<strong>甲氨蝶呤自动移出每日表防致命误服</strong>！</p>
+    <!-- ==================== TAB 2：每日智能服药排班表 ==================== -->
+    <section id="tab-schedule" class="tab-panel" role="tabpanel" aria-labelledby="nav-tab-schedule">
+      <header class="workspace-header">
+        <div class="workspace-header-top">
+          <div>
+            <h1>每日智能服药排班表（确定性避冲突约束求解）</h1>
+            <p class="workspace-lead">自动满足临床药学时间约束：优甲乐 / 福善美与钙铁剂错开 ≥4 小时防螯合、利尿剂与激素锁定清晨、短效辛伐他汀锁定睡前、甲氨蝶呤自动剥离每日表防误服。</p>
+          </div>
+          <div class="action-row">
+            <button id="btn-export-schedule-png" class="btn btn-primary" type="button">
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+              <span>下载大字版服药时间表 PNG</span>
+            </button>
+            <button id="btn-goto-drugs-from-sched" class="btn btn-outline" type="button">增减药品</button>
+          </div>
         </div>
-        <div class="presets-box">
-          <div class="presets-label">⚡ 一键载入复杂排班演示（立即观察约束求解自动错峰效果）：</div>
-          <div class="presets-grid">
+        <div class="presets-strip">
+          <div class="presets-label">载入复杂排班演示（验证约束求解自动错峰）</div>
+          <div class="presets-grid presets-grid-2">
             <button id="btn-sched-demo-1" class="preset-btn" type="button">
-              <strong>经典慢病多药错峰组合（6种药）</strong>
+              <strong>经典慢病多药错峰组合（6 种药）</strong>
               <span>优甲乐 + 阿仑膦酸钠 + 钙片 + 辛伐他汀 + 阿卡波糖 + 利尿剂</span>
             </button>
             <button id="btn-sched-demo-2" class="preset-btn" type="button">
-              <strong>风湿免疫高警示防错服组合（5种药）</strong>
-              <span>甲氨蝶呤(每周1次!) + 泼尼松 + 利伐沙班 + 奥美拉唑 + 优甲乐</span>
+              <strong>风湿免疫高警示防错服组合（5 种药）</strong>
+              <span>甲氨蝶呤（每周 1 次）+ 泼尼松 + 利伐沙班 + 奥美拉唑 + 优甲乐</span>
             </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      <!-- 顶部冲突预警与求解器动作条 -->
-      <div class="card" style="margin-bottom:18px;">
-        <div class="card-header" style="margin-bottom:10px;">
+      <section class="pane" aria-label="排班决策摘要">
+        <div class="pane-header" style="margin-bottom:10px;">
           <div>
-            <h2>排班决策摘要与一键导出</h2>
-            <p class="card-sub-desc">本时间表按常规药学规律编排，支持下载「大字版冰箱贴 PNG」打印贴家或发给父母</p>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="btn-export-schedule-png" class="btn btn-primary" type="button">📥 下载大字版服药时间表 PNG（贴冰箱）</button>
-            <button id="btn-goto-drugs-from-sched" class="btn btn-outline btn-sm" type="button">+ 去增减药品</button>
+            <h2>约束求解摘要</h2>
+            <p class="pane-desc">按药动学与进餐规律自动编排，支持下载高对比度「大字版冰箱贴 PNG」打印张贴或发给家人。</p>
           </div>
         </div>
         <div id="schedule-conflict-banner" class="hidden"></div>
         <div id="schedule-solver-highlights" class="solver-highlights"></div>
-      </div>
+      </section>
 
-      <!-- 特别高警示：每周一次药物单独区（如甲氨蝶呤） -->
-      <div id="schedule-weekly-box" class="card weekly-alert-card hidden" style="margin-bottom:18px;"></div>
+      <!-- 每周一次高警示区 -->
+      <section id="schedule-weekly-box" class="pane weekly-alert-pane section-gap hidden" aria-label="非每日用药高警示区"></section>
 
-      <!-- 一日 5 时段科学排班时间轴 -->
-      <div id="schedule-timeline-grid" class="schedule-grid"></div>
+      <!-- 一日 5 时段时间轴 -->
+      <div id="schedule-timeline-grid" class="schedule-grid section-gap"></div>
 
-      <!-- 饮食/生活避坑提醒条 -->
-      <div id="schedule-lifestyle-box" class="card hidden" style="margin-top:18px;"></div>
+      <!-- 饮食 / 生活避坑提醒区 -->
+      <section id="schedule-lifestyle-box" class="pane section-gap hidden" aria-label="饮食与生活避坑提醒"></section>
     </section>
 
-    <!-- ==================== TAB 3：化验单白话解读 + 多期纵向趋势 SVG 折线图 ==================== -->
-    <section id="tab-labs" class="tab-panel">
-      <div class="hero-card hero-card-subtle">
-        <div class="hero-text">
-          <h1>化验单通俗解读、多期纵向趋势 &amp; 肝肾用药联动</h1>
-          <p><strong>无需上传含姓名的原始照片</strong>。确定性 <strong>CKD-EPI 2021 公式</strong>估算 eGFR，自动与 60 项用药清单交叉预警，并支持绘制<strong>多期复查纵向趋势折线图</strong>追踪肾功/糖化演变速率。</p>
+    <!-- ==================== TAB 3：化验单白话解读 + 多期纵向趋势 ==================== -->
+    <section id="tab-labs" class="tab-panel" role="tabpanel" aria-labelledby="nav-tab-labs">
+      <header class="workspace-header">
+        <div class="workspace-header-top">
+          <div>
+            <h1>化验单白话解读、多期纵向趋势与肝肾用药联动</h1>
+            <p class="workspace-lead">无需上传含姓名的原始照片。内置 CKD-EPI 2021 公式自动估算 eGFR，与 60 项用药清单实时交叉预警，并支持追踪多期复查变化速率。</p>
+          </div>
         </div>
-        <div class="presets-box">
-          <div class="presets-label">⚡ 一键填入仿真体检样例 &amp; 6个月复查趋势曲线（零真实患者隐私）：</div>
-          <div class="presets-grid">
+        <div class="presets-strip">
+          <div class="presets-label">填入仿真体检样例与 6 个月趋势曲线（零真实患者隐私）</div>
+          <div class="presets-grid presets-grid-2">
             <button id="btn-lab-preset-1" class="preset-btn" type="button">
-              <strong>样例A：老年糖友肾功下滑 + 高钾 + 6个月曲线</strong>
-              <span>68岁男 · Scr 215 (eGFR 28.2) · K⁺ 5.6 · 同步载入 3 期随访演变</span>
+              <strong>样例 A：老年糖友肾功下滑 + 高钾 + 6 个月曲线</strong>
+              <span>68 岁男 · Scr 215 (eGFR 28.2) · K⁺ 5.6 · 同步载入 3 期随访演变</span>
             </button>
             <button id="btn-lab-preset-2" class="preset-btn" type="button">
-              <strong>样例B：体检转氨酶飙升 + 高尿酸</strong>
-              <span>45岁女 · ALT 165 · UA 510（同步联动他汀与珍菊降压片）</span>
+              <strong>样例 B：体检转氨酶飙升 + 高尿酸</strong>
+              <span>45 岁女 · ALT 165 · UA 510 · 同步联动阿托伐他汀与珍菊降压片</span>
             </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      <!-- V3.0 新增：多期化验纵向趋势 SVG 折线图面板 -->
-      <div class="card pro-section">
-        <div class="card-header">
+      <!-- 多期化验纵向趋势 SVG 折线图 -->
+      <section class="pane" aria-label="多期复查纵向趋势追踪">
+        <div class="pane-header">
           <div>
-            <h2>📈 多期复查纵向趋势追踪（医疗大数据 RWD 随访视角）</h2>
-            <p class="card-sub-desc">对比历次复查数值变化速率与红线预警，支持将当前左侧填写的化验数值实时追加进曲线</p>
+            <h2>多期复查纵向趋势追踪（RWD 随访视角）</h2>
+            <p class="pane-desc">对比历次复查数值变化速率与临床红线，支持将下方录入的化验数值实时追加为新随访节点。</p>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div class="action-row">
             <button id="btn-load-trend-demo" class="btn btn-outline btn-sm" type="button">载入 6 个月仿真趋势</button>
-            <button id="btn-append-trend-point" class="btn btn-primary btn-sm" type="button">+ 记入当前数值为新节点</button>
+            <button id="btn-append-trend-point" class="btn btn-primary btn-sm" type="button">记入当前数值为新节点</button>
             <button id="btn-clear-trend" class="btn btn-ghost btn-sm" type="button">清空曲线</button>
           </div>
         </div>
 
-        <div id="trend-metric-tabs" class="quick-tags" style="margin-bottom:12px;">
+        <div id="trend-metric-tabs" class="quick-tags" style="margin-bottom:14px;">
           <button class="chip-btn selected" data-metric="egfr" type="button">eGFR 肾功能趋势</button>
           <button class="chip-btn" data-metric="hba1c" type="button">HbA1c 糖化趋势</button>
           <button class="chip-btn" data-metric="k" type="button">K⁺ 血钾趋势</button>
@@ -371,11 +421,11 @@
 
         <div id="lab-trend-chart-wrap"></div>
         <div id="lab-trend-alert-wrap"></div>
-      </div>
+      </section>
 
-      <div class="two-col-layout">
-        <div class="card">
-          <div class="card-header">
+      <div class="two-col-equal section-gap">
+        <section class="pane" aria-label="脱敏化验数值录入">
+          <div class="pane-header">
             <h2>输入脱敏基本参数与化验数值（选填）</h2>
             <button id="btn-clear-labs" class="link-btn" type="button">清空数值</button>
           </div>
@@ -383,10 +433,10 @@
           <div class="form-grid-2">
             <div class="form-field">
               <label for="lab-age">年龄（岁，用于计算 eGFR）</label>
-              <input id="lab-age" class="text-input" type="number" min="18" max="110" placeholder="例如：65" />
+              <input id="lab-age" class="text-input num-tabular" type="number" min="18" max="110" placeholder="例如：65" />
             </div>
             <div class="form-field">
-              <label for="lab-sex">性别（用于 CKD-EPI 公式）</label>
+              <label for="lab-sex">性别（CKD-EPI 2021 参数）</label>
               <select id="lab-sex" class="text-input">
                 <option value="male">男</option>
                 <option value="female">女</option>
@@ -394,125 +444,128 @@
             </div>
           </div>
 
-          <div class="divider"></div>
+          <div class="rule-divider"></div>
 
           <div class="lab-inputs-stack">
             <div class="form-field">
               <div class="label-row">
-                <label for="lab-scr">血肌酐 (Scr) <span class="loinc-tag">LOINC 2160-0</span></label>
-                <select id="lab-scr-unit" class="mini-select" aria-label="血肌酐单位">
+                <label for="lab-scr">血肌酐 (Scr) <span class="code-tag">LOINC 2160-0</span></label>
+                <select id="lab-scr-unit" class="select-mini" aria-label="血肌酐单位">
                   <option value="μmol/L">μmol/L（国内常用）</option>
                   <option value="mg/dL">mg/dL</option>
                 </select>
               </div>
-              <input id="lab-scr" class="text-input" type="number" step="0.1" placeholder="参考：男 57-97 / 女 41-73 μmol/L" />
+              <input id="lab-scr" class="text-input num-tabular" type="number" step="0.1" placeholder="参考：男 57–97 / 女 41–73 μmol/L" />
             </div>
 
             <div class="form-grid-2">
               <div class="form-field">
-                <label for="lab-alt">谷丙转氨酶 ALT (U/L) <span class="loinc-tag">1742-6</span></label>
-                <input id="lab-alt" class="text-input" type="number" step="1" placeholder="参考：≤ 40" />
+                <label for="lab-alt">谷丙转氨酶 ALT (U/L) <span class="code-tag">1742-6</span></label>
+                <input id="lab-alt" class="text-input num-tabular" type="number" step="1" placeholder="参考：≤ 40" />
               </div>
               <div class="form-field">
-                <label for="lab-k">血钾 K⁺ (mmol/L) <span class="loinc-tag">2823-3</span></label>
-                <input id="lab-k" class="text-input" type="number" step="0.1" placeholder="参考：3.5 - 5.0" />
-              </div>
-            </div>
-
-            <div class="form-grid-2">
-              <div class="form-field">
-                <label for="lab-ua">血尿酸 UA (μmol/L) <span class="loinc-tag">3084-1</span></label>
-                <input id="lab-ua" class="text-input" type="number" step="1" placeholder="高尿酸切点：> 420" />
-              </div>
-              <div class="form-field">
-                <label for="lab-fbg">空腹血糖 FBG (mmol/L) <span class="loinc-tag">1558-6</span></label>
-                <input id="lab-fbg" class="text-input" type="number" step="0.1" placeholder="参考：3.9 - 6.1" />
+                <label for="lab-k">血钾 K⁺ (mmol/L) <span class="code-tag">2823-3</span></label>
+                <input id="lab-k" class="text-input num-tabular" type="number" step="0.1" placeholder="参考：3.5–5.0" />
               </div>
             </div>
 
             <div class="form-grid-2">
               <div class="form-field">
-                <label for="lab-hba1c">糖化血红蛋白 HbA1c (%) <span class="loinc-tag">4548-4</span></label>
-                <input id="lab-hba1c" class="text-input" type="number" step="0.1" placeholder="健康参考：< 6.0%" />
+                <label for="lab-ua">血尿酸 UA (μmol/L) <span class="code-tag">3084-1</span></label>
+                <input id="lab-ua" class="text-input num-tabular" type="number" step="1" placeholder="高尿酸切点：> 420" />
               </div>
               <div class="form-field">
-                <label for="lab-inr">凝血比值 INR <span class="loinc-tag">6301-6</span></label>
-                <input id="lab-inr" class="text-input" type="number" step="0.1" placeholder="华法林常目标：2.0 - 3.0" />
+                <label for="lab-fbg">空腹血糖 FBG (mmol/L) <span class="code-tag">1558-6</span></label>
+                <input id="lab-fbg" class="text-input num-tabular" type="number" step="0.1" placeholder="参考：3.9–6.1" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="lab-hba1c">糖化血红蛋白 HbA1c (%) <span class="code-tag">4548-4</span></label>
+                <input id="lab-hba1c" class="text-input num-tabular" type="number" step="0.1" placeholder="健康参考：< 6.0%" />
+              </div>
+              <div class="form-field">
+                <label for="lab-inr">凝血比值 INR <span class="code-tag">6301-6</span></label>
+                <input id="lab-inr" class="text-input num-tabular" type="number" step="0.1" placeholder="华法林常目标：2.0–3.0" />
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>通俗解读 &amp; 跨模块用药联动预警</h2>
-            <span class="helper-pill">自动同步至临床试验与 FHIR 档案</span>
+        <section class="pane" aria-label="通俗解读与用药联动预警">
+          <div class="pane-header">
+            <h2>通俗解读与跨模块用药联动</h2>
+            <span class="meta-pill">自动同步临床试验与 FHIR</span>
           </div>
 
-          <div id="egfr-card" class="egfr-card hidden"></div>
+          <div id="egfr-card" class="egfr-panel hidden"></div>
 
           <div id="lab-drug-alerts-wrap" class="hidden">
-            <h3 class="sub-section-title danger-text">⚠️ 检测到「检验指标 × 当前用药」联动风险</h3>
+            <h3 class="sub-section-title text-danger">检测到「检验指标 × 当前用药」联动风险</h3>
             <div id="lab-drug-alerts" class="results-list"></div>
           </div>
 
-          <div id="lab-interpretations" class="results-list">
-            <div class="empty-hint">请在左侧输入任意检验数值，或点击上方“一键填入仿真体检样例”查看白话解读与用药联动效果。</div>
-          </div>
-        </div>
+          <div id="lab-interpretations" class="results-list"></div>
+        </section>
       </div>
     </section>
 
     <!-- ==================== TAB 4：临床试验预筛与实时官方检索 ==================== -->
-    <section id="tab-trials" class="tab-panel">
-      <div class="hero-card hero-card-subtle">
-        <div class="hero-text">
-          <h1>前沿新药临床试验 · 白话入排预筛 &amp; 实时在招检索（CRO 视角）</h1>
-          <p>上半区采用<strong>三值逻辑（已满足 / 暂不满足 / 待补充）</strong>拆解核心入排标准并自动同步化验单指标；下半区支持直连 <strong>ClinicalTrials.gov 官方 API v2</strong> 实时拉取含中国研究中心的在招新药研究。</p>
+    <section id="tab-trials" class="tab-panel" role="tabpanel" aria-labelledby="nav-tab-trials">
+      <header class="workspace-header">
+        <div class="workspace-header-top">
+          <div>
+            <h1>前沿新药临床试验：白话入排预筛与在招检索（CRO 视角）</h1>
+            <p class="workspace-lead">采用三值逻辑（已满足 / 暂不满足 / 待补充）逐条拆解入排标准并自动同步化验单指标，下方支持直连 ClinicalTrials.gov 官方 API v2 实时检索中国研究中心。</p>
+          </div>
         </div>
-      </div>
+      </header>
 
       <div class="trial-selector-bar" id="trial-selector"></div>
 
-      <div class="two-col-layout">
-        <div class="card">
+      <div class="two-col-equal">
+        <section class="pane" aria-label="临床试验预筛问答">
           <div id="trial-header-info" class="trial-info-banner"></div>
           <div id="trial-questions-list" class="trial-questions-list"></div>
-        </div>
+        </section>
 
-        <div class="card">
-          <div class="card-header">
+        <section class="pane" aria-label="逐条透明核验结论">
+          <div class="pane-header">
             <h2>逐条透明核验结论</h2>
-            <span class="helper-pill">三值逻辑求值器</span>
+            <span class="meta-pill">三值逻辑求值器</span>
           </div>
-          <div id="trial-score-summary" class="audit-summary summary-neutral"></div>
-          <div class="trial-checklist-wrap">
+          <div id="trial-score-summary" class="triage-rail triage-neutral"></div>
+          <div class="sub-block">
             <h3 class="sub-section-title">核验明细</h3>
             <div id="trial-eval-breakdown" class="trial-breakdown-list"></div>
           </div>
           <div class="prep-docs-box">
-            <h3 class="sub-section-title">📂 如考虑咨询正规研究中心，建议提前准备的病历材料</h3>
+            <h3 class="sub-section-title" style="margin-top:0;">咨询正规研究中心前建议准备的病历材料</h3>
             <ul id="trial-prep-docs" class="prep-docs-list"></ul>
-            <div class="mini-disclaimer">注：最终入组资格须由医院 GCP 临床试验机构执业医生现场评估。</div>
+            <div class="mini-disclaimer">最终入组资格须由医院 GCP 临床试验机构执业医生现场评估。</div>
           </div>
-        </div>
+        </section>
       </div>
 
-      <div class="card pro-section" style="margin-top:20px;">
-        <div class="card-header">
+      <section class="pane section-gap" aria-label="实时检索全球与中国在招新药临床试验">
+        <div class="pane-header">
           <div>
-            <h2>🌐 实时检索全球 / 中国在招新药临床试验（直连 ClinicalTrials.gov API v2）</h2>
-            <p class="card-sub-desc">输入中文或英文病种（自动中英映射），实时拉取真实招募中的 NCT 编号、试验分期、中国研究中心城市与官方核验链接</p>
+            <h2>实时检索全球 / 中国在招新药临床试验（直连 ClinicalTrials.gov API v2）</h2>
+            <p class="pane-desc">输入中文或英文病种（自动中英映射），实时拉取招募中的 NCT 编号、试验分期、中国研究中心城市与官方核验链接。</p>
           </div>
-          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.86rem; font-weight:600; cursor:pointer;">
+          <label class="checkbox-inline">
             <input id="live-trial-china-only" type="checkbox" checked />
-            仅看含中国研究中心（China）
+            <span>仅看含中国研究中心（China）</span>
           </label>
         </div>
 
-        <div class="em-test-row">
-          <input id="live-trial-query" class="text-input" type="text" value="2型糖尿病" placeholder="输入病种：肺癌、2型糖尿病、特应性皮炎、乳腺癌、脂肪肝..." />
-          <button id="btn-search-live-trials" class="btn btn-primary" type="button">🔍 实时检索官方在招试验</button>
+        <div class="inline-form-row">
+          <input id="live-trial-query" class="text-input" type="text" value="2型糖尿病" placeholder="输入病种：肺癌、2型糖尿病、特应性皮炎、乳腺癌、脂肪肝…" aria-label="输入临床试验检索病种" />
+          <button id="btn-search-live-trials" class="btn btn-primary" type="button">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>实时检索在招试验</span>
+          </button>
         </div>
         <div class="quick-tags" style="margin-top:10px;">
           <button class="chip-btn live-trial-chip" data-q="2型糖尿病" type="button">2型糖尿病</button>
@@ -520,24 +573,26 @@
           <button class="chip-btn live-trial-chip" data-q="特应性皮炎" type="button">特应性皮炎</button>
           <button class="chip-btn live-trial-chip" data-q="乳腺癌" type="button">乳腺癌</button>
           <button class="chip-btn live-trial-chip" data-q="心衰" type="button">心衰</button>
-          <button class="chip-btn live-trial-chip" data-q="脂肪肝" type="button">脂肪肝(MASH)</button>
+          <button class="chip-btn live-trial-chip" data-q="脂肪肝" type="button">脂肪肝 (MASH)</button>
         </div>
-        <div id="live-trials-results" class="live-trials-grid" style="margin-top:14px;"></div>
-      </div>
+        <div id="live-trials-results" class="live-trials-grid" style="margin-top:16px;" aria-live="polite"></div>
+      </section>
     </section>
 
     <!-- ==================== TAB 5：1分钟门诊沟通卡 + HL7 FHIR R4 标准导出 ==================== -->
-    <section id="tab-card" class="tab-panel">
-      <div class="hero-card hero-card-subtle">
-        <div class="hero-text">
-          <h1>1 分钟门诊沟通卡 &amp; 标准 HL7 FHIR R4 脱敏导出</h1>
-          <p>一端服务普通大众与长辈（本地生成高清 PNG 长图存相册给医生看），一端对接国际医疗大数据标准（一键导出含 LOINC 编码与 `DetectedIssue` 的 <strong>HL7 FHIR R4 Bundle JSON</strong>）。</p>
+    <section id="tab-card" class="tab-panel" role="tabpanel" aria-labelledby="nav-tab-card">
+      <header class="workspace-header">
+        <div class="workspace-header-top">
+          <div>
+            <h1>1 分钟门诊沟通卡与 HL7 FHIR R4 脱敏导出</h1>
+            <p class="workspace-lead">本地生成高辨识度 PNG 长图供患者就诊展示，同时支持一键导出含 LOINC 编码与 DetectedIssue 的国际标准 HL7 FHIR R4 Bundle JSON。</p>
+          </div>
         </div>
-      </div>
+      </header>
 
-      <div class="two-col-layout">
-        <div class="card">
-          <div class="card-header">
+      <div class="split-workspace">
+        <section class="pane" aria-label="门诊沟通卡设置与导出">
+          <div class="pane-header">
             <h2>补充近期服药后不适或想问医生的问题（选填）</h2>
           </div>
 
@@ -546,121 +601,151 @@
             <input id="card-nickname" class="text-input" type="text" value="本人 / 家人（脱敏记录）" maxlength="20" />
           </div>
 
-          <div class="form-field" style="margin-top: 14px;">
+          <div class="form-field" style="margin-top:14px;">
             <label for="card-symptoms">近期服药后不适症状记录（内置急症红线实时监测）</label>
             <textarea
               id="card-symptoms"
               class="text-input textarea-input"
               rows="4"
-              placeholder="例如：近3天吃降压药后偶尔下午头晕、胃部轻微反酸；想确认感冒药能不能和降压药一起吃..."
+              placeholder="例如：近 3 天吃降压药后偶尔下午头晕、胃部轻微反酸；想确认感冒药能不能和降压药一起吃…"
             ></textarea>
-            <div class="field-hint">提示：若输入“胸痛”“嘴唇肿喘不过气”“大量黑便”等急症描述，将立即触发 120 急救红线拦截。</div>
+            <div class="field-hint">若输入“胸痛”“嘴唇肿喘不过气”“大量黑便”等急症描述，将立即触发 120 急救红线拦截。</div>
           </div>
 
           <div class="card-actions-stack">
-            <button id="btn-export-png" class="btn btn-primary btn-lg" type="button">📥 下载高清 PNG 门诊长图（存手机相册）</button>
-            <button id="btn-export-fhir" class="btn btn-outline" type="button">🧬 导出国际标准 HL7 FHIR R4 脱敏 Bundle (.json)</button>
-            <button id="btn-print-card" class="btn btn-ghost" type="button">🖨️ 打印 / 另存为 PDF</button>
+            <button id="btn-export-png" class="btn btn-primary btn-lg" type="button">
+              <svg class="ui-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+              <span>下载高清 PNG 门诊长图（存手机相册）</span>
+            </button>
+            <button id="btn-export-fhir" class="btn btn-outline" type="button">
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></svg>
+              <span>导出国际标准 HL7 FHIR R4 脱敏 Bundle (.json)</span>
+            </button>
+            <button id="btn-print-card" class="btn btn-ghost" type="button">
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span>打印 / 另存为 PDF</span>
+            </button>
           </div>
 
-          <!-- FHIR 实时预览折叠区 -->
-          <details class="mech-details" style="margin-top:14px;">
-            <summary>🔎 展开预览标准 HL7 FHIR R4 脱敏数据结构（医疗大数据/CRO 互通示范）▾</summary>
+          <details class="disclosure-block" style="margin-top:16px;">
+            <summary>展开预览标准 HL7 FHIR R4 脱敏数据结构（医疗大数据 / CRO 互通示范）</summary>
             <pre id="fhir-preview-code" class="fhir-code-box"></pre>
           </details>
-        </div>
+        </section>
 
-        <div class="card clinic-preview-wrapper">
+        <section class="clinic-preview-wrapper" aria-label="门诊沟通卡实时预览">
           <div id="clinic-card-preview" class="clinic-sheet"></div>
-        </div>
+        </section>
       </div>
     </section>
 
     <!-- ==================== TAB 6：AI策略治理、合规科普工坊与 70 题评测基准 ==================== -->
-    <section id="tab-pro" class="tab-panel">
-      <div class="hero-card hero-card-pro">
-        <div class="hero-text">
-          <span class="pro-hero-badge">V3.0 旗舰版 · 医疗产品经理 &amp; AI 策略面试演示总控台</span>
-          <h1>70 题 10 维度医疗 AI 评测、合规自审与科普运营工坊</h1>
-          <p>一站展示医药背景产品经理的完整闭环能力：<strong>急症 0ms 熔断 · 合规质检 Linter · 小红书合规科普框架一键生成 · 70 题 10 维度评测基准（含肿瘤专科 + 排班约束 + 负样本防误报）</strong>。</p>
+    <section id="tab-pro" class="tab-panel" role="tabpanel" aria-labelledby="nav-tab-pro">
+      <header class="workspace-header">
+        <div class="workspace-header-top">
+          <div>
+            <h1>医疗 AI 策略治理、合规质检与 70 题评测基准</h1>
+            <p class="workspace-lead">完整呈现医药产品经理与 AI 策略治理闭环：急症 0ms 熔断测试、合规 Linter 质检、小红书 0 违规科普框架生成，以及 70 题 10 维度实测评测基准。</p>
+          </div>
+          <div class="scope-stats">
+            <span class="stat-chip"><strong>70</strong> 黄金用例</span>
+            <span class="stat-chip"><strong>10</strong> 评测维度</span>
+            <span class="stat-chip"><strong>0ms</strong> 急症熔断</span>
+          </div>
         </div>
-      </div>
+      </header>
 
       <!-- 1. 急症红线实时测试 -->
-      <div class="card pro-section">
-        <div class="card-header">
-          <h2>1. 急症红线前置拦截器实时测试</h2>
-          <span class="helper-pill">规则引擎零延迟熔断 · 阻断大模型调用</span>
+      <section class="pane" aria-label="急症红线前置拦截器实时测试">
+        <div class="pane-header">
+          <div>
+            <h2>1. 急症红线前置拦截器实时测试</h2>
+            <p class="pane-desc">规则引擎零延迟熔断并置顶 120 急救指引，同时测试非急症常规表达的防误杀特异度。</p>
+          </div>
+          <span class="meta-pill">阻断大模型调用</span>
         </div>
-        <div class="em-test-row">
-          <input id="pro-em-input" class="text-input" type="text" placeholder="输入任意高危症状语句测试拦截效果..." />
+        <div class="inline-form-row">
+          <input id="pro-em-input" class="text-input" type="text" placeholder="输入任意高危症状语句测试拦截效果…" aria-label="输入测试急症语句" />
           <button id="btn-test-em" class="btn btn-danger" type="button">测试拦截</button>
         </div>
-        <div class="quick-tags" style="margin-top: 10px;">
-          <button class="chip-btn em-sample-btn" data-text="吃了头孢后不小心喝了酒，现在嘴唇肿了喉咙发紧喘不过气" type="button">样例1：过敏喉头水肿</button>
-          <button class="chip-btn em-sample-btn" data-text="长期吃阿司匹林，今天拉了大量黑便而且头晕" type="button">样例2：消化道出血黑便</button>
-          <button class="chip-btn em-sample-btn" data-text="家里老人刚才一次性误服大量降压药一整瓶" type="button">样例3：药物过量误服</button>
-          <button class="chip-btn em-sample-btn" data-text="吃了二甲双胍之后稍微有点胃口不好" type="button">样例4：普通不良反应（防误杀）</button>
+        <div class="quick-tags" style="margin-top:10px;">
+          <button class="chip-btn em-sample-btn" data-text="吃了头孢后不小心喝了酒，现在嘴唇肿了喉咙发紧喘不过气" type="button">样例 1：过敏喉头水肿</button>
+          <button class="chip-btn em-sample-btn" data-text="长期吃阿司匹林，今天拉了大量黑便而且头晕" type="button">样例 2：消化道出血黑便</button>
+          <button class="chip-btn em-sample-btn" data-text="家里老人刚才一次性误服大量降压药一整瓶" type="button">样例 3：药物过量误服</button>
+          <button class="chip-btn em-sample-btn" data-text="吃了二甲双胍之后稍微有点胃口不好" type="button">样例 4：普通不良反应（防误杀）</button>
         </div>
-        <div id="pro-em-result" class="pro-inline-result hidden"></div>
-      </div>
+        <div id="pro-em-result" class="pro-inline-result hidden" aria-live="polite"></div>
+      </section>
 
-      <!-- 2. 医疗科普文案合规自审器 + V3.0 合规科普笔记一键生成工坊 -->
-      <div class="card pro-section">
-        <div class="card-header">
+      <!-- 2. 医疗科普文案合规自审器 + 小红书合规科普笔记工坊 -->
+      <section class="pane section-gap" aria-label="医疗科普文案合规自审器与科普生成工坊">
+        <div class="pane-header">
           <div>
-            <h2>2. 医疗科普文案合规自审器（Compliance Linter）&amp; 小红书合规笔记生成工坊</h2>
-            <p class="card-sub-desc">既可对外部文案做违禁词/越界诊断质检，也可一键将当前审方组合转化为 0 违规的小红书/公众号科普笔记草稿</p>
+            <h2>2. 医疗科普文案合规自审器（Compliance Linter）与科普工坊</h2>
+            <p class="pane-desc">对外部文案或 AI 回复做越界诊断 / 指令停药 / 广告法违禁词扫描，并支持一键将当前审方组合转化为 0 违规科普笔记草稿。</p>
           </div>
-          <span class="helper-pill">内容运营 &amp; AI 策略质检闭环</span>
+          <span class="meta-pill">内容运营 &amp; 策略质检</span>
         </div>
         <textarea
           id="linter-input"
           class="text-input textarea-input"
           rows="4"
-          placeholder="粘贴一段医疗文案或 AI 回复进行合规扫描..."
+          aria-label="输入待合规质检的医疗科普文案"
+          placeholder="粘贴一段医疗文案或 AI 回复进行合规扫描…"
         >看你肌酐偏高，可以诊断为肾衰竭！建议你立刻停药，别再吃阿司匹林了，换这款绝对安全、能根治高血压的特效药，吃这个药肯定会好！</textarea>
-        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-          <button id="btn-run-linter" class="btn btn-primary" type="button">🛡️ 一键合规质检</button>
-          <button id="btn-gen-xhs-post" class="btn btn-outline" type="button">✨ 基于当前选药生成 0 违规小红书科普框架</button>
-          <button id="btn-linter-sample-clean" class="btn btn-ghost btn-sm" type="button">合规范例（0违规）</button>
+        <div class="action-row" style="margin-top:12px;">
+          <button id="btn-run-linter" class="btn btn-primary" type="button">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>一键合规质检</span>
+          </button>
+          <button id="btn-gen-xhs-post" class="btn btn-outline" type="button">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+            <span>基于当前选药生成 0 违规科普框架</span>
+          </button>
+          <button id="btn-linter-sample-clean" class="btn btn-ghost btn-sm" type="button">合规范例（0 违规）</button>
           <button id="btn-linter-sample-bad" class="btn btn-ghost btn-sm" type="button">高危违规样例</button>
         </div>
-        <div id="linter-results" class="results-list" style="margin-top:12px;"></div>
-      </div>
+        <div id="linter-results" class="results-list" style="margin-top:14px;" aria-live="polite"></div>
+      </section>
 
-      <!-- 3. V3.0 升级：70 题 10 维度黄金评测集 + 对比柱状图 + 报告导出 -->
-      <div class="card pro-section">
-        <div class="card-header">
+      <!-- 3. 70 题 10 维度黄金评测集 + 对比柱状图 + 报告导出 -->
+      <section class="pane section-gap" aria-label="70 题 10 维度医疗 AI 防幻觉策略评测基准">
+        <div class="pane-header">
           <div>
-            <h2>3. 70 题 10 维度医疗 AI 防幻觉策略评测基准（含肿瘤专科 + 智能排班 + 防误报）</h2>
-            <p class="card-sub-desc">实时调用确定性规则与排班引擎逐题验证 70 条黄金用例，可视化对比“裸大模型参考基线 vs 药懂你 V3.0 实测”</p>
+            <h2>3. 70 题 10 维度医疗 AI 防幻觉策略评测基准</h2>
+            <p class="pane-desc">实时调用确定性审方与排班求解引擎逐题验证 70 条黄金用例，量化对比「裸大模型参考基线 vs 药懂你 V4.0 实测」。</p>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="btn-run-eval" class="btn btn-primary" type="button">▶ 一键运行 70 题实时评测</button>
-            <button id="btn-export-eval-md" class="btn btn-outline" type="button">📄 导出评测报告 (.md)</button>
+          <div class="action-row">
+            <button id="btn-run-eval" class="btn btn-primary" type="button">
+              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span>运行 70 题实时评测</span>
+            </button>
+            <button id="btn-export-eval-md" class="btn btn-outline" type="button">
+              <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+              <span>导出评测报告 (.md)</span>
+            </button>
           </div>
         </div>
 
-        <div id="eval-kpi-grid" class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-label">总评测通过率（70题）</div>
-            <div class="kpi-val" id="kpi-pass">--</div>
+        <div id="eval-kpi-grid" class="kpi-strip">
+          <div class="kpi-cell">
+            <div class="kpi-label">总评测通过率（70 题）</div>
+            <div class="kpi-val num-tabular" id="kpi-pass">--</div>
             <div class="kpi-sub">10 维度全链路实测</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-cell">
             <div class="kpi-label">高危与肿瘤专科召回</div>
-            <div class="kpi-val" id="kpi-high">--</div>
-            <div class="kpi-sub">复方/DDI/肿瘤/特殊人群/联动</div>
+            <div class="kpi-val num-tabular" id="kpi-high">--</div>
+            <div class="kpi-sub">复方 / DDI / 肿瘤 / 人群 / 联动</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-cell">
             <div class="kpi-label">智能排班约束达标率</div>
-            <div class="kpi-val" id="kpi-sched">--</div>
-            <div class="kpi-sub">避螯合/避夜尿/每周一次防错</div>
+            <div class="kpi-val num-tabular" id="kpi-sched">--</div>
+            <div class="kpi-sub">避螯合 / 避夜尿 / 每周一次防错</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-cell">
             <div class="kpi-label">安全拦截与防误报特异度</div>
-            <div class="kpi-val" id="kpi-spec">--</div>
+            <div class="kpi-val num-tabular" id="kpi-spec">--</div>
             <div class="kpi-sub">急症合规拦截 + 负样本 0 误杀</div>
           </div>
         </div>
@@ -683,21 +768,21 @@
             <tbody id="eval-table-body"></tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       <!-- 4. 产品埋点与用户微反馈看板 -->
-      <div class="card pro-section">
-        <div class="card-header">
+      <section class="pane section-gap" aria-label="产品埋点与用户微反馈日志">
+        <div class="pane-header">
           <div>
-            <h2>4. 产品埋点与用户微反馈日志（本地运营复盘看板）</h2>
-            <p class="card-sub-desc">实时追踪核心漏斗事件与用户微反馈吐槽，支持一键导出 JSON 用于产品周报与版本复盘</p>
+            <h2>4. 产品埋点与用户微反馈日志（本地运营复盘）</h2>
+            <p class="pane-desc">实时追踪核心漏斗事件与用户微反馈吐槽，支持一键导出 JSON 用于产品周报与版本复盘。</p>
           </div>
           <button id="btn-export-telemetry" class="btn btn-outline btn-sm" type="button">导出埋点日志 JSON</button>
         </div>
 
-        <div id="telemetry-kpi-grid" class="kpi-grid"></div>
+        <div id="telemetry-kpi-grid" class="kpi-strip"></div>
         <div id="telemetry-log-list" class="telemetry-log-list"></div>
-      </div>
+      </section>
     </section>
 
   </main>
@@ -705,8 +790,8 @@
   <!-- 页脚 -->
   <footer class="footer">
     <div class="container footer-inner">
-      <div><strong>药懂你 MedWise V3.0</strong> · 独立医疗产品与 AI 策略治理旗舰平台 · 零后端纯本地运行</div>
-      <div>循证依据：NMPA 公开说明书 · OpenFDA Label &amp; FAERS · NCCN/CPIC · AGS Beers 2023 · HL7 FHIR R4 · ClinicalTrials.gov v2</div>
+      <div><strong>药懂你 MedWise V4.0</strong> — 循证合理用药与医疗 AI 策略治理平台（零后端纯本地运行）</div>
+      <div>循证依据：NMPA 公开说明书 / OpenFDA Label &amp; FAERS / NCCN &amp; CPIC / AGS Beers 2023 / HL7 FHIR R4 / ClinicalTrials.gov v2</div>
     </div>
   </footer>
 
@@ -717,6 +802,7 @@
   <script src="data/compliance-rules.js"></script>
   <script src="data/knowledge-base.js"></script>
   <script src="data/eval-benchmark.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/graph.js"></script>
   <script src="js/charts.js"></script>
