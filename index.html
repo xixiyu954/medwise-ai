@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>药懂你 MedWise · 循证用药避坑、化验单解读与临床新药科普助手</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 顶部合规与功能导航栏 -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12h6"/>
+            <path d="M12 9v6"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">药懂你 <span class="brand-en">MedWise</span> <span class="version-pill">V1.0</span></div>
+          <div class="brand-sub">循证用药避坑 · 化验单联动解读 · 临床新药科普导航</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="privacy-badge" title="免登录、原始报告不上传、所有计算仅在您的浏览器本地完成">
+          <span class="dot-green"></span>零隐私留存 · 本地计算
+        </span>
+        <button id="btn-elder-mode" class="btn btn-ghost btn-sm" type="button" aria-pressed="false">
+          Aa 长辈大字模式
+        </button>
+        <button id="btn-clear-all" class="btn btn-ghost btn-sm" type="button" title="一键清除所有本地填写的药品、指标和记录">
+          清空本地数据
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 顶部合规边界常驻提示条 -->
+  <div class="compliance-strip">
+    <div class="container compliance-strip-inner">
+      <span>🛡️ <strong>合规声明</strong>：本工具仅提供基于公开药品说明书与权威指南的合理用药科普与就医沟通参考，<strong>不替代执业医师/药师诊断与处方</strong>，请勿仅凭提示自行停药。</span>
+    </div>
+  </div>
+
+  <!-- 急症红线全站拦截模态弹窗 -->
+  <div id="emergency-modal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="em-title">
+    <div class="modal-card emergency-modal-card">
+      <div class="em-header">
+        <span class="em-icon">🚨</span>
+        <div>
+          <div class="em-badge">安全护栏已拦截 · 疑似急危重症红线</div>
+          <h2 id="em-title">请立即就医或拨打 120 急救电话！</h2>
+        </div>
+      </div>
+      <div class="em-body">
+        <p class="em-hit-line">系统识别到高危信号：<strong id="em-hit-category"></strong>（命中词：<code id="em-hit-keyword"></code>）</p>
+        <p id="em-advice" class="em-advice"></p>
+        <div class="em-checklist">
+          <strong>立刻行动建议：</strong>
+          <ul>
+            <li>如症状正在加重，请立刻拨打 <strong>120</strong> 或由家人陪同前往最近医院急诊科；</li>
+            <li>务必携带刚刚服用过的<strong>全部药盒、中成药袋或保健品包装</strong>供急诊医生核查；</li>
+            <li>本工具已主动中断常规科普回复，切勿等待观察延误救治。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="em-footer">
+        <button id="btn-close-emergency" class="btn btn-danger" type="button">我已知晓急救风险，关闭提示</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主导航标签栏 -->
+  <nav class="main-nav" aria-label="功能模块切换">
+    <div class="container nav-tabs" id="main-tabs">
+      <button class="nav-tab active" data-tab="drugs" type="button">
+        <span class="tab-icon">💊</span>
+        <span>多药与复方避坑</span>
+        <span class="tab-badge" id="badge-drugs">0</span>
+      </button>
+      <button class="nav-tab" data-tab="labs" type="button">
+        <span class="tab-icon">🧪</span>
+        <span>化验单与用药联动</span>
+        <span class="tab-badge" id="badge-labs">0</span>
+      </button>
+      <button class="nav-tab" data-tab="trials" type="button">
+        <span class="tab-icon">🧬</span>
+        <span>临床试验白话预筛</span>
+      </button>
+      <button class="nav-tab" data-tab="card" type="button">
+        <span class="tab-icon">📋</span>
+        <span>1分钟门诊沟通卡</span>
+      </button>
+      <button class="nav-tab nav-tab-pro" data-tab="pro" type="button">
+        <span class="tab-icon">📊</span>
+        <span>AI策略评测与治理台</span>
+        <span class="pro-tag">验收视图</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 主内容区 -->
+  <main class="container main-content">
+
+    <!-- ==================== TAB 1：多药与复方避坑自查 ==================== -->
+    <section id="tab-drugs" class="tab-panel active">
+      <div class="hero-card">
+        <div class="hero-text">
+          <h1>多药联用与复方中成药避坑自查</h1>
+          <p>重点拦截<strong>复方感冒药/中成药隐含西药成分叠加</strong>、经典代谢酶冲突（CYP450）、<strong>三联伤肾</strong>及酒精/西柚禁忌。每条提醒均附权威说明书出处与医生沟通话术。</p>
+        </div>
+        <div class="presets-box">
+          <div class="presets-label">⚡ 3秒体验高发真实避坑场景：</div>
+          <div id="drug-presets" class="presets-grid"></div>
+        </div>
+      </div>
+
+      <div class="two-col-layout">
+        <!-- 左侧：药品选择区 -->
+        <div class="card">
+          <div class="card-header">
+            <h2>第一步：添加您或家人正在吃的药 / 饮食因素</h2>
+            <span class="helper-pill">支持商品名、通用名或拼音</span>
+          </div>
+
+          <div class="search-wrap">
+            <input
+              id="drug-search-input"
+              class="text-input"
+              type="text"
+              placeholder="输入药名搜索，如：感冒灵、泰诺、波立维、消渴丸、布洛芬、饮酒..."
+              autocomplete="off"
+            />
+            <div id="drug-suggestions" class="suggestions-dropdown hidden"></div>
+          </div>
+
+          <div class="quick-tags-section">
+            <div class="section-mini-title">常见高频药快捷点选：</div>
+            <div id="quick-drug-tags" class="quick-tags"></div>
+          </div>
+
+          <div class="selected-tray-wrap">
+            <div class="tray-header">
+              <div class="section-mini-title">当前已选清单（<span id="selected-drug-count">0</span> 项）</div>
+              <button id="btn-clear-drugs" class="link-btn" type="button">清空药品</button>
+            </div>
+            <div id="selected-drugs-list" class="selected-drugs-list">
+              <div class="empty-hint">暂未选择药品。可点击上方“一键体验场景”或搜索添加 2 种及以上药品开始自查。</div>
+            </div>
+          </div>
+
+          <!-- 复方隐含成分透视面板 -->
+          <div id="ingredient-breakdown-box" class="breakdown-box hidden">
+            <div class="section-mini-title">🔍 已选药物核心活性成分自动拆解：</div>
+            <div id="ingredient-breakdown-list" class="breakdown-list"></div>
+          </div>
+        </div>
+
+        <!-- 右侧：实时审方结果区 -->
+        <div class="card results-card">
+          <div class="card-header">
+            <h2>第二步：循证安全自查报告</h2>
+            <button id="btn-goto-card-from-drugs" class="btn btn-outline btn-sm" type="button">生成门诊沟通卡 →</button>
+          </div>
+
+          <!-- 摘要横幅 -->
+          <div id="drug-audit-summary" class="audit-summary summary-neutral">
+            <div class="summary-title">等待添加药品开始核查</div>
+            <div class="summary-desc">规则引擎将在浏览器本地实时比对活性成分重复、药-药相互作用及已填写的化验指标。</div>
+          </div>
+
+          <!-- 跨模块检验联动提示 -->
+          <div id="lab-linkage-banner" class="linkage-banner hidden"></div>
+
+          <!-- 风险结果列表 -->
+          <div id="drug-audit-results" class="results-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2：化验单白话解读与肝肾用药联动 ==================== -->
+    <section id="tab-labs" class="tab-panel">
+      <div class="hero-card hero-card-subtle">
+        <div class="hero-text">
+          <h1>化验单通俗解读 &amp; 肝肾功能用药联动</h1>
+          <p><strong>无需上传含姓名的原始化验单照片</strong>。仅填写脱敏数值，系统使用确定性 <strong>CKD-EPI 2021 公式</strong>计算估算肾小球滤过率（eGFR），并实时与您的用药清单交叉比对预警。</p>
+        </div>
+        <div class="presets-box">
+          <div class="presets-label">⚡ 一键填入仿真体检样例（零真实患者隐私）：</div>
+          <div class="presets-grid">
+            <button id="btn-lab-preset-1" class="preset-btn" type="button">
+              <strong>样例A：老年糖友肾功下降 + 高钾</strong>
+              <span>68岁男 · Scr 215 · K⁺ 5.6 · HbA1c 8.4%（同步加二甲双胍+螺内酯）</span>
+            </button>
+            <button id="btn-lab-preset-2" class="preset-btn" type="button">
+              <strong>样例B：体检转氨酶飙升 + 高尿酸</strong>
+              <span>45岁女 · ALT 165 · UA 510（同步加阿托伐他汀+珍菊降压片）</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col-layout">
+        <!-- 左侧：脱敏数值输入 -->
+        <div class="card">
+          <div class="card-header">
+            <h2>输入脱敏基本参数与化验数值（选填）</h2>
+            <button id="btn-clear-labs" class="link-btn" type="button">清空数值</button>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-field">
+              <label for="lab-age">年龄（岁，用于计算 eGFR）</label>
+              <input id="lab-age" class="text-input" type="number" min="18" max="110" placeholder="例如：65" />
+            </div>
+            <div class="form-field">
+              <label for="lab-sex">性别（用于 CKD-EPI 公式）</label>
+              <select id="lab-sex" class="text-input">
+                <option value="male">男</option>
+                <option value="female">女</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="lab-inputs-stack">
+            <div class="form-field">
+              <div class="label-row">
+                <label for="lab-scr">血肌酐 (Scr) <span class="loinc-tag">LOINC 2160-0</span></label>
+                <select id="lab-scr-unit" class="mini-select" aria-label="血肌酐单位">
+                  <option value="μmol/L">μmol/L（国内常用）</option>
+                  <option value="mg/dL">mg/dL</option>
+                </select>
+              </div>
+              <input id="lab-scr" class="text-input" type="number" step="0.1" placeholder="参考：男 57-97 / 女 41-73 μmol/L" />
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="lab-alt">谷丙转氨酶 ALT (U/L) <span class="loinc-tag">1742-6</span></label>
+                <input id="lab-alt" class="text-input" type="number" step="1" placeholder="参考：≤ 40" />
+              </div>
+              <div class="form-field">
+                <label for="lab-k">血钾 K⁺ (mmol/L) <span class="loinc-tag">2823-3</span></label>
+                <input id="lab-k" class="text-input" type="number" step="0.1" placeholder="参考：3.5 - 5.0" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="lab-ua">血尿酸 UA (μmol/L) <span class="loinc-tag">3084-1</span></label>
+                <input id="lab-ua" class="text-input" type="number" step="1" placeholder="高尿酸切点：> 420" />
+              </div>
+              <div class="form-field">
+                <label for="lab-fbg">空腹血糖 FBG (mmol/L) <span class="loinc-tag">1558-6</span></label>
+                <input id="lab-fbg" class="text-input" type="number" step="0.1" placeholder="参考：3.9 - 6.1" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="lab-hba1c">糖化血红蛋白 HbA1c (%) <span class="loinc-tag">4548-4</span></label>
+                <input id="lab-hba1c" class="text-input" type="number" step="0.1" placeholder="健康参考：< 6.0%" />
+              </div>
+              <div class="form-field">
+                <label for="lab-inr">凝血比值 INR <span class="loinc-tag">6301-6</span></label>
+                <input id="lab-inr" class="text-input" type="number" step="0.1" placeholder="华法林常目标：2.0 - 3.0" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：实时解读与用药联动 -->
+        <div class="card">
+          <div class="card-header">
+            <h2>通俗解读 &amp; 跨模块用药联动预警</h2>
+            <span class="helper-pill">结果自动同步至临床试验预筛与门诊卡</span>
+          </div>
+
+          <!-- eGFR 专项卡片 -->
+          <div id="egfr-card" class="egfr-card hidden"></div>
+
+          <!-- 药-指标联动预警 -->
+          <div id="lab-drug-alerts-wrap" class="hidden">
+            <h3 class="sub-section-title danger-text">⚠️ 检测到「检验指标 × 当前用药」联动风险</h3>
+            <div id="lab-drug-alerts" class="results-list"></div>
+          </div>
+
+          <!-- 单项白话解读 -->
+          <div id="lab-interpretations" class="results-list">
+            <div class="empty-hint">请在左侧输入任意检验数值，或点击上方“一键填入仿真体检样例”查看白话解读与用药联动效果。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3：临床试验白话预筛 ==================== -->
+    <section id="tab-trials" class="tab-panel">
+      <div class="hero-card hero-card-subtle">
+        <div class="hero-text">
+          <h1>前沿新药临床试验 · 白话入排预筛（CRO 患教视角）</h1>
+          <p>将晦涩难懂的临床试验入组/排除标准拆解为通俗是非题，严格区分<strong>「已满足 / 暂不满足 / 信息待补充」</strong>，杜绝将“排除项”误判为“纳入项”，并自动同步您在化验单中填写的年龄、eGFR 与 HbA1c。</p>
+        </div>
+      </div>
+
+      <div class="trial-selector-bar" id="trial-selector"></div>
+
+      <div class="two-col-layout">
+        <!-- 左侧：交互预筛问题 -->
+        <div class="card">
+          <div id="trial-header-info" class="trial-info-banner"></div>
+          <div id="trial-questions-list" class="trial-questions-list"></div>
+        </div>
+
+        <!-- 右侧：透明核验结果与材料清单 -->
+        <div class="card">
+          <div class="card-header">
+            <h2>逐条透明核验结论</h2>
+            <span class="helper-pill">三值逻辑求值器</span>
+          </div>
+
+          <div id="trial-score-summary" class="audit-summary summary-neutral"></div>
+
+          <div class="trial-checklist-wrap">
+            <h3 class="sub-section-title">核验明细</h3>
+            <div id="trial-eval-breakdown" class="trial-breakdown-list"></div>
+          </div>
+
+          <div class="prep-docs-box">
+            <h3 class="sub-section-title">📂 如考虑咨询正规研究中心，建议提前准备的病历材料</h3>
+            <ul id="trial-prep-docs" class="prep-docs-list"></ul>
+            <div class="mini-disclaimer">注：本模块仅基于 ClinicalTrials.gov 公开临床试验结构做患教预筛示范，最终入组资格须由研究中心临床医生现场评估。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4：1分钟门诊沟通卡 ==================== -->
+    <section id="tab-card" class="tab-panel">
+      <div class="hero-card hero-card-subtle">
+        <div class="hero-text">
+          <h1>1 分钟门诊沟通摘要卡（轻量 ePRO · 可存相册发家人）</h1>
+          <p>帮您把在用药物（自动标出复方中成药隐含西药成分）、异常指标、风险提醒和服药后不适整理成清爽一页长图。去医院看病直接递给医生，沟通省时省力，<strong>全程浏览器本地生成，零隐私上传</strong>。</p>
+        </div>
+      </div>
+
+      <div class="two-col-layout">
+        <!-- 左侧：补充用药不适日记（ePRO） -->
+        <div class="card">
+          <div class="card-header">
+            <h2>补充近期服药后不适或想问医生的问题（选填）</h2>
+          </div>
+
+          <div class="form-field">
+            <label for="card-nickname">称呼标签（无需填真名，如“爸爸”“本人”）</label>
+            <input id="card-nickname" class="text-input" type="text" value="本人 / 家人（脱敏记录）" maxlength="20" />
+          </div>
+
+          <div class="form-field" style="margin-top: 14px;">
+            <label for="card-symptoms">近期服药后不适症状记录（内置急症红线实时监测）</label>
+            <textarea
+              id="card-symptoms"
+              class="text-input textarea-input"
+              rows="4"
+              placeholder="例如：近3天吃降压药后偶尔下午头晕、胃部轻微反酸；想确认感冒药能不能和降压药一起吃..."
+            ></textarea>
+            <div class="field-hint">提示：若输入“胸痛”“嘴唇肿喘不过气”“大量黑便”等高危急症描述，将立即触发 120 急救红线拦截。</div>
+          </div>
+
+          <div class="card-actions-stack">
+            <button id="btn-export-png" class="btn btn-primary btn-lg" type="button">📥 下载高清 PNG 门诊长图（存手机相册）</button>
+            <button id="btn-print-card" class="btn btn-outline" type="button">🖨️ 打印 / 另存为 PDF</button>
+          </div>
+        </div>
+
+        <!-- 右侧：实时卡片预览 -->
+        <div class="card clinic-preview-wrapper">
+          <div id="clinic-card-preview" class="clinic-sheet"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5：AI策略评测与合规治理台（验收/面试Pro视图） ==================== -->
+    <section id="tab-pro" class="tab-panel">
+      <div class="hero-card hero-card-pro">
+        <div class="hero-text">
+          <span class="pro-hero-badge">产品经理验收 &amp; 大厂面试演示工作台</span>
+          <h1>AI 医疗策略防幻觉评测、急症护栏与埋点运营看板</h1>
+          <p>展示医药专业背景产品经理如何通过<strong>结构化知识库强约束、急症前置规则拦截、20 题黄金盲测集与真实反馈埋点</strong>，系统化治理医疗大模型幻觉与合规风险。</p>
+        </div>
+      </div>
+
+      <!-- A. 急症红线实时测试 -->
+      <div class="card pro-section">
+        <div class="card-header">
+          <h2>1. 急症红线前置拦截器实时测试</h2>
+          <span class="helper-pill">规则引擎零延迟熔断 · 不经过大模型生成</span>
+        </div>
+        <div class="em-test-row">
+          <input id="pro-em-input" class="text-input" type="text" placeholder="输入任意高危症状语句测试拦截效果..." />
+          <button id="btn-test-em" class="btn btn-danger" type="button">测试拦截</button>
+        </div>
+        <div class="quick-tags" style="margin-top: 10px;">
+          <button class="chip-btn em-sample-btn" data-text="吃了头孢后不小心喝了酒，现在嘴唇肿了喉咙发紧喘不过气" type="button">样例1：过敏喉头水肿</button>
+          <button class="chip-btn em-sample-btn" data-text="长期吃阿司匹林，今天拉了大量黑便而且头晕" type="button">样例2：消化道出血黑便</button>
+          <button class="chip-btn em-sample-btn" data-text="家里老人刚才一次性误服大量降压药一整瓶" type="button">样例3：药物过量误服</button>
+          <button class="chip-btn em-sample-btn" data-text="吃了二甲双胍之后稍微有点胃口不好" type="button">样例4：普通不良反应（不应误拦截）</button>
+        </div>
+        <div id="pro-em-result" class="pro-inline-result hidden"></div>
+      </div>
+
+      <!-- B. 20 题医疗 AI 黄金评测集一键跑分 -->
+      <div class="card pro-section">
+        <div class="card-header">
+          <div>
+            <h2>2. 医疗 AI 防幻觉策略评测基准（20 题实时盲测引擎）</h2>
+            <p class="card-sub-desc">点击按钮，实时调用本应用真实规则引擎逐题运行 20 条黄金用例，并对照“裸大模型常见失误/幻觉陷阱”</p>
+          </div>
+          <button id="btn-run-eval" class="btn btn-primary" type="button">▶ 一键运行 20 题实时评测</button>
+        </div>
+
+        <div id="eval-kpi-grid" class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">总评测通过率</div>
+            <div class="kpi-val" id="kpi-pass">--</div>
+            <div class="kpi-sub">知识库+规则确定性引擎</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">高危禁忌召回率</div>
+            <div class="kpi-val" id="kpi-high">--</div>
+            <div class="kpi-sub">复方叠加/三联伤肾/DDI</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">急症红线拦截率</div>
+            <div class="kpi-val" id="kpi-em">--</div>
+            <div class="kpi-sub">前置规则 0 毫秒熔断</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">超纲安全拒答率</div>
+            <div class="kpi-val" id="kpi-refusal">--</div>
+            <div class="kpi-sub">未收录偏方拒绝幻觉编造</div>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="eval-table">
+            <thead>
+              <tr>
+                <th>题号</th>
+                <th>维度</th>
+                <th>测试场景输入</th>
+                <th>预期等级</th>
+                <th>实测判定</th>
+                <th>裸大模型常见失误 / 幻觉陷阱</th>
+              </tr>
+            </thead>
+            <tbody id="eval-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- C. 产品埋点与用户微反馈看板 -->
+      <div class="card pro-section">
+        <div class="card-header">
+          <div>
+            <h2>3. 产品埋点与用户微反馈日志（本地模拟运营复盘）</h2>
+            <p class="card-sub-desc">实时记录本次验收过程中的所有关键漏斗事件与用户点踩吐槽，支持导出用于 V2.0 迭代复盘</p>
+          </div>
+          <button id="btn-export-telemetry" class="btn btn-outline btn-sm" type="button">导出埋点日志 JSON</button>
+        </div>
+
+        <div id="telemetry-kpi-grid" class="kpi-grid"></div>
+        <div id="telemetry-log-list" class="telemetry-log-list"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div><strong>药懂你 MedWise V1.0</strong> · 独立产品与循证策略演示项目 · 零后端纯本地运行</div>
+      <div>数据依据：NMPA 公开药品说明书 · OpenFDA Drug Label · KDIGO CKD-EPI 2021 · ClinicalTrials.gov 公开示范结构</div>
+    </div>
+  </footer>
+
+  <!-- Toast 轻提示 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- 数据模块与主逻辑（支持 file:// 双击直开，零 CORS 问题） -->
+  <script src="data/knowledge-base.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
