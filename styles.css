@@ -1896,6 +1896,8 @@ h1, h2, h3, h4 {
   border-radius: var(--r-xs);
   margin-left: 5px;
   vertical-align: middle;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* ==================== Chips & Selected Tray ==================== */
@@ -1984,6 +1986,7 @@ h1, h2, h3, h4 {
 .pill-remove {
   width: 20px;
   height: 20px;
+  flex-shrink: 0;
   border: none;
   border-radius: var(--r-pill);
   background: rgba(15, 31, 29, 0.08);
