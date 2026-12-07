@@ -382,6 +382,10 @@ h1, h2, h3, h4 {
   padding-bottom: 56px;
 }
 
+.main-content:focus {
+  outline: none;
+}
+
 .tab-panel {
   display: none;
 }
